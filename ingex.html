@@ -1,0 +1,3039 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Im Wilden Süden 2026 — Patagonien Map-as-the-OS (Variante A)</title>
+  <meta name="description" content="4.230 km Patagonien & Feuerland auf drei BMW GS: Martin (BMW F 900 GS), Amos & Walti (2× BMW R 1300 GS). 19.11.–06.12.2026." />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- MapLibre GL JS (60fps WebGL-Karten-Engine, ohne API-Key) -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+
+  <!-- Leaflet (Automatisches Fallback falls WebGL nicht verfügbar ist) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS: APPLE CINEMA DARK (DEFAULT) + SUBTLE LIGHT MODE
+       Strikt ohne backdrop-filter: blur, ohne 100vw, ohne 100vh/100dvh
+       ===================================================================== */
+    :root,
+    [data-theme="dark"] {
+      --bg: #07070a;
+      --surface: rgba(16, 16, 21, 0.94);
+      --surface-solid: #111116;
+      --surface-elevated: #1b1b22;
+      --text: #f5f5f7;
+      --text-muted: #9a9aa6;
+      --hairline: rgba(255, 255, 255, 0.11);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.56);
+      --accent: #0a84ff;
+      --amber: #ff9f0a;
+      --green: #30d158;
+      --purple: #bf5af2;
+      --red: #ff453a;
+      --pill-own-bg: rgba(48, 209, 88, 0.16);
+      --pill-own-fg: #30d158;
+      --pill-res-bg: rgba(255, 255, 255, 0.09);
+      --pill-res-fg: #d1d1d8;
+    }
+
+    [data-theme="light"] {
+      --bg: #eef0f4;
+      --surface: rgba(250, 250, 252, 0.96);
+      --surface-solid: #ffffff;
+      --surface-elevated: #ececf2;
+      --text: #1d1d1f;
+      --text-muted: #636369;
+      --hairline: rgba(0, 0, 0, 0.10);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+      --accent: #0071e3;
+      --amber: #d97706;
+      --green: #16a34a;
+      --purple: #9333ea;
+      --red: #dc2626;
+      --pill-own-bg: rgba(0, 113, 227, 0.12);
+      --pill-own-fg: #0071e3;
+      --pill-res-bg: rgba(0, 0, 0, 0.07);
+      --pill-res-fg: #48484f;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overflow-x: clip;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Persistente Vollbild-Kartenbühne */
+    #map-stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: var(--bg);
+    }
+    #map-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Schwebende Apple-Oberflächen ohne GPU-flackernden Blur-Filter */
+    .apple-surface {
+      background-color: var(--surface);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow);
+      color: var(--text);
+    }
+
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* =====================================================================
+       KARTEN-PINS (ETAPPEN, STORYLINES, KULINARIK, GRENZEN, CLUSTER, ARCADE)
+       ===================================================================== */
+    @keyframes liveRing {
+      0%   { box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.7), 0 4px 12px rgba(0, 0, 0, 0.5); }
+      70%  { box-shadow: 0 0 0 11px rgba(48, 209, 88, 0), 0 4px 12px rgba(0, 0, 0, 0.5); }
+      100% { box-shadow: 0 0 0 0 rgba(48, 209, 88, 0), 0 4px 12px rgba(0, 0, 0, 0.5); }
+    }
+
+    .map-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+    .map-pin:hover {
+      transform: scale(1.16);
+      z-index: 26 !important;
+    }
+    .map-pin.is-active {
+      transform: scale(1.24);
+      z-index: 32 !important;
+    }
+
+    .pin-stage {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #ffffff;
+      background: #0a84ff;
+      border: 2px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.48);
+    }
+    .pin-stage.is-ripio {
+      background: #ff9f0a;
+      color: #111115;
+    }
+    .pin-stage.is-final {
+      background: #484852;
+      border-style: dashed;
+    }
+    .pin-stage.is-live {
+      width: 28px;
+      height: 28px;
+      background: #30d158;
+      color: #051b0c;
+      animation: liveRing 2.2s infinite;
+    }
+
+    .pin-story {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      font-size: 16px;
+      background: #1c1c24;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.48);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      opacity: 0.9;
+    }
+    .pin-story.discovered {
+      background: #0a84ff;
+      border-color: #ffffff;
+      opacity: 1;
+      box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.30), 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+    .pin-story .story-check {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #30d158;
+      color: #000000;
+      font-size: 9px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #000000;
+    }
+    .pin-story.discovered .story-check {
+      display: flex;
+    }
+
+    .pin-food {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      font-size: 13px;
+      background: #271a12;
+      border: 1.5px solid #ff9f0a;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .pin-border {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 12px;
+      background: #2a1418;
+      border: 1.5px solid #ff453a;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .pin-arcade {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, #5e5ce6, #0a84ff);
+      border: 2px solid #ffffff;
+      white-space: nowrap;
+      box-shadow: 0 0 0 4px rgba(94, 92, 230, 0.28), 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .pin-cluster {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      background: linear-gradient(145deg, #252834, #121319);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      overflow: visible;
+    }
+    .pin-cluster-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .pin-cluster-inner img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+    .pin-cluster-inner img.loaded {
+      opacity: 1;
+    }
+    .pin-cluster-badge {
+      position: absolute;
+      top: -5px;
+      right: -6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #0b0b0f;
+    }
+
+    /* =====================================================================
+       RANDLOSER APPLE PHOTO-FIRST DRAWER (RECHTS DESKTOP / UNTEN MOBILE)
+       ===================================================================== */
+    #photo-drawer {
+      position: fixed;
+      z-index: 35;
+      background-color: var(--surface-solid);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s ease;
+      top: 70px;
+      right: 12px;
+      bottom: 76px;
+      width: 500px;
+      max-width: calc(100% - 24px);
+      border-radius: 18px;
+      border: 1px solid var(--hairline);
+      overflow: hidden;
+      transform: translateX(116%);
+      pointer-events: none;
+    }
+    #photo-drawer.open {
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    #photo-drawer.is-wide {
+      width: 700px;
+    }
+    @media (max-width: 767px) {
+      #photo-drawer {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 66px;
+        width: 100% !important;
+        max-width: 100%;
+        height: 75%;
+        border-radius: 20px 20px 0 0;
+        border-left: none;
+        border-right: none;
+        transform: translateY(115%);
+      }
+      #photo-drawer.open {
+        transform: translateY(0);
+      }
+    }
+
+    /* =====================================================================
+       FLACKERFREIE FOTO-SLOTS (FESTE ASPECT-RATIO, 0 ONERROR-LOOPS)
+       ===================================================================== */
+    .photo-slot {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: linear-gradient(150deg, #1e212b 0%, #101117 58%, #08080b 100%);
+    }
+    .photo-slot.theme-blue  { background: linear-gradient(150deg, #102a43 0%, #0a1929 60%, #070b12 100%); }
+    .photo-slot.theme-amber { background: linear-gradient(150deg, #3b2611 0%, #1f140b 60%, #0d0a08 100%); }
+    .photo-slot.theme-green { background: linear-gradient(150deg, #123322 0%, #0a1f16 60%, #070d0a 100%); }
+    .photo-slot.theme-stone { background: linear-gradient(150deg, #2b2926 0%, #171614 60%, #0b0b0a 100%); }
+
+    .photo-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .photo-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+    }
+    .photo-img.loaded {
+      opacity: 1;
+    }
+
+    .ratio-hero { aspect-ratio: 16 / 10; }
+    .ratio-4-3  { aspect-ratio: 4 / 3; }
+    .ratio-1-1  { aspect-ratio: 1 / 1; }
+
+    .blur-active { filter: blur(22px) brightness(0.7); }
+    .blur-off    { filter: none; }
+
+    /* Quellen-Pills */
+    .pill-own {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--pill-own-bg);
+      color: var(--pill-own-fg);
+    }
+    .pill-res {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--pill-res-bg);
+      color: var(--pill-res-fg);
+    }
+
+    /* Versteckte Calafate-Beere */
+    .berry-egg {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #8b5cf6, #3b0764);
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.16s ease, opacity 0.2s ease;
+    }
+    .berry-egg:hover { transform: scale(1.15); }
+    .berry-egg.done  { opacity: 0.25; pointer-events: none; }
+
+    /* Gelbe Rauten-Tier-Schilder (Señales Preventivas) */
+    .sign-diamond {
+      width: 44px;
+      height: 44px;
+      background: #facc15;
+      border: 2.5px solid #111111;
+      border-radius: 6px;
+      transform: rotate(45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+    .sign-diamond-inner {
+      transform: rotate(-45deg);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* E-vs-P Verkehrsschilder */
+    .sign-e-blue {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: #0055b8;
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sign-e-prohibit {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 4.5px solid #dc2626;
+      color: #111111;
+      font-weight: 800;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .sign-e-prohibit::after {
+      content: '';
+      position: absolute;
+      width: 52px;
+      height: 4px;
+      background: #dc2626;
+      transform: rotate(-45deg);
+    }
+    .sign-e-prohibit.is-x::before {
+      content: '';
+      position: absolute;
+      width: 52px;
+      height: 4px;
+      background: #dc2626;
+      transform: rotate(45deg);
+    }
+
+    /* Hover-Tooltip */
+    #map-tooltip {
+      position: fixed;
+      z-index: 45;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      max-width: 230px;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    #map-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* Klimaschnitt-Slider */
+    input[type="range"].climate-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #30d158 0%, #ff9f0a 50%, #38bdf8 100%);
+      outline: none;
+    }
+    input[type="range"].climate-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #000000;
+      cursor: pointer;
+    }
+
+    /* Arcade Canvas */
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 390px;
+      background: #09090c;
+      touch-action: none;
+      border-radius: 14px;
+    }
+
+    /* Lightbox */
+    .lb-ui-hidden .lb-chrome {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .lb-chrome {
+      transition: opacity 0.2s ease;
+    }
+
+    /* Toast */
+    #apple-toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 130;
+      background: rgba(18, 18, 24, 0.97);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+      padding: 9px 18px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+    #apple-toast.visible {
+      opacity: 1;
+    }
+
+    .maplibregl-ctrl-attrib,
+    .leaflet-control-attribution {
+      background: rgba(10, 10, 14, 0.68) !important;
+      color: #9a9aa6 !important;
+      font-size: 9px !important;
+    }
+    .maplibregl-ctrl-attrib a,
+    .leaflet-control-attribution a {
+      color: #d1d1d8 !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Versteckte Datei- & Ordner-Inputs für lokalen 200+ Foto-Import -->
+  <input type="file" id="input-files" multiple accept="image/*" class="hidden" />
+  <input type="file" id="input-folder" webkitdirectory directory multiple accept="image/*" class="hidden" />
+
+  <!-- =====================================================================
+       1. PERSISTENTE VOLLBILD-KARTENBÜHNE (MAP-AS-THE-OS)
+       ===================================================================== -->
+  <div id="map-stage">
+    <div id="map-container"></div>
+  </div>
+
+  <!-- Kompakte Legende (Desktop links über der Timeline) -->
+  <div id="map-legend" class="hidden md:flex fixed left-3 bottom-[76px] z-20 apple-surface rounded-full px-3.5 py-1.5 items-center gap-3 text-[11px]">
+    <span class="flex items-center gap-1.5"><span class="w-3 h-[3px] rounded bg-[#0A84FF] inline-block"></span>Asphalt</span>
+    <span class="flex items-center gap-1.5"><span class="w-3 h-[3px] rounded bg-[#FF9F0A] inline-block"></span>Ripio</span>
+    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#30D158] inline-block"></span>Live: Tag 17 (05.12.)</span>
+    <span class="flex items-center gap-1.5"><span class="w-3 h-[2px] border-t-2 border-dashed border-neutral-400 inline-block"></span>Tag 18 (Finale)</span>
+  </div>
+
+  <!-- Hover-Vorschau-Tooltip -->
+  <div id="map-tooltip" class="apple-surface">
+    <div id="tt-img-wrap" class="w-full aspect-[16/10] bg-neutral-900 hidden relative overflow-hidden">
+      <img id="tt-img" src="" alt="" class="w-full h-full object-cover" />
+    </div>
+    <div class="p-2.5">
+      <div id="tt-badge" class="text-[10px] font-semibold uppercase tracking-wider text-[#0A84FF]"></div>
+      <div id="tt-title" class="text-xs font-semibold leading-snug mt-0.5"></div>
+      <div id="tt-sub" class="text-[11px] mt-0.5" style="color:var(--text-muted);"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. SCHWEBENDE TOP-NAVIGATION & FILTER-PILLS
+       ===================================================================== -->
+  <header class="fixed top-3 left-3 right-3 z-40 flex flex-col gap-2 pointer-events-none">
+    <div class="apple-surface rounded-2xl px-3 sm:px-4 h-12 flex items-center justify-between gap-2 pointer-events-auto">
+      <!-- Links: Titel & Live-Status -->
+      <button onclick="resetOverview()" class="text-left shrink-0 flex items-center gap-2.5" title="Gesamtübersicht Patagonien">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#30D158] shrink-0"></span>
+        <div class="leading-tight">
+          <div class="text-xs sm:text-[13px] font-bold tracking-tight">IM WILDEN SÜDEN · 2026</div>
+          <div class="text-[10px] hidden sm:block" style="color:var(--text-muted);">4.230 km · Tag 17/18 (05.12.) · 3× BMW GS</div>
+        </div>
+      </button>
+
+      <!-- Mitte: Die 6 Filter-Pills (Desktop inline) -->
+      <nav id="filter-bar-desktop" class="hidden xl:flex items-center gap-1 overflow-x-auto no-scrollbar"></nav>
+
+      <!-- Rechts: Schnellbuttons -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openArcadeModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-medium hover:opacity-90" style="background:var(--pill-res-bg); color:var(--text);" title="Patagonia GP Arcade">
+          🎮 <span class="hidden sm:inline">Patagonia GP</span>
+        </button>
+        <button onclick="openStudioModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-medium hover:opacity-90" style="background:var(--pill-res-bg); color:var(--text);" title="Fotos laden & 200-Foto-Studio">
+          📷 <span class="hidden sm:inline">Fotos laden</span>
+        </button>
+        <button onclick="openPassModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#0A84FF] text-white hover:opacity-95" title="Patagonien-Reisepass">
+          🛂 <span class="hidden sm:inline">Reisepass </span>(<span id="nav-pass-count">0/10</span>)
+        </button>
+        <button onclick="toggleTheme()" id="btn-theme" class="w-8 h-8 rounded-full flex items-center justify-center text-xs" style="background:var(--pill-res-bg); color:var(--text);" title="Hell / Dunkel umschalten">
+          ☀
+        </button>
+        <button onclick="toggle3DPitch()" id="btn-3d" class="px-2.5 h-8 rounded-full text-[11px] font-bold" style="background:rgba(10,132,255,0.2); color:#0a84ff;" title="3D-Perspektive umschalten">
+          3D
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet / Laptop Filter-Pills -->
+    <div id="filter-bar-mobile" class="xl:hidden apple-surface rounded-full px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar pointer-events-auto"></div>
+  </header>
+
+  <!-- Flythrough-Live-Banner während „Reise abspielen“ -->
+  <div id="flythrough-banner" class="hidden fixed top-[74px] left-3 z-30 apple-surface rounded-2xl px-4 py-2.5 max-w-xs sm:max-w-sm">
+    <div class="flex items-center justify-between gap-3">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0A84FF]" id="ft-day">Tag 1 · 19.11.2026</div>
+      <button onclick="stopFlythrough()" class="text-[11px] px-2 py-0.5 rounded-full" style="background:var(--pill-res-bg);">Stop</button>
+    </div>
+    <div class="text-sm font-semibold mt-0.5" id="ft-title">Pucón</div>
+    <div class="text-xs mt-0.5" style="color:var(--text-muted);" id="ft-sub">Start der Tour</div>
+  </div>
+
+  <!-- =====================================================================
+       3. RANDLOSER APPLE PHOTO-FIRST FOTO-DRAWER
+       ===================================================================== -->
+  <aside id="photo-drawer" aria-label="Detailansicht">
+    <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
+      <span id="drawer-kicker" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-black/80 text-white pointer-events-auto"></span>
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button onclick="toggleDrawerWidth()" id="btn-drawer-wide" class="hidden md:inline-flex items-center px-2.5 h-8 rounded-full text-[11px] font-medium bg-black/80 text-white hover:bg-black" title="Breite umschalten">
+          ↔ Breit
+        </button>
+        <button onclick="closeDrawer()" class="w-8 h-8 rounded-full bg-black/80 text-white hover:bg-black flex items-center justify-center text-sm" aria-label="Schliessen">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <div id="drawer-scroll" class="flex-1 overflow-y-auto no-scrollbar"></div>
+
+    <div id="drawer-footer" class="shrink-0 px-4 py-3 flex items-center justify-between gap-2 text-xs" style="background:var(--surface-solid); border-top:1px solid var(--hairline);">
+      <button onclick="stepDrawer(-1)" class="px-3 py-1.5 rounded-full font-medium hover:opacity-85" style="background:var(--pill-res-bg); color:var(--text);">
+        ← Vorheriger Stopp
+      </button>
+      <span id="drawer-step-pos" class="text-[11px] font-mono" style="color:var(--text-muted);"></span>
+      <button onclick="stepDrawer(1)" class="px-3 py-1.5 rounded-full font-medium bg-[#0A84FF] text-white hover:opacity-90">
+        Nächster Stopp →
+      </button>
+    </div>
+  </aside>
+
+  <!-- =====================================================================
+       4. SCHWEBENDE TIMELINE-LEISTE AM UNTEREN RAND (TAG 1 – TAG 18)
+       ===================================================================== -->
+  <footer class="fixed bottom-3 left-3 right-3 z-40 pointer-events-none">
+    <div class="apple-surface rounded-2xl px-2 sm:px-3 h-[54px] flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <button onclick="stepTimeline(-1)" class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs hover:opacity-80" style="background:var(--pill-res-bg);" aria-label="Vorherige Etappe">
+        ◀
+      </button>
+
+      <button onclick="toggleFlythrough()" id="btn-play-route" class="px-3 sm:px-3.5 h-8 rounded-full shrink-0 text-[11px] font-semibold bg-[#0A84FF] text-white hover:opacity-95 whitespace-nowrap">
+        ▶ Reise abspielen
+      </button>
+
+      <div id="timeline-pills" class="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar py-1"></div>
+
+      <button onclick="stepTimeline(1)" class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs hover:opacity-80" style="background:var(--pill-res-bg);" aria-label="Nächste Etappe">
+        ▶
+      </button>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       5. MODAL: 200-FOTO-KURATIER-STUDIO & LOKALER FOTO-LOADER
+       ===================================================================== -->
+  <div id="modal-studio" class="fixed inset-0 z-[70] hidden bg-black/85 p-0 sm:p-4 flex items-center justify-center">
+    <div class="w-full h-full max-w-7xl apple-surface sm:rounded-2xl flex flex-col overflow-hidden" style="background:var(--surface-solid);">
+      <div class="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0" style="border-bottom:1px solid var(--hairline);">
+        <div>
+          <h2 class="text-lg sm:text-2xl font-semibold tracking-tight">200-Foto-Kuratier-Studio</h2>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted);" id="studio-count-sub">Lade lokale .jpg/.jpeg-Fotos – bekannte Dateinamen füllen sofort alle Karten-Pins & Storylines live.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="triggerFilesUpload()" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#0A84FF] text-white">+ Fotos wählen</button>
+          <button onclick="triggerFolderUpload()" class="px-3.5 py-2 rounded-full text-xs font-medium" style="background:var(--pill-res-bg);">Ordner laden</button>
+          <button onclick="toggleStudioCurate()" id="btn-studio-curate" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Kuratier-Modus</button>
+          <button onclick="exportManifest()" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#30D158] text-black">↓ manifest.json</button>
+          <button onclick="closeModal('modal-studio')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
+        </div>
+      </div>
+
+      <div class="px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0" style="border-bottom:1px solid var(--hairline); background:var(--surface-elevated);">
+        <div id="studio-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <div class="flex items-center gap-1 p-0.5 rounded-full text-xs" style="background:var(--pill-res-bg);">
+          <button onclick="setStudioLayout('mosaic')" id="btn-lay-mosaic" class="px-3 py-1 rounded-full bg-black text-white">Mosaik</button>
+          <button onclick="setStudioLayout('large')" id="btn-lay-large" class="px-3 py-1 rounded-full">Gross</button>
+        </div>
+      </div>
+
+      <div id="studio-body" class="flex-1 overflow-y-auto bg-black">
+        <div id="studio-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-[2px] w-full"></div>
+        <div id="studio-more-wrap" class="py-8 text-center hidden">
+          <button onclick="loadMoreStudio()" id="btn-studio-more" class="px-6 py-2.5 rounded-full text-xs font-semibold bg-neutral-800 text-white hover:bg-neutral-700"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       6. MODAL: ARCADE-GAME „PATAGONIA GP“
+       ===================================================================== -->
+  <div id="modal-arcade" class="fixed inset-0 z-[75] hidden bg-black/85 p-3 sm:p-6 flex items-center justify-center">
+    <div class="w-full max-w-2xl apple-surface rounded-2xl overflow-hidden flex flex-col max-h-full" style="background:var(--surface-solid);">
+      <div class="px-5 py-3.5 flex items-center justify-between" style="border-bottom:1px solid var(--hairline);">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold">🎮 Patagonia GP · Ruta 40 Challenge</h2>
+          <p class="text-[11px]" style="color:var(--text-muted);">Schlaglöcher, Guanakos & Seitenwind · 400 Pkt = Stempel „Patagonia GP Racer“</p>
+        </div>
+        <button onclick="closeArcadeModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3">
+        <div class="grid grid-cols-3 gap-2" id="arcade-bikes"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-xs" style="background:var(--surface-elevated);">
+          <div class="flex items-center gap-4">
+            <span>Score <strong id="g-score" class="font-mono">0</strong></span>
+            <span>Best <strong id="g-best" class="font-mono text-[#FF9F0A]">0</strong></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="g-surf" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">Asphalt</span>
+            <span id="g-wind" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/20 text-sky-400">Wind: Ruhig</span>
+            <button onclick="pauseGame()" id="btn-g-pause" class="hidden px-2.5 py-0.5 rounded-full text-[11px] bg-neutral-700 text-white">Pause</button>
+          </div>
+        </div>
+
+        <div class="relative rounded-xl overflow-hidden bg-black">
+          <canvas id="game-canvas"></canvas>
+          <div id="g-overlay" class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-6 text-center text-white">
+            <div id="g-ov-title" class="text-xl sm:text-2xl font-semibold mb-1.5">Bereit für Bajo Caracoles?</div>
+            <p id="g-ov-sub" class="text-xs text-neutral-300 mb-5 max-w-sm">Steuerung per ← / →, A / D, Swipe oder Touch-Buttons. Sammle 🫐 Calafate-Beeren für Turbo-Boost.</p>
+            <button onclick="startGame()" class="px-7 py-2.5 rounded-full bg-[#0A84FF] hover:opacity-95 text-white text-sm font-semibold">▶ Rennen starten</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="steerGame(-1)" class="py-3.5 rounded-xl text-sm font-semibold active:bg-[#0A84FF] active:text-white" style="background:var(--surface-elevated);">◀ Links</button>
+          <button onclick="steerGame(1)" class="py-3.5 rounded-xl text-sm font-semibold active:bg-[#0A84FF] active:text-white" style="background:var(--surface-elevated);">Rechts ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       7. MODAL: PATAGONIEN-REISEPASS & QUELLENVERZEICHNIS
+       ===================================================================== -->
+  <div id="modal-pass" class="fixed inset-0 z-[75] hidden bg-black/85 p-3 sm:p-6 flex items-center justify-center">
+    <div class="w-full max-w-4xl apple-surface rounded-2xl overflow-hidden flex flex-col max-h-full" style="background:var(--surface-solid);">
+      <div class="px-5 py-4 flex items-center justify-between shrink-0" style="border-bottom:1px solid var(--hairline);">
+        <div>
+          <h2 class="text-lg sm:text-2xl font-semibold tracking-tight">🛂 Patagonien-Reisepass</h2>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted);">10 freischaltbare Stempel (inkl. „Strassen-Profi“ & „Patagonia GP Racer“) · 5 versteckte Calafate-Beeren 🫐</p>
+        </div>
+        <button onclick="closeModal('modal-pass')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
+      </div>
+      <div id="pass-body" class="p-5 overflow-y-auto space-y-6"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       8. SCHWARZE VOLLBILD-CINEMA-LIGHTBOX (OHNE RAHMEN)
+       ===================================================================== -->
+  <div id="cinema-lightbox" class="fixed inset-0 z-[100] bg-black hidden flex-col items-center justify-center select-none">
+    <div class="lb-chrome fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-4 sm:px-6 h-14 bg-black/90">
+      <div class="text-xs text-neutral-300 font-mono" id="lb-counter">1 / 1</div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleLbFav()" id="lb-btn-fav" class="px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-white">☆ Favorit</button>
+        <button onclick="toggleLbBlur()" id="lb-btn-blur" class="hidden px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-white">👁 Aufdecken</button>
+        <button onclick="toggleLbChrome()" class="px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-white">Info (I)</button>
+        <button onclick="closeLightbox()" class="w-9 h-9 rounded-full bg-neutral-800 hover:bg-neutral-700 text-white flex items-center justify-center text-sm">✕</button>
+      </div>
+    </div>
+
+    <button onclick="stepLightbox(-1)" class="lb-chrome fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-neutral-900 hover:bg-neutral-700 text-white flex items-center justify-center text-xl">‹</button>
+    <button onclick="stepLightbox(1)" class="lb-chrome fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-neutral-900 hover:bg-neutral-700 text-white flex items-center justify-center text-xl">›</button>
+
+    <div class="w-full h-full flex items-center justify-center p-3 sm:p-6 cursor-pointer" onclick="toggleLbChrome()">
+      <img id="lb-img" src="" alt="" class="max-w-full max-h-full object-contain hidden" />
+      <div id="lb-empty" class="text-center text-neutral-400 hidden max-w-sm">
+        <div class="text-base font-semibold text-white" id="lb-empty-title"></div>
+        <div class="text-xs font-mono mt-1" id="lb-empty-file"></div>
+        <p class="text-xs mt-3 text-neutral-500">Nutze oben „📷 Fotos laden“, um deine lokalen .jpeg-Dateien direkt hier live anzuzeigen.</p>
+      </div>
+    </div>
+
+    <div class="lb-chrome fixed bottom-0 left-0 right-0 z-20 px-6 py-4 bg-black/90 text-center">
+      <div id="lb-title" class="text-sm sm:text-base font-medium text-white"></div>
+      <div id="lb-meta" class="text-xs text-neutral-400 mt-0.5 font-mono"></div>
+    </div>
+  </div>
+
+  <!-- Toast-Meldung -->
+  <div id="apple-toast"></div>
+
+  <script>
+    /* =======================================================================
+       1. PERSISTENTER ZUSTAND (LOCALSTORAGE)
+       ======================================================================= */
+    const STORAGE_KEY = 'patagonien_var_a_2026_v2';
+    const appState = {
+      theme: 'dark',
+      pitch3D: true,
+      activeFilter: 'all',
+      stamps: [],
+      berries: [],
+      highscore: 0,
+      curation: {}
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          appState.theme = p.theme === 'light' ? 'light' : 'dark';
+          appState.stamps = Array.isArray(p.stamps) ? p.stamps : [];
+          appState.berries = Array.isArray(p.berries) ? p.berries : [];
+          appState.highscore = Number(p.highscore || 0);
+          appState.curation = p.curation && typeof p.curation === 'object' ? p.curation : {};
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', appState.theme);
+      updateThemeBtn();
+      updatePassCounter();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+      updatePassCounter();
+    }
+
+    function updateThemeBtn() {
+      const btn = document.getElementById('btn-theme');
+      if (btn) btn.textContent = appState.theme === 'dark' ? '☀' : '☾';
+    }
+
+    function updatePassCounter() {
+      const el = document.getElementById('nav-pass-count');
+      if (el) el.textContent = `${appState.stamps.length}/10`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('apple-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 2900);
+    }
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    /* =======================================================================
+       2. DATENMODELL: 18 ETAPPEN (LIVE TAG 17), 10 STORYLINES, 12 RESTAURANTS, 6 GRENZEN
+       ======================================================================= */
+    const STAGES = [
+      { id: 'T1',  label: 'T1',  day: 'Tag 1',  date: '19.11.', title: 'Pucón — Übernahme der 3 BMW GS', km: 110, totalKm: 110, surface: 'asphalt', ripioPct: 5,  status: 'done', hotel: 'Hotel in Pucón', coords: [-71.9543, -39.2822], photos: ['IMG_1691.jpeg'], theme: 'green', storyLink: 'bikes', text: 'Ankunft am Vulkan Villarrica und Übernahme unserer drei Maschinen: Martin auf der BMW F 900 GS, Amos und Walti auf je einer BMW R 1300 GS. Erste Einrollrunde rund um den Lago Villarrica.' },
+      { id: 'T2',  label: 'T2',  day: 'Tag 2',  date: '20.11.', title: 'Pucón → San Martín / Villa La Angostura', km: 275, totalKm: 385, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Lodge in Villa La Angostura', coords: [-71.6463, -40.7617], photos: ['IMG_1691.jpeg', 'IMG_1937.jpeg'], theme: 'green', storyLink: 'regeln', text: 'Erster Grenzübertritt über den Paso Mamuil Malal (1.253 m) am Fuss des Vulkans Lanín und durch die Kurven der Ruta de los 7 Lagos nach Villa La Angostura.' },
+      { id: 'T3',  label: 'T3',  day: 'Tag 3',  date: '21.11.', title: 'Villa La Angostura → Esquel', km: 335, totalKm: 720, surface: 'asphalt', ripioPct: 20, status: 'done', hotel: 'Hotel in Esquel', coords: [-71.3195, -42.9115], photos: ['IMG_1975.jpeg'], theme: 'green', text: 'Vorbei an Bariloche und El Bolsón durch den Cañadón de la Mosca bis Esquel – mit Abstecher an den Rand des Nationalparks Los Alerces.' },
+      { id: 'T4',  label: 'T4',  day: 'Tag 4',  date: '22.11.', title: 'Esquel → La Junta (Paso Futaleufú)', km: 240, totalKm: 960, surface: 'ripio', ripioPct: 55, status: 'done', hotel: 'Lodge in La Junta', coords: [-72.4044, -43.9722], photos: ['IMG_1975.jpeg'], theme: 'amber', storyLink: 'zoll', text: 'Über den Paso Futaleufú zurück nach Chile auf die legendäre Carretera Austral (Ruta 7). Erster intensiver Tag mit tiefem Ripio und dichtem Regenwald.' },
+      { id: 'T5',  label: 'T5',  day: 'Tag 5',  date: '23.11.', title: 'La Junta → Coyhaique (Cuesta Queulat)', km: 265, totalKm: 1225, surface: 'ripio', ripioPct: 40, status: 'done', hotel: 'Hotel in Coyhaique', coords: [-72.0683, -45.5712], photos: ['IMG_1937.jpeg', 'IMG_1975.jpeg'], theme: 'green', storyLink: 'regeln', text: '33 enge Haarnadelkurven über die Cuesta Queulat durch den Nationalpark Queulat mit hängenden Gletschern bis in die Regionalhauptstadt Coyhaique.' },
+      { id: 'T6',  label: 'T6',  day: 'Tag 6',  date: '24.11.', title: 'Coyhaique → Puerto Tranquilo (Cerro Castillo)', km: 220, totalKm: 1445, surface: 'ripio', ripioPct: 45, status: 'done', hotel: 'Hostería in Puerto Tranquilo', coords: [-72.6756, -46.6247], photos: ['IMG_1937.jpeg', 'IMG_2131.jpeg'], theme: 'blue', storyLink: 'pflanzen', text: 'Über den Portezuelo Ibáñez (1.120 m) und die Cuesta del Diablo am schneebedeckten Cerro Castillo vorbei hinunter an den türkisblauen Lago General Carrera.' },
+      { id: 'T7',  label: 'T7',  day: 'Tag 7',  date: '25.11.', title: 'Puerto Tranquilo (Ruhetag · Marmorhöhlen)', km: 60,  totalKm: 1505, surface: 'ripio', ripioPct: 30, status: 'done', hotel: 'Hostería in Puerto Tranquilo', coords: [-72.6200, -46.6650], photos: ['IMG_2131.jpeg'], theme: 'blue', text: 'Fahrpause am zweitgrössten See Südamerikas: Bootstour zu den Capillas de Mármol, Ketten- und Reifen-Check sowie Zeit für Fotos.' },
+      { id: 'T8',  label: 'T8',  day: 'Tag 8',  date: '26.11.', title: 'Puerto Tranquilo → Los Antiguos (Ruta 265)', km: 175, totalKm: 1680, surface: 'ripio', ripioPct: 80, status: 'done', hotel: 'Hostería in Los Antiguos', coords: [-71.6305, -46.5494], photos: ['IMG_2131.jpeg', 'IMG_1975.jpeg'], theme: 'blue', text: 'Über 100 teils blinde Felskurven entlang der spektakulären Schotter-Uferstrasse Ruta 265 nach Chile Chico und Grenzübertritt in den trockenen Regenschatten von Los Antiguos.' },
+      { id: 'T9',  label: 'T9',  day: 'Tag 9',  date: '27.11.', title: 'Los Antiguos → Gobernador Gregores (Ruta 40)', km: 420, totalKm: 2100, surface: 'asphalt', ripioPct: 20, status: 'done', hotel: 'Hotel in Gobernador Gregores', coords: [-70.2478, -48.7506], photos: ['IMG_2260.jpeg', 'IMG_1975.jpeg'], theme: 'amber', storyLink: 'ripio', berry: 1, text: '420 km endlose Pampa-Geraden auf der Ruta 40 mit permanentem Seitenwind, Guanakos am Strassenrand und Pflichtstopp an der Sticker-Zapfsäule von Bajo Caracoles.' },
+      { id: 'T10', label: 'T10', day: 'Tag 10', date: '28.11.', title: 'Gobernador Gregores → El Calafate', km: 355, totalKm: 2455, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Hotel in El Calafate', coords: [-72.2648, -50.3379], photos: ['IMG_2489.jpeg'], theme: 'blue', text: 'Weite Steppen-Geraden über Tres Lagos und La Leona mit Fernblick auf das Fitz-Roy-Massiv bis an den Lago Argentino.' },
+      { id: 'T11', label: 'T11', day: 'Tag 11', date: '29.11.', title: 'El Calafate — Perito-Moreno-Gletscher', km: 160, totalKm: 2615, surface: 'asphalt', ripioPct: 0,  status: 'done', hotel: 'Hotel in El Calafate', coords: [-73.0497, -50.4712], photos: ['IMG_2489.jpeg'], theme: 'blue', storyLink: 'calafate', text: 'Ganzer Tag vor der 60 Meter hohen, kalbenden Eiswand des Perito Moreno und den strahlend blauen Eisbergen auf dem Lago Argentino.' },
+      { id: 'T12', label: 'T12', day: 'Tag 12', date: '30.11.', title: 'El Calafate → Cerro Sombrero (Feuerland)', km: 465, totalKm: 3080, surface: 'asphalt', ripioPct: 15, status: 'done', hotel: 'Hostería Tunkelen, Cerro Sombrero', coords: [-69.2939, -52.7758], photos: ['IMG_2623.jpeg', 'IMG_2641.jpeg'], theme: 'stone', storyLink: 'cerro-sombrero', text: 'Königsetappe: Ruta 5 bis Río Gallegos (Mittagessen im La Costanera), Grenze Monte Aymond, Fähre über die Magellanstrasse bei Punta Delgada und Ankunft in Cerro Sombrero.' },
+      { id: 'T13', label: 'T13', day: 'Tag 13', date: '01.12.', title: 'Cerro Sombrero → Ushuaia (Paso Garibaldi)', km: 410, totalKm: 3490, surface: 'ripio', ripioPct: 35, status: 'done', hotel: 'Hotel am Beagle-Kanal, Ushuaia', coords: [-68.3030, -54.8019], photos: ['IMG_2489.jpeg', 'IMG_2641.jpeg'], theme: 'blue', storyLink: 'kulinarik', text: 'Über Paso San Sebastián und die knackigen Kehren am Paso Garibaldi hinunter ans Ende der Welt — inklusive fangfrischer Königskrabbe (Centolla) in Ushuaia.' },
+      { id: 'T14', label: 'T14', day: 'Tag 14', date: '02.12.', title: 'Ushuaia → Río Grande', km: 215, totalKm: 3705, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Hotel in Río Grande', coords: [-67.7095, -53.7877], photos: ['IMG_2641.jpeg', 'IMG_1975.jpeg'], theme: 'amber', storyLink: 'tierwelt', text: 'Start der Rückfahrt nordwärts: Noch einmal über den Paso Garibaldi hinaus in die offene, windgepeitschte Atlantik-Steppe von Río Grande.' },
+      { id: 'T15', label: 'T15', day: 'Tag 15', date: '03.12.', title: 'Río Grande → Punta Arenas (Porvenir-Fähre)', km: 240, totalKm: 3945, surface: 'ripio', ripioPct: 45, status: 'done', hotel: 'Hotel in Punta Arenas', coords: [-70.9171, -53.1638], photos: ['IMG_2641.jpeg'], theme: 'stone', text: 'Sechster und letzter Grenzübertritt am Paso San Sebastián, zügige Schotter-Etappe nach Porvenir und Fährüberfahrt über die Magellanstrasse nach Punta Arenas.' },
+      { id: 'T16', label: 'T16', day: 'Tag 16', date: '04.12.', title: 'Punta Arenas → Puerto Natales (Ruta 9)', km: 247, totalKm: 4105, surface: 'asphalt', ripioPct: 0,  status: 'done', hotel: 'Hotel am Fjord, Puerto Natales', coords: [-72.5060, -51.7299], photos: ['IMG_2131.jpeg'], theme: 'blue', text: '247 km breiter Asphalt auf der Ruta 9 mit kilometerlangen Sichtachsen durch die Magallanes-Steppe bis an den Última-Esperanza-Fjord.' },
+      { id: 'T17', label: 'T17', day: 'Tag 17 · LIVE', date: '05.12.', title: 'Big Loop Torres del Paine (Aktueller Stand)', km: 125, totalKm: 4230, surface: 'ripio', ripioPct: 65, status: 'live', hotel: 'Hotel in Puerto Natales', coords: [-73.0200, -50.9800], photos: ['IMG_1937.jpeg', 'IMG_2131.jpeg', 'IMG_1691.jpeg'], theme: 'blue', text: 'Heutiges Landschaftsfinale am 5. Dezember 2026: 125 km Big Loop (Y-180 / Y-150 / Y-290) unter den Granittürmen des Torres del Paine mit über 70 Schotterkurven, Waschbrett-Piste und Guanako-Herden.' },
+      { id: 'T18', label: 'T18', day: 'Tag 18 · Finale', date: '06.12.', title: 'Tourende · Puerto Natales (Rückgabe & Abschluss)', km: 0, totalKm: 4230, surface: 'asphalt', ripioPct: 0, status: 'final', hotel: 'Abreise über Santiago', coords: [-72.4600, -51.7550], photos: ['IMG_1691.jpeg', 'IMG_1466.jpeg'], theme: 'stone', text: 'Morgen endet die grosse Runde nach rund 4.230 km: Abgabe der drei BMW GS (F 900 GS & 2× R 1300 GS), Gepäck packen und Rückreise voller Patagonien-Eindrücke.' }
+    ];
+
+    const STORYLINES = [
+      { id: 'optiker',        num: 1,  icon: '👓', tag: 'Storyline 1 · Santiago',         title: 'Optiker in Santiago de Chile',             sub: 'Das Cluster-Phänomen rund um die Calle Mac-Iver.',                         coords: [-70.6483, -33.4395], photos: ['IMG_1466.jpeg', 'IMG_1500.jpeg'], theme: 'stone', stampName: 'Durchblick in Santiago',      source: 'Stadtgeografie Santiago Centro & chilenisches Optikwesen' },
+      { id: 'calafate',       num: 2,  icon: '🫐', tag: 'Storyline 2 · Frucht & Legende', title: 'El Calafate – Frucht, Marmelade & Legende', sub: 'Berberis microphylla, Marmelade, Likör & Rückkehr-Legende.',                coords: [-72.5500, -50.3900], photos: ['IMG_2489.jpeg'],                  theme: 'blue',  stampName: 'Calafate-Kenner',             source: 'Botanik Berberis microphylla & Tehuelche-Überlieferung' },
+      { id: 'bikes',          num: 3,  icon: '🏍️', tag: 'Storyline 3 · Tech-Specs',       title: 'Die 3 Bikes & Tech-Specs',                 sub: '2× BMW R 1300 GS (Amos, Walti) vs. BMW F 900 GS (Martin).',                coords: [-71.9100, -39.3200], photos: ['IMG_1691.jpeg'],                  theme: 'green', stampName: 'GS-Technikexperte',           source: 'BMW Motorrad Offizielle Technische Daten' },
+      { id: 'ripio',          num: 4,  icon: '💨', tag: 'Storyline 4 · Wind & Ripio',     title: 'Wind & Ripio auf der Ruta 40',             sub: '30 % Schotter, Schräglage bei Seitenwind & Bajo Caracoles.',                coords: [-70.9350, -47.4450], photos: ['IMG_1975.jpeg', 'IMG_2260.jpeg'], theme: 'amber', stampName: 'Patagonia GP Racer',          source: 'Meteorologie Südpatagonien & Ruta 40' },
+      { id: 'tierwelt',       num: 5,  icon: '🦙', tag: 'Storyline 5 · Fauna',            title: 'Tierwelt & „Die raue Seite der Pampa“',    sub: 'Guanako vs. Lama, Kondor, Puma & optionale Blur-Sektion.',                 coords: [-69.8500, -49.5500], photos: ['IMG_2508.jpeg', 'IMG_2535.jpeg', 'IMG_2651.jpeg'], theme: 'amber', stampName: 'Wildlife-Spotter', source: 'CONAF & Administración de Parques Nacionales' },
+      { id: 'pflanzen',       num: 6,  icon: '🌿', tag: 'Storyline 6 · Flora',            title: 'Pflanzenwelt Patagoniens',                 sub: 'Interaktiver West-Ost-Klimaschnitt vom Regenwald bis Feuerland.',          coords: [-72.3200, -46.1500], photos: ['IMG_1937.jpeg', 'IMG_2131.jpeg'], theme: 'green', stampName: 'Botaniker im Regenschatten',  source: 'CONAF Chile & Vegetationszonen Südanden' },
+      { id: 'cerro-sombrero', num: 7,  icon: '🏛️', tag: 'Storyline 7 · Architektur',      title: 'Cerro Sombrero – Architektur im Wind',     sub: 'ENAP-Modellstadt ab 1958, Julio Ríos Boettiger & Zona Típica.',            coords: [-69.2939, -52.7758], photos: ['IMG_2623.jpeg', 'IMG_2641.jpeg'], theme: 'stone', stampName: 'Moderne in der Steppe',       source: 'Consejo de Monumentos Nacionales Chile (Zona Típica 2014)' },
+      { id: 'zoll',           num: 8,  icon: '🐕', tag: 'Storyline 8 · Grenzen',          title: 'Zoll-Ping-Pong Chile ↔ Argentinien',       sub: '6 Übergänge, PDI-Zettel, Aduana & interaktiver SAG-Check.',                 coords: [-71.6710, -46.5460], photos: ['IMG_2260.jpeg'],                  theme: 'stone', stampName: 'SAG-Clean & Grenzgänger',     source: 'SAG Chile, Aduana & Migraciones' },
+      { id: 'kulinarik',      num: 9,  icon: '🥩', tag: 'Storyline 9 · Genuss',           title: 'Kulinarik & 12 Besuchte Restaurants',      sub: 'Argentinisches Asado, geschmortes Cordero & Königskrabben (Centolla).',    coords: [-68.3055, -54.8065], photos: ['IMG_1500.jpeg', 'IMG_2489.jpeg'], theme: 'amber', stampName: 'Feinschmecker am Ende der Welt', source: 'Sernatur Chile & Patagonische Gastronomie' },
+      { id: 'regeln',         num: 10, icon: '🚦', tag: 'Storyline 10 · Strasse & Recht', title: 'Kurven, Geraden & Regeln am Ende der Welt', sub: 'Top 10 Kurven/Geraden, 10 Regeln vs. CH, Tier-Schilder & E statt P.',      coords: [-71.9500, -44.6200], photos: ['IMG_1975.jpeg', 'IMG_2260.jpeg'], theme: 'amber', stampName: 'Strassen-Profi (E statt P)',  source: 'Ley de Tránsito Chile (18.290), Ley 24.449 AR & Schweizer SVG' }
+    ];
+
+    const BORDERS = [
+      { id: 'b1', num: 1, title: 'Paso Mamuil Malal (1.253 m)', dir: 'Chile → Argentinien', day: 'Tag 2 (20.11.)', coords: [-71.4830, -39.5810], note: 'Höchster Grenzpass der Route: PDI-Zettel vorweisen, notarielle Vollmacht und Rahmennummer der drei BMW GS bei der Aduana prüfen lassen.' },
+      { id: 'b2', num: 2, title: 'Paso Futaleufú', dir: 'Argentinien → Chile', day: 'Tag 4 (22.11.)', coords: [-71.7320, -43.1840], note: 'Einstieg in die Carretera Austral: Erste strenge SAG-Kontrolle mit Koffer-Scan – letztes Obst und Sandwiches vorher verspeisen.' },
+      { id: 'b3', num: 3, title: 'Paso Río Jeinimeni (Chile Chico / Los Antiguos)', dir: 'Chile → Argentinien', day: 'Tag 8 (26.11.)', coords: [-71.6710, -46.5460], note: 'Kleiner, windiger Übergang am Südufer des Lago General Carrera – danach geht es direkt auf die Ruta 40.' },
+      { id: 'b4', num: 4, title: 'Paso Integración Austral (Monte Aymond)', dir: 'Argentinien → Chile', day: 'Tag 12 (30.11.)', coords: [-69.5120, -52.1410], note: 'Integrierter Grenzposten vor der Magellanstrasse-Fähre mit erneuter rigoroser SAG-Prüfung.' },
+      { id: 'b5', num: 5, title: 'Paso San Sebastián (Hinweg)', dir: 'Chile → Argentinien', day: 'Tag 13 (01.12.)', coords: [-68.6060, -53.3180], note: 'Ca. 14 km Niemandsland mit Schotter zwischen den beiden Posten auf Feuerland – Kurs Ushuaia.' },
+      { id: 'b6', num: 6, title: 'Paso San Sebastián (Rückweg)', dir: 'Argentinien → Chile', day: 'Tag 15 (03.12.)', coords: [-68.5800, -53.3320], note: 'Sechster und letzter Grenzwechsel zurück nach Chile Richtung Porvenir-Fähre und Punta Arenas.' }
+    ];
+
+    const RESTAURANTS = [
+      { id: 'r1',  date: '17.11.', name: 'Bar Liguria Lastarria',        place: 'Santiago, Chile',          meal: 'Abendessen',  dish: 'Chilenische Klassiker & Pisco Sour zum Tourauftakt', coords: [-70.6401, -33.4384], photo: 'IMG_1500.jpeg' },
+      { id: 'r2',  date: '18.11.', name: 'Casa Lastarria',               place: 'Santiago, Chile',          meal: 'Abendessen',  dish: 'Moderne chilenische Küche im historischen Viertel', coords: [-70.6407, -33.4375], photo: 'IMG_1500.jpeg' },
+      { id: 'r3',  date: '19.11.', name: 'Senzo',                        place: 'Pucón, Chile',             meal: 'Abendessen',  dish: 'Erstes gemeinsames Abendessen nach der GS-Übernahme', coords: [-71.9742, -39.2755], photo: 'IMG_1691.jpeg' },
+      { id: 'r4',  date: '20.11.', name: 'La Posta Parrilla',            place: 'Villa La Angostura, Arg.', meal: 'Abendessen',  dish: 'Erstes argentinisches Bife de Chorizo vom Holzgrill', coords: [-71.6442, -40.7634], photo: 'IMG_1937.jpeg' },
+      { id: 'r5',  date: '21.11.', name: 'La Parrilla del Refugio',      place: 'Esquel, Arg.',             meal: 'Abendessen',  dish: 'Saftiges Asado & Malbec nach 335 km Etappe', coords: [-71.3168, -42.9125], photo: 'IMG_1975.jpeg' },
+      { id: 'r6',  date: '22.11.', name: 'Cuatro Vientos',               place: 'La Junta, Chile',          meal: 'Abendessen',  dish: 'Chilenisches geschmortes Cordero nach dem ersten Ripio-Tag', coords: [-72.4050, -43.9740], photo: 'IMG_1975.jpeg' },
+      { id: 'r7',  date: '23.11.', name: 'Histórica Parrilla',           place: 'Coyhaique, Chile',         meal: 'Abendessen',  dish: 'Cordero al palo – Lamm langsam über Glut gegart', coords: [-72.0660, -45.5730], photo: 'IMG_1937.jpeg' },
+      { id: 'r8',  date: '25.11.', name: 'Luganna',                      place: 'Puerto Tranquilo, Chile',  meal: 'Abendessen',  dish: 'Gemütliche Einkehr am Lago General Carrera nach den Marmorhöhlen', coords: [-72.6740, -46.6258], photo: 'IMG_2131.jpeg' },
+      { id: 'r9',  date: '28.11.', name: 'La Tablita / Mi Viejo',        place: 'El Calafate, Arg.',        meal: 'Abendessen',  dish: 'Kult-Parrilla: Cordero Patagónico, Ojo de Bife & Chimichurri', coords: [-72.2625, -50.3385], photo: 'IMG_2489.jpeg' },
+      { id: 'r10', date: '30.11.', name: 'La Costanera',                 place: 'Río Gallegos, Arg.',       meal: 'Mittagessen', dish: 'Herzhafter Mittagsstopp am 30.11. vor der Magellanstrasse-Fähre', coords: [-69.2115, -51.6172], photo: 'IMG_2623.jpeg' },
+      { id: 'r11', date: '01.12.', name: 'Ushuaia Centolla-Einkehr',     place: 'Ushuaia, Arg.',            meal: 'Abendessen',  dish: 'Fangfrische Königskrabbe (Centolla) direkt aus dem Beagle-Kanal', coords: [-68.3055, -54.8065], photo: 'IMG_2489.jpeg' },
+      { id: 'r12', date: '04.12.', name: 'Afrigonia / Fjord-Einkehr',    place: 'Puerto Natales, Chile',    meal: 'Abendessen',  dish: 'Patagonisches Lamm & Meeresfrüchte zum Finale am Fjord', coords: [-72.5090, -51.7270], photo: 'IMG_2131.jpeg' }
+    ];
+
+    const PHOTO_CLUSTERS = [
+      { id: 'cl-santiago',  region: 'Santiago',             label: 'Santiago',             coords: [-70.644, -33.44], cover: 'IMG_1466.jpeg' },
+      { id: 'cl-carretera', region: 'Carretera Austral',    label: 'Carretera Austral',    coords: [-72.22,  -44.85], cover: 'IMG_1975.jpeg' },
+      { id: 'cl-lago',      region: 'Lago General Carrera', label: 'Lago General Carrera', coords: [-72.30,  -46.60], cover: 'IMG_2131.jpeg' },
+      { id: 'cl-ruta40',    region: 'Ruta 40',              label: 'Ruta 40 & Pampa',      coords: [-70.60,  -48.10], cover: 'IMG_2260.jpeg' },
+      { id: 'cl-calafate',  region: 'El Calafate',          label: 'El Calafate',          coords: [-72.45,  -50.35], cover: 'IMG_2489.jpeg' },
+      { id: 'cl-sombrero',  region: 'Cerro Sombrero',       label: 'Cerro Sombrero',       coords: [-69.29,  -52.78], cover: 'IMG_2623.jpeg' },
+      { id: 'cl-feuerland', region: 'Feuerland',            label: 'Feuerland & Natales',  coords: [-68.10,  -54.35], cover: 'IMG_2641.jpeg' }
+    ];
+
+    const CHALLENGE_PIN = {
+      id: 'arcade-pin',
+      title: '🎮 Patagonia GP',
+      sub: 'Ruta 40 Challenge bei Bajo Caracoles',
+      coords: [-70.9350, -47.4450],
+      photo: 'IMG_2260.jpeg'
+    };
+
+    /* --- STORYLINE 10 DATEN: TOP 10 KURVEN, TOP 10 GERADEN, 10 REGELN, TIER-SCHILDER --- */
+    const TOP10_CURVES = [
+      { rank: 1,  name: 'Cuesta Queulat',                meta: 'Tag 5 · Ruta 7',           fact: '11 km · 33 enge Haarnadelkurven',       detail: 'Portezuelo Queulat ~500 m ü. M. · bis ~10 % Steigung, schmal & feucht im Regenwald.' },
+      { rank: 2,  name: 'Südufer Lago General Carrera',  meta: 'Tag 8 · Ruta 265',         fact: '~115 km · >100 teils blinde Felskurven', detail: 'Schmale Ripio-Felsküste (~50 km Paso Las Llaves) direkt über dem Abgrund.' },
+      { rank: 3,  name: 'Paso Garibaldi',                meta: 'Tag 13 & 14 · Ruta 3',     fact: '15 km · 20–25 Kehren & Kurven',         detail: 'Passhöhe ~450 m – südlichste asphaltierte Anden-Passstrasse der Welt.' },
+      { rank: 4,  name: 'Cuesta del Diablo / Cerro Castillo', meta: 'Tag 6 · Ruta 7',      fact: '12 km · 15–20 weite Kehren',            detail: 'Portezuelo Ibáñez 1.120 m (höchster Punkt der Carretera Austral), ~750 Hm Gefälle.' },
+      { rank: 5,  name: 'Ruta de los 7 Lagos',           meta: 'Tag 2 · Ruta 40',          fact: '107 km · >100 flüssige Wechselkurven',  detail: '640–1.000 m ü. M. – perfektes Asphaltband entlang sieben Andenseen.' },
+      { rank: 6,  name: 'Bariloche → El Bolsón',         meta: 'Tag 3 · Ruta 40',          fact: '120 km · ~45 Schluchtkurven',           detail: 'Kernstück Cañadón de la Mosca (~25 km) bis ~950 m ü. M.' },
+      { rank: 7,  name: 'Paso Mamuil Malal / Lanín',     meta: 'Tag 2 · R199 / RP 60',     fact: '40 km · ~55 Wald- & Passkurven',        detail: 'Höchster Grenzpass der Tour (1.253 m ü. M.) durch Araukarienwälder.' },
+      { rank: 8,  name: 'Nationalpark Los Alerces',      meta: 'Tag 3 · RP 71',            fact: '75 km · >80 enge Ripio-Kurven',         detail: 'Wellige Schotterpiste entlang glasklarer Gletscherseen auf ~520 m ü. M.' },
+      { rank: 9,  name: 'Paso Futaleufú → Santa Lucía',  meta: 'Tag 4 · Ruta 231/7',       fact: '75 km · ~65 Fluss- & Talkurven',        detail: 'Eng dem Río Futaleufú folgend beim Einstieg in die Carretera Austral.' },
+      { rank: 10, name: 'Big Loop Torres del Paine',     meta: 'Tag 17 · Y-180/150/290',   fact: '125 km · >70 Kuppen- & Schotterkurven', detail: 'Limit 60 km/h wegen Waschbrett (Calamina), Böen und Guanakos.' }
+    ];
+
+    const TOP10_STRAIGHTS = [
+      { rank: 1,  name: 'Perito Moreno → Bajo Caracoles → Las Horquetas', meta: 'Tag 9 · Ruta 40',   fact: '210 km Korridor · 18–25 km am Stück', detail: '125 km ohne Ort/Tankstelle bis Bajo Caracoles; stärkste Seitenwind-Zone.' },
+      { rank: 2,  name: 'La Esperanza → Río Gallegos',                    meta: 'Tag 12 · Ruta 5',   fact: '150 km Korridor · 15–20 km am Stück', detail: 'Wie mit dem Lineal über die flache Hochebene (Meseta) Richtung Atlantik.' },
+      { rank: 3,  name: 'Punta Arenas → Puerto Natales',                  meta: 'Tag 16 · Ruta 9',   fact: '247 km Korridor · 12–18 km am Stück', detail: 'Breiter Asphalt mit endlosen Sichtachsen durch die Magallanes-Steppe.' },
+      { rank: 4,  name: 'Tres Lagos → La Leona → Ruta 11',                meta: 'Tag 10 · Ruta 40',  fact: '135 km Korridor · 10–15 km am Stück', detail: 'Offene Steppe mit Blick auf das Fitz-Roy-Massiv aus über 80 km Distanz.' },
+      { rank: 5,  name: 'Grenze Monte Aymond → Punta Delgada',            meta: 'Tag 12 · R255/257', fact: '75 km Korridor · 12–15 km am Stück',  detail: 'Topfebene, völlig ungeschützte Zufahrt zur Magellanstrasse-Fähre.' },
+      { rank: 6,  name: 'San Sebastián → Río Grande',                     meta: 'Tag 13/15 · Ruta 3', fact: '80 km Korridor · 10–14 km am Stück', detail: 'Schnurgerade Atlantik-Küstensteppe im Norden Feuerlands.' },
+      { rank: 7,  name: 'Cerro Sombrero → San Sebastián',                 meta: 'Tag 13 · Ruta Y-79', fact: '115 km Korridor · 8–12 km am Stück', detail: 'Einsame Steppen- und Ripio-Geraden mitten durch Feuerland.' },
+      { rank: 8,  name: 'Río Gallegos → Grenze Chile',                    meta: 'Tag 12 · Ruta 3',   fact: '67 km Korridor · 10–12 km am Stück',  detail: 'Zügige Süd-Achse aus der Provinzhauptstadt Richtung Monte Aymond.' },
+      { rank: 9,  name: 'San Sebastián → Porvenir',                       meta: 'Tag 15 · R257/Y-71', fact: '145 km Korridor · 8–10 km am Stück', detail: 'Gestreckte Schotter- und Asphaltabschnitte gegen die Uhr zur Fähre.' },
+      { rank: 10, name: 'Abzweig Ruta 40 → El Calafate',                  meta: 'Tag 10 · Ruta 11',  fact: '32 km Korridor · 8–10 km am Stück',   detail: 'Gerader Einstieg vor dem Uferpanorama am Lago Argentino.' }
+    ];
+
+    const TRAFFIC_RULES = [
+      { n: 1, title: 'Alcohol Cero (0,0 ‰ AR / 0,3 ‰ CL)', sa: 'Auf allen argentinischen Nationalstrassen (Ruta 40, Ruta 3) strikt 0,0 ‰; in Chile ab 0,3 ‰ strafbar.', ch: 'Schweiz: Regulär 0,5 ‰ (0,1 ‰ für Neulenker).' },
+      { n: 2, title: 'Überhol-Blinker-Falle (AR vs. CL)', sa: 'In AR bedeutet Linksblinker des Vordermanns oft „Gegenverkehr – nicht überholen!“ (Rechts = frei). In CL bedeutet links einfach Abbiegen.', ch: 'Schweiz: Blinken dient rein dem eigenen Spurwechsel/Abbiegen.' },
+      { n: 3, title: 'Lichthupe / Hupe beim Überholen', sa: 'In AR gesetzlich vorgesehen, um Überholmanöver anzukündigen – und in unübersichtlichen Bergkurven wird kurz gehupt.', ch: 'Schweiz: Hupen nur bei Gefahr; anblinken gilt rasch als Nötigung.' },
+      { n: 4, title: 'Linksabbiegen an AR-Ampeln verboten', sa: 'Auf argentinischen Avenidas mit Gegenverkehr grundsätzlich verboten ohne eigenen Linksabbiegepfeil (3× rechts um den Block).', ch: 'Schweiz: Linksabbiegen bei Grün unter Beachtung des Gegenverkehrs erlaubt.' },
+      { n: 5, title: 'Ampeln stehen hinter der Kreuzung', sa: 'Lichtsignale hängen auf der gegenüberliegenden Seite – die Haltelinie liegt aber schon vor der Kreuzung.', ch: 'Schweiz: Ampeln stehen direkt vor der Kreuzung.' },
+      { n: 6, title: 'Äste & Steine auf der Fahrbahn = Panne', sa: 'Statt Warndreieck legen Fahrer bei Pannen oft Äste oder Steine auf die Spur – sofort Tempo raus!', ch: 'Schweiz: Normiertes Pannendreieck in 50–100 m Abstand & Warnweste.' },
+      { n: 7, title: 'Warnblinker beim Parken & Stoppen', sa: 'Viele Fahrer schalten in AR schon zum Einparken oder kurzen Anhalten sofort die Warnblinkanlage ein.', ch: 'Schweiz: Strikt auf Pannen, Unfälle und Stauenden beschränkt.' },
+      { n: 8, title: 'Tempolimits & „Lomo de Toro“', sa: 'Ausserorts in AR oft 110 km/h, innerorts 40/60 km/h – dafür bremsen teils unmarkierte, extrem hohe Schwellen (Lomo de Toro).', ch: 'Schweiz: Klare 50 / 80 / 120 km/h und normiert markierte Schwellen.' },
+      { n: 9, title: 'PARE, gelbe Kreuzungskästen & 24h-Licht', sa: 'Am roten Achteck steht PARE; gelbe „No bloquear cruce“-Gitterfelder dürfen nie blockiert werden. Ausserorts Lichtpflicht.', ch: 'Schweiz: STOP und Tagfahrlicht bekannt, gelbe Sperrgitter seltener.' },
+      { n: 10, title: 'Ripio-Ehrenkodex (Schotter-Etikette)', sa: 'Bei Gegenverkehr auf Schotter gehen beide Seiten deutlich vom Gas und weit nach aussen, um Steinschlag an Visier & Scheinwerfer zu verhindern.', ch: 'Schweiz: Auf durchgehendem Asphalt kaum ein Thema.' }
+    ];
+
+    const ANIMAL_SIGNS = [
+      { icon: '🦙', name: 'Guanako', zone: 'Ruta 40, Feuerland & Torres del Paine – springen überraschend über Zäune.' },
+      { icon: '🦌', name: 'Huemul', zone: 'Carretera Austral / Cerro Castillo – stark gefährdetes chilenisches Wappentier.' },
+      { icon: '🐆', name: 'Puma', zone: 'Torres del Paine & Patagonia Park – Warntafeln in Dämmerungszonen.' },
+      { icon: '🐦', name: 'Ñandú / Choique', zone: 'Steppenstrassen – flugunfähige Sprinter schlagen plötzlich Haken.' },
+      { icon: '🐧', name: 'Magellan-Pinguin', zone: 'Küstennähe an der Magellanstrasse & Feuerland (Cruce de Pingüinos).' },
+      { icon: '🦌', name: 'Pudú', zone: 'Pucón bis nördliche Carretera Austral – kleinster Hirsch der Welt.' },
+      { icon: '🦊', name: 'Fuchs & Kondor', zone: 'Nationalparks – meist mit Zusatz „No alimentar“ (nicht füttern).' },
+      { icon: '🦫', name: 'Biber (Castor)', zone: 'Kuriosität auf Feuerland – stauen Bäche bis über den Strassenrand.' },
+      { icon: '🐄', name: 'Animales Sueltos', zone: 'Freilaufende Rinder, Pferde & Schafe auf offenen Estancia-Abschnitten.' }
+    ];
+
+    /* =======================================================================
+       3. FOTO-REGISTRATUR (10 KURATIERTE + 200+ STUDIO + BLOB-LOADER)
+       ======================================================================= */
+    const REGIONS = ['Alle', 'Favoriten', 'Santiago', 'Bikes', 'Carretera Austral', 'Lago General Carrera', 'Ruta 40', 'El Calafate', 'Cerro Sombrero', 'Feuerland', 'Tierwelt/Sensibel'];
+    const blobMap = {};
+
+    let photos = [
+      { file: 'IMG_1466.jpeg', region: 'Santiago',             title: 'Santiago Centro · Calle Mac-Iver', cap: 'Trubel rund um die dichteste Optiker-Meile Südamerikas.', coords: [-70.648, -33.439], blur: false },
+      { file: 'IMG_1500.jpeg', region: 'Santiago',             title: 'Lochfassade & Jacarandas',         cap: 'Grossstadt-Architektur im Barrio Lastarria.',            coords: [-70.640, -33.438], blur: false },
+      { file: 'IMG_1691.jpeg', region: 'Bikes',                title: 'Martins BMW F 900 GS',             cap: 'Gelb-schwarze F 900 GS mit Alukoffern, bereit für 4.230 km.', coords: [-71.954, -39.282], blur: false },
+      { file: 'IMG_1937.jpeg', region: 'Carretera Austral',    title: 'Cerro Castillo',                   cap: 'Markanter Schneegipfel hinter patagonischem Drahtzaun.', coords: [-72.160, -46.110], blur: false },
+      { file: 'IMG_1975.jpeg', region: 'Carretera Austral',    title: 'Endlose Ripio-Gerade',             cap: 'Wo der Asphalt endet, fängt Patagonien richtig an.',      coords: [-72.350, -44.600], blur: false },
+      { file: 'IMG_2131.jpeg', region: 'Lago General Carrera', title: 'Lago General Carrera',             cap: 'Tiefblaues Gletscherwasser entlang der Ruta 265.',       coords: [-72.300, -46.600], blur: false },
+      { file: 'IMG_2260.jpeg', region: 'Ruta 40',              title: 'EPA-Sticker-Zapfsäule',            cap: 'Legendärer Tankstopp in Bajo Caracoles mitten im Nichts.', coords: [-70.935, -47.445], blur: false },
+      { file: 'IMG_2489.jpeg', region: 'El Calafate',          title: 'Perito Moreno Eisberge',           cap: 'Leuchtend blaues Gletschereis auf dem Lago Argentino.',  coords: [-73.049, -50.471], blur: false },
+      { file: 'IMG_2623.jpeg', region: 'Cerro Sombrero',       title: 'Cerro Sombrero Centro Cívico',     cap: 'Nachkriegsmoderne hinter Glas – windgeschützter Wintergarten.', coords: [-69.294, -52.776], blur: false },
+      { file: 'IMG_2641.jpeg', region: 'Cerro Sombrero',       title: 'Windschutz-Architektur',           cap: 'Verwitterte Holzlatten vor gelber ENAP-Fassade.',        coords: [-69.292, -52.775], blur: false },
+      { file: 'IMG_2508.jpeg', region: 'Tierwelt/Sensibel',    title: 'Guanakos an der Ruta 40',          cap: 'Wachsame Begleiter im patagonischen Wind.',              coords: [-69.900, -49.600], blur: false },
+      { file: 'IMG_2535.jpeg', region: 'Tierwelt/Sensibel',    title: 'Raue Realität der Pampa',          cap: 'Verendetes Guanako am Estancia-Zaun (optional verdeckt).', coords: [-69.800, -49.800], blur: true },
+      { file: 'IMG_2651.jpeg', region: 'Feuerland',            title: 'Ausgebleichtes Skelett',           cap: 'Spuren des harten Winters in der Steppe Feuerlands.',    coords: [-68.400, -53.900], blur: true }
+    ];
+
+    function getPhotoSrc(file) {
+      const k = String(file || '').toLowerCase();
+      return blobMap[k] ? blobMap[k] : `img/${file}`;
+    }
+
+    function getPhotoCur(file) {
+      return appState.curation[String(file || '').toLowerCase()] || {};
+    }
+
+    function getEffPhoto(p) {
+      const c = getPhotoCur(p.file);
+      return {
+        ...p,
+        fav: Boolean(c.fav),
+        region: c.region || p.region || 'Feuerland',
+        blur: c.blur !== undefined ? Boolean(c.blur) : Boolean(p.blur)
+      };
+    }
+
+    function photoSlotHtml(file, title, ratioClass = 'ratio-4-3', theme = 'stone', extraImgClass = '', onClickJs = '') {
+      const src = getPhotoSrc(file);
+      const clickAttr = onClickJs ? `onclick="${onClickJs}"` : '';
+      const cursor = onClickJs ? 'cursor-pointer' : '';
+      return `
+        <div class="photo-slot ${ratioClass} theme-${theme} ${cursor}" ${clickAttr}>
+          <div class="photo-placeholder">
+            <svg width="42" height="24" viewBox="0 0 64 36" fill="none" aria-hidden="true" class="opacity-20 mb-1.5">
+              <path d="M2 34L20 10L33 25L45 13L62 34H2Z" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <div class="text-xs font-medium text-neutral-300 max-w-[88%] truncate">${esc(title)}</div>
+            <div class="text-[10px] font-mono text-neutral-500 mt-0.5">img/${esc(file)}</div>
+          </div>
+          <img
+            src="${src}"
+            alt="${esc(title)}"
+            loading="lazy"
+            decoding="async"
+            class="photo-img ${extraImgClass}"
+            onload="this.classList.add('loaded')"
+            onerror="this.onerror=null;this.style.display='none';"
+          />
+        </div>
+      `;
+    }
+
+    async function tryLoadManifest() {
+      try {
+        const res = await fetch('img/manifest.json', { cache: 'no-cache' });
+        if (!res.ok) return;
+        const arr = await res.json();
+        if (!Array.isArray(arr)) return;
+        const known = new Set(photos.map(p => p.file.toLowerCase()));
+        arr.forEach(item => {
+          if (!item || !item.file) return;
+          const k = item.file.toLowerCase();
+          if (!known.has(k)) {
+            photos.push({
+              file: item.file,
+              region: item.region || 'Feuerland',
+              title: item.title || item.file.replace(/\.[^/.]+$/, ''),
+              cap: item.cap || '',
+              coords: item.coords || [-69.5, -51.5],
+              blur: Boolean(item.blur)
+            });
+            known.add(k);
+          }
+          appState.curation[k] = {
+            fav: Boolean(item.fav),
+            region: item.region || 'Feuerland',
+            blur: Boolean(item.blur)
+          };
+        });
+        MapEngine.refreshMarkers();
+      } catch (e) {}
+    }
+
+    /* =======================================================================
+       4. GEOJSON-ROUTE (ASPHALT VS RIPIO, TAG 17 LIVE, TAG 18 FINALE)
+       ======================================================================= */
+    function buildRouteGeoJSON() {
+      const features = [];
+      // Fluglinie Santiago -> Pucón
+      features.push({
+        type: 'Feature',
+        properties: { kind: 'flight' },
+        geometry: { type: 'LineString', coordinates: [[-70.6483, -33.4395], STAGES[0].coords] }
+      });
+      for (let i = 0; i < STAGES.length - 1; i++) {
+        const a = STAGES[i];
+        const b = STAGES[i + 1];
+        const kind = b.status === 'final' ? 'final' : (b.surface === 'ripio' ? 'ripio' : 'asphalt');
+        features.push({
+          type: 'Feature',
+          properties: { kind, from: a.id, to: b.id },
+          geometry: { type: 'LineString', coordinates: [a.coords, b.coords] }
+        });
+      }
+      return { type: 'FeatureCollection', features };
+    }
+
+    /* =======================================================================
+       5. UNIFIED MAP ENGINE (MAPLIBRE GL JS + AUTOMATISCHES LEAFLET-FALLBACK)
+       ======================================================================= */
+    function isWebGLAvailable() {
+      try {
+        const c = document.createElement('canvas');
+        return Boolean(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function createRasterStyle(theme) {
+      const variant = theme === 'dark' ? 'dark_all' : 'light_all';
+      return {
+        version: 8,
+        sources: {
+          carto: {
+            type: 'raster',
+            tiles: [
+              `https://a.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`,
+              `https://b.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`,
+              `https://c.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`
+            ],
+            tileSize: 256,
+            attribution: '&copy; OpenStreetMap &copy; CARTO'
+          }
+        },
+        layers: [{ id: 'carto-tiles', type: 'raster', source: 'carto', minzoom: 0, maxzoom: 19 }]
+      };
+    }
+
+    const MapEngine = {
+      mode: null,
+      map: null,
+      leafletTile: null,
+      markers: [],
+
+      init(theme) {
+        const container = document.getElementById('map-container');
+        if (!container) return;
+
+        if (typeof maplibregl !== 'undefined' && isWebGLAvailable()) {
+          try {
+            this.mode = 'maplibre';
+            this.map = new maplibregl.Map({
+              container: 'map-container',
+              style: createRasterStyle(theme),
+              center: [-70.4, -46.8],
+              zoom: 4.1,
+              pitch: appState.pitch3D ? 32 : 0,
+              bearing: 0,
+              antialias: true
+            });
+            this.map.on('load', () => {
+              this.addMapLibreRouteLayers();
+              this.mountAllMarkers();
+            });
+            this.map.on('error', () => {
+              if (!this.markers.length) this.initLeafletFallback(theme);
+            });
+            return;
+          } catch (e) {
+            this.initLeafletFallback(theme);
+          }
+        } else {
+          this.initLeafletFallback(theme);
+        }
+      },
+
+      initLeafletFallback(theme) {
+        if (this.mode === 'leaflet' && this.map) return;
+        const container = document.getElementById('map-container');
+        if (!container || typeof L === 'undefined') return;
+        if (this.map && this.mode === 'maplibre') {
+          try { this.map.remove(); } catch (e) {}
+        }
+        container.innerHTML = '';
+        this.mode = 'leaflet';
+        this.markers = [];
+        this.map = L.map('map-container', { zoomControl: false }).setView([-46.8, -70.4], 4);
+        const variant = theme === 'dark' ? 'dark_all' : 'light_all';
+        this.leafletTile = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`, {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 19
+        }).addTo(this.map);
+
+        const geo = buildRouteGeoJSON();
+        geo.features.forEach(f => {
+          const latlngs = f.geometry.coordinates.map(c => [c[1], c[0]]);
+          const k = f.properties.kind;
+          const color = k === 'ripio' ? '#FF9F0A' : (k === 'asphalt' ? '#0A84FF' : '#9a9aa6');
+          const dashArray = (k === 'final' || k === 'flight') ? '6, 8' : null;
+          L.polyline(latlngs, { color, weight: k === 'flight' ? 2 : 3.6, opacity: k === 'flight' ? 0.45 : 0.94, dashArray }).addTo(this.map);
+        });
+        this.mountAllMarkers();
+      },
+
+      addMapLibreRouteLayers() {
+        if (this.mode !== 'maplibre' || !this.map || this.map.getSource('patagonia-route')) return;
+        this.map.addSource('patagonia-route', { type: 'geojson', data: buildRouteGeoJSON() });
+
+        this.map.addLayer({
+          id: 'route-flight', type: 'line', source: 'patagonia-route',
+          filter: ['==', ['get', 'kind'], 'flight'],
+          paint: { 'line-color': '#8e8e93', 'line-width': 2, 'line-opacity': 0.45, 'line-dasharray': [3, 4] }
+        });
+        this.map.addLayer({
+          id: 'route-asphalt', type: 'line', source: 'patagonia-route',
+          filter: ['==', ['get', 'kind'], 'asphalt'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#0A84FF', 'line-width': 3.7, 'line-opacity': 0.95 }
+        });
+        this.map.addLayer({
+          id: 'route-ripio', type: 'line', source: 'patagonia-route',
+          filter: ['==', ['get', 'kind'], 'ripio'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#FF9F0A', 'line-width': 4.1, 'line-opacity': 0.95 }
+        });
+        this.map.addLayer({
+          id: 'route-final', type: 'line', source: 'patagonia-route',
+          filter: ['==', ['get', 'kind'], 'final'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#9898a3', 'line-width': 3.0, 'line-opacity': 0.85, 'line-dasharray': [2.5, 2.5] }
+        });
+      },
+
+      setTheme(theme) {
+        if (!this.map) return;
+        if (this.mode === 'maplibre') {
+          this.map.setStyle(createRasterStyle(theme));
+          this.map.once('style.load', () => this.addMapLibreRouteLayers());
+        } else if (this.mode === 'leaflet' && this.leafletTile) {
+          const variant = theme === 'dark' ? 'dark_all' : 'light_all';
+          this.leafletTile.setUrl(`https://{s}.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`);
+        }
+      },
+
+      setPitch(is3D) {
+        if (this.mode === 'maplibre' && this.map) {
+          this.map.easeTo({ pitch: is3D ? 32 : 0, duration: 550 });
+        }
+      },
+
+      flyTo(coords, zoom = 7.3, withDrawerPadding = true) {
+        if (!this.map || !coords) return;
+        const isDesktop = window.innerWidth >= 768;
+        const rightPad = (withDrawerPadding && isDesktop) ? (drawerWide ? 715 : 515) : 20;
+        const bottomPad = (withDrawerPadding && !isDesktop) ? 260 : 80;
+
+        if (this.mode === 'maplibre') {
+          this.map.flyTo({
+            center: coords,
+            zoom,
+            pitch: appState.pitch3D ? 36 : 0,
+            padding: { top: 80, left: 30, right: rightPad, bottom: bottomPad },
+            speed: 1.15,
+            curve: 1.35,
+            essential: true
+          });
+        } else if (this.mode === 'leaflet') {
+          this.map.flyTo([coords[1], coords[0]], Math.round(zoom), { duration: 0.9 });
+        }
+      },
+
+      resetView() {
+        if (!this.map) return;
+        if (this.mode === 'maplibre') {
+          this.map.flyTo({
+            center: [-70.4, -46.8],
+            zoom: 4.1,
+            pitch: appState.pitch3D ? 32 : 0,
+            padding: { top: 70, bottom: 70, left: 20, right: 20 },
+            duration: 900
+          });
+        } else if (this.mode === 'leaflet') {
+          this.map.flyTo([-46.8, -70.4], 4, { duration: 0.8 });
+        }
+      },
+
+      addDomMarker(layer, type, id, coords, el, tooltipData, onClick) {
+        el.addEventListener('mouseenter', ev => showTooltip(ev, tooltipData));
+        el.addEventListener('mousemove', ev => moveTooltip(ev));
+        el.addEventListener('mouseleave', () => hideTooltip());
+        el.addEventListener('click', ev => {
+          ev.stopPropagation();
+          hideTooltip();
+          onClick();
+        });
+
+        let ref = null;
+        if (this.mode === 'maplibre') {
+          ref = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(coords).addTo(this.map);
+        } else if (this.mode === 'leaflet') {
+          const icon = L.divIcon({ html: '', className: '', iconSize: [0, 0] });
+          ref = L.marker([coords[1], coords[0]], { icon }).addTo(this.map);
+          const paneEl = ref.getElement();
+          if (paneEl) {
+            paneEl.style.overflow = 'visible';
+            paneEl.appendChild(el);
+            el.style.transform = 'translate(-50%, -50%)';
+          }
+        }
+        this.markers.push({ layer, type, id, el, ref });
+      },
+
+      mountAllMarkers() {
+        // 1. 18 Etappen-Pins
+        STAGES.forEach((s, idx) => {
+          const el = document.createElement('div');
+          const cls = ['map-pin', 'pin-stage'];
+          if (s.status === 'live') cls.push('is-live');
+          else if (s.status === 'final') cls.push('is-final');
+          else if (s.surface === 'ripio') cls.push('is-ripio');
+          el.className = cls.join(' ');
+          el.textContent = String(idx + 1).padStart(2, '0');
+          this.addDomMarker('stages', 'stage', s.id, s.coords, el, {
+            badge: `${s.day} · ${s.date}2026`,
+            title: s.title,
+            sub: `${s.km ? s.km + ' km · ' : ''}${s.surface === 'ripio' ? 'Ripio' : 'Asphalt'}`,
+            photo: s.photos[0]
+          }, () => openStage(idx));
+        });
+
+        // 2. 10 Storyline-Pins
+        STORYLINES.forEach((st, idx) => {
+          const el = document.createElement('div');
+          el.className = `map-pin pin-story ${appState.stamps.includes(st.id) ? 'discovered' : ''}`;
+          el.innerHTML = `<span>${st.icon}</span><span class="story-check">✓</span>`;
+          this.addDomMarker('stories', 'story', st.id, st.coords, el, {
+            badge: st.tag,
+            title: st.title,
+            sub: st.sub,
+            photo: st.photos[0]
+          }, () => openStory(idx));
+        });
+
+        // 3. 12 Kulinarik-Pins
+        RESTAURANTS.forEach((r, idx) => {
+          const el = document.createElement('div');
+          el.className = 'map-pin pin-food';
+          el.textContent = '🍽️';
+          this.addDomMarker('food', 'food', r.id, r.coords, el, {
+            badge: `Kulinarik · ${r.date}2026`,
+            title: r.name,
+            sub: `${r.place} · ${r.meal}`,
+            photo: r.photo
+          }, () => openRestaurant(idx));
+        });
+
+        // 4. 6 Grenzübergangs-Pins
+        BORDERS.forEach((b, idx) => {
+          const el = document.createElement('div');
+          el.className = 'map-pin pin-border';
+          el.textContent = '🛂';
+          this.addDomMarker('borders', 'border', b.id, b.coords, el, {
+            badge: `Grenze ${b.num}/6 · ${b.day}`,
+            title: b.title,
+            sub: b.dir,
+            photo: 'IMG_2260.jpeg'
+          }, () => openBorder(idx));
+        });
+
+        // 5. Challenge-Pin Patagonia GP
+        const cel = document.createElement('div');
+        cel.className = 'map-pin pin-arcade';
+        cel.textContent = '🎮 Patagonia GP';
+        this.addDomMarker('arcade', 'arcade', CHALLENGE_PIN.id, CHALLENGE_PIN.coords, cel, {
+          badge: 'Arcade Challenge',
+          title: 'Patagonia GP auf der Ruta 40',
+          sub: 'Schlaglöcher, Guanakos & Seitenwind',
+          photo: CHALLENGE_PIN.photo
+        }, () => openArcadeModal());
+
+        // 6. Foto-Cluster-Bubbles
+        PHOTO_CLUSTERS.forEach(cl => {
+          const el = document.createElement('div');
+          el.className = 'map-pin pin-cluster';
+          const cnt = countPhotosForRegion(cl.region);
+          el.innerHTML = `
+            <div class="pin-cluster-inner">
+              <span>📷</span>
+              <img src="${getPhotoSrc(cl.cover)}" alt="${esc(cl.label)}" onload="this.classList.add('loaded')" onerror="this.onerror=null;this.style.display='none';" />
+            </div>
+            <span class="pin-cluster-badge">${cnt}</span>
+          `;
+          this.addDomMarker('photos', 'cluster', cl.id, cl.coords, el, {
+            badge: `Foto-Cluster · ${cl.label}`,
+            title: `${cnt} Fotos in dieser Region`,
+            sub: 'Klicken zum Öffnen im Foto-Studio',
+            photo: cl.cover
+          }, () => openStudioForRegion(cl.region));
+        });
+
+        this.applyFilter(appState.activeFilter);
+      },
+
+      applyFilter(filterKey) {
+        appState.activeFilter = filterKey;
+        this.markers.forEach(m => {
+          let show = false;
+          if (filterKey === 'all') show = m.layer !== 'photos';
+          else if (filterKey === 'stages') show = m.layer === 'stages';
+          else if (filterKey === 'stories') show = m.layer === 'stories' || m.layer === 'arcade';
+          else if (filterKey === 'food') show = m.layer === 'food';
+          else if (filterKey === 'borders') show = m.layer === 'borders';
+          else if (filterKey === 'photos') show = m.layer === 'photos';
+          m.el.style.display = show ? 'flex' : 'none';
+        });
+      },
+
+      refreshMarkers() {
+        this.markers.forEach(m => {
+          if (m.type === 'story') {
+            m.el.classList.toggle('discovered', appState.stamps.includes(m.id));
+          }
+          if (m.type === 'cluster') {
+            const cl = PHOTO_CLUSTERS.find(c => c.id === m.id);
+            if (!cl) return;
+            const cnt = countPhotosForRegion(cl.region);
+            const badge = m.el.querySelector('.pin-cluster-badge');
+            if (badge) badge.textContent = cnt;
+            const img = m.el.querySelector('img');
+            if (img) {
+              img.style.display = 'block';
+              img.src = getPhotoSrc(cl.cover);
+            }
+          }
+        });
+      },
+
+      setActivePin(type, id) {
+        this.markers.forEach(m => {
+          m.el.classList.toggle('is-active', m.type === type && m.id === id);
+        });
+      }
+    };
+
+    function countPhotosForRegion(region) {
+      return photos.map(getEffPhoto).filter(p => p.region === region).length;
+    }
+
+    /* =======================================================================
+       6. HOVER-TOOLTIP
+       ======================================================================= */
+    function showTooltip(ev, data) {
+      if (window.innerWidth < 768) return;
+      const tt = document.getElementById('map-tooltip');
+      if (!tt || !data) return;
+      document.getElementById('tt-badge').textContent = data.badge || '';
+      document.getElementById('tt-title').textContent = data.title || '';
+      document.getElementById('tt-sub').textContent = data.sub || '';
+
+      const wrap = document.getElementById('tt-img-wrap');
+      const img = document.getElementById('tt-img');
+      if (data.photo) {
+        wrap.classList.add('hidden');
+        img.onload = () => wrap.classList.remove('hidden');
+        img.onerror = () => { img.onerror = null; wrap.classList.add('hidden'); };
+        img.src = getPhotoSrc(data.photo);
+      } else {
+        wrap.classList.add('hidden');
+      }
+      moveTooltip(ev);
+      tt.classList.add('visible');
+    }
+
+    function moveTooltip(ev) {
+      const tt = document.getElementById('map-tooltip');
+      if (!tt) return;
+      const x = Math.min(window.innerWidth - 245, ev.clientX + 16);
+      const y = Math.max(70, Math.min(window.innerHeight - 190, ev.clientY - 24));
+      tt.style.left = x + 'px';
+      tt.style.top = y + 'px';
+    }
+
+    function hideTooltip() {
+      const tt = document.getElementById('map-tooltip');
+      if (tt) tt.classList.remove('visible');
+    }
+
+    /* =======================================================================
+       7. FILTER-PILLS & ZEITACHSE (TAG 1 – TAG 18)
+       ======================================================================= */
+    const FILTERS = [
+      { key: 'all',     label: 'Alle' },
+      { key: 'stages',  label: 'Etappen (18)' },
+      { key: 'stories', label: 'Storys (10)' },
+      { key: 'food',    label: 'Kulinarik (12)' },
+      { key: 'borders', label: 'Grenzen (6)' },
+      { key: 'photos',  label: 'Fotos (Cluster)' }
+    ];
+
+    function renderFilterBars() {
+      const html = FILTERS.map(f => {
+        const active = appState.activeFilter === f.key;
+        return `
+          <button onclick="selectFilter('${f.key}')" class="px-3 py-1 rounded-full text-[11px] whitespace-nowrap transition-colors ${
+            active ? 'bg-[#0A84FF] text-white font-semibold' : ''
+          }" style="${active ? '' : 'color:var(--text-muted);'}">
+            ${f.label}
+          </button>
+        `;
+      }).join('');
+      const d = document.getElementById('filter-bar-desktop');
+      const m = document.getElementById('filter-bar-mobile');
+      if (d) d.innerHTML = html;
+      if (m) m.innerHTML = html;
+    }
+
+    function selectFilter(key) {
+      appState.activeFilter = key;
+      renderFilterBars();
+      MapEngine.applyFilter(key);
+      if (key === 'photos') showToast('Foto-Cluster aktiv — tippe auf eine Region für die Fotos');
+    }
+
+    function renderTimelinePills() {
+      const wrap = document.getElementById('timeline-pills');
+      if (!wrap) return;
+      wrap.innerHTML = STAGES.map((s, idx) => {
+        const isActive = drawerCtx.type === 'stage' && drawerCtx.index === idx;
+        const isLive = s.status === 'live';
+        return `
+          <button onclick="openStage(${idx})" id="tl-btn-${idx}" class="px-2.5 h-7 rounded-full text-[11px] font-semibold shrink-0 transition-colors flex items-center gap-1 ${
+            isActive ? 'bg-[#0A84FF] text-white' : ''
+          }" style="${isActive ? '' : 'background:var(--pill-res-bg); color:var(--text);'}">
+            ${isLive ? '<span class="w-1.5 h-1.5 rounded-full bg-[#30D158]"></span>' : ''}
+            <span>${s.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function stepTimeline(dir) {
+      const cur = drawerCtx.type === 'stage' ? drawerCtx.index : 0;
+      const next = Math.max(0, Math.min(STAGES.length - 1, cur + dir));
+      openStage(next);
+    }
+
+    /* =======================================================================
+       8. AUTOMATISCHER FLYTHROUGH („REISE ABSPIELEN“)
+       ======================================================================= */
+    let flyTimer = null;
+    let flyIdx = 0;
+
+    function toggleFlythrough() {
+      if (flyTimer) stopFlythrough();
+      else startFlythrough();
+    }
+
+    function startFlythrough() {
+      stopFlythrough();
+      closeDrawer();
+      selectFilter('stages');
+      flyIdx = 0;
+      document.getElementById('btn-play-route').textContent = '⏹ Stoppen';
+      document.getElementById('flythrough-banner').classList.remove('hidden');
+
+      const tick = () => {
+        const s = STAGES[flyIdx];
+        if (!s) { stopFlythrough(); showToast('Alle 4.230 km bis Puerto Natales abgeflogen'); return; }
+        MapEngine.setActivePin('stage', s.id);
+        MapEngine.flyTo(s.coords, 7.1, false);
+        document.getElementById('ft-day').textContent = `${s.day} · ${s.date}2026`;
+        document.getElementById('ft-title').textContent = s.title;
+        document.getElementById('ft-sub').textContent = `${s.totalKm.toLocaleString('de-CH')} / 4.230 km · ${s.surface === 'ripio' ? 'Ripio' : 'Asphalt'}`;
+        const pill = document.getElementById(`tl-btn-${flyIdx}`);
+        if (pill) pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        flyIdx++;
+      };
+
+      tick();
+      flyTimer = setInterval(tick, 2400);
+    }
+
+    function stopFlythrough() {
+      if (flyTimer) { clearInterval(flyTimer); flyTimer = null; }
+      const btn = document.getElementById('btn-play-route');
+      if (btn) btn.textContent = '▶ Reise abspielen';
+      const ban = document.getElementById('flythrough-banner');
+      if (ban) ban.classList.add('hidden');
+    }
+
+    /* =======================================================================
+       9. RANDLOSER PHOTO-FIRST DRAWER (ETAPPEN, 10 STORYLINES, KULINARIK, GRENZEN)
+       ======================================================================= */
+    let drawerCtx = { type: null, index: 0 };
+    let drawerWide = false;
+
+    function openDrawer(kicker, bodyHtml, posText) {
+      const dr = document.getElementById('photo-drawer');
+      document.getElementById('drawer-kicker').textContent = kicker;
+      document.getElementById('drawer-scroll').innerHTML = bodyHtml;
+      document.getElementById('drawer-scroll').scrollTop = 0;
+      document.getElementById('drawer-step-pos').textContent = posText;
+      dr.classList.add('open');
+      renderTimelinePills();
+    }
+
+    function closeDrawer() {
+      document.getElementById('photo-drawer').classList.remove('open');
+      drawerCtx = { type: null, index: 0 };
+      MapEngine.setActivePin(null, null);
+      renderTimelinePills();
+    }
+
+    function toggleDrawerWidth() {
+      drawerWide = !drawerWide;
+      document.getElementById('photo-drawer').classList.toggle('is-wide', drawerWide);
+      document.getElementById('btn-drawer-wide').textContent = drawerWide ? '↔ Kompakt' : '↔ Breit';
+    }
+
+    function stepDrawer(dir) {
+      if (drawerCtx.type === 'stage') openStage((drawerCtx.index + dir + STAGES.length) % STAGES.length);
+      else if (drawerCtx.type === 'story') openStory((drawerCtx.index + dir + STORYLINES.length) % STORYLINES.length);
+      else if (drawerCtx.type === 'food') openRestaurant((drawerCtx.index + dir + RESTAURANTS.length) % RESTAURANTS.length);
+      else if (drawerCtx.type === 'border') openBorder((drawerCtx.index + dir + BORDERS.length) % BORDERS.length);
+    }
+
+    function berryHtml(n) {
+      const done = appState.berries.includes(n);
+      return `<span class="berry-egg ${done ? 'done' : ''}" title="Versteckte Calafate-Beere #${n}" onclick="collectBerry(${n}, this)">🫐</span>`;
+    }
+
+    function collectBerry(n, el) {
+      if (appState.berries.includes(n)) return;
+      appState.berries.push(n);
+      saveState();
+      if (el) el.classList.add('done');
+      showToast(`🫐 Calafate-Beere ${appState.berries.length}/5 gesammelt!`);
+    }
+
+    function unlockStamp(id) {
+      if (appState.stamps.includes(id)) return;
+      appState.stamps.push(id);
+      saveState();
+      MapEngine.refreshMarkers();
+      const st = STORYLINES.find(s => s.id === id);
+      const label = st ? `${st.icon} ${st.stampName}` : '🏁 Patagonia GP Racer';
+      showToast(`Stempel im Reisepass: ${label}`);
+    }
+
+    /* --- 9A. ETAPPE IM DRAWER --- */
+    function openStage(idx) {
+      stopFlythrough();
+      const s = STAGES[idx];
+      if (!s) return;
+      drawerCtx = { type: 'stage', index: idx };
+      MapEngine.setActivePin('stage', s.id);
+      MapEngine.flyTo(s.coords, 7.4, true);
+
+      const extraPhotos = s.photos.slice(1);
+      const gridHtml = extraPhotos.length ? `
+        <div class="grid grid-cols-2 gap-[2px] bg-black mt-[2px]">
+          ${extraPhotos.map(f => photoSlotHtml(f, s.title, 'ratio-4-3', s.theme, '', `openLightboxByFile('${esc(f)}')`)).join('')}
+        </div>
+      ` : '';
+
+      const linkedStory = s.storyLink ? STORYLINES.findIndex(st => st.id === s.storyLink) : -1;
+      const storyBtn = linkedStory >= 0 ? `
+        <button onclick="openStory(${linkedStory})" class="w-full py-3 px-4 rounded-xl text-left flex items-center justify-between text-xs font-medium" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+          <span>${STORYLINES[linkedStory].icon} Passende Storyline: <strong>${STORYLINES[linkedStory].title}</strong></span>
+          <span class="text-[#0A84FF] shrink-0 ml-2">Öffnen →</span>
+        </button>
+      ` : '';
+
+      const html = `
+        <div class="w-full bg-black">
+          ${photoSlotHtml(s.photos[0], s.title, 'ratio-hero', s.theme, '', `openLightboxByFile('${esc(s.photos[0])}')`)}
+          ${gridHtml}
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="pill-own">● Eigener Bericht</span>
+            <div class="flex items-center gap-2">
+              ${s.berry ? berryHtml(s.berry) : ''}
+              <span class="text-[11px] font-mono" style="color:var(--text-muted);">${s.date}2026</span>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight leading-snug">${s.title}</h2>
+            <p class="text-xs mt-1" style="color:var(--text-muted);">🏨 ${s.hotel}</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 py-3 text-center rounded-xl" style="background:var(--surface-elevated);">
+            <div>
+              <div class="text-[10px]" style="color:var(--text-muted);">Tagesetappe</div>
+              <div class="text-sm font-semibold mt-0.5">${s.km ? s.km + ' km' : 'Abschluss'}</div>
+            </div>
+            <div>
+              <div class="text-[10px]" style="color:var(--text-muted);">Ripio-Anteil</div>
+              <div class="text-sm font-semibold mt-0.5 ${s.ripioPct >= 30 ? 'text-[#FF9F0A]' : ''}">${s.ripioPct} %</div>
+            </div>
+            <div>
+              <div class="text-[10px]" style="color:var(--text-muted);">Kumuliert</div>
+              <div class="text-sm font-semibold mt-0.5 text-[#0A84FF]">${s.totalKm.toLocaleString('de-CH')} km</div>
+            </div>
+          </div>
+
+          <p class="text-sm leading-relaxed" style="color:var(--text-muted);">${s.text}</p>
+          ${storyBtn}
+        </div>
+      `;
+
+      openDrawer(`${s.day} · ${s.date}2026`, html, `Etappe ${idx + 1} / ${STAGES.length}`);
+      const pill = document.getElementById(`tl-btn-${idx}`);
+      if (pill) pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+
+    /* --- 9B. ALLE 10 INTERAKTIVEN STORYLINES IM DRAWER --- */
+    let drawerBlurRevealed = false;
+    let bikeTab = 'compare';
+    let s10Tab = 'curves'; // 'curves' | 'straights'
+    const sagSolved = new Set();
+    const roadQuizSolved = new Set();
+
+    function openStory(idx) {
+      stopFlythrough();
+      const st = STORYLINES[idx];
+      if (!st) return;
+      drawerCtx = { type: 'story', index: idx };
+      MapEngine.setActivePin('story', st.id);
+      MapEngine.flyTo(st.coords, st.id === 'optiker' || st.id === 'cerro-sombrero' ? 9.5 : 7.5, true);
+
+      // Direktes Freischalten für Lese-Storys; Challenge-Storys (zoll, regeln, ripio) schalten über Interaktion frei
+      if (st.id !== 'zoll' && st.id !== 'regeln' && st.id !== 'ripio') unlockStamp(st.id);
+
+      const hero = photoSlotHtml(st.photos[0], st.title, 'ratio-hero', st.theme, '', `openLightboxByFile('${esc(st.photos[0])}')`);
+      const extraGrid = st.photos.length > 1 && st.id !== 'tierwelt' ? `
+        <div class="grid grid-cols-2 gap-[2px] bg-black mt-[2px]">
+          ${st.photos.slice(1).map(f => photoSlotHtml(f, st.title, 'ratio-4-3', st.theme, '', `openLightboxByFile('${esc(f)}')`)).join('')}
+        </div>
+      ` : '';
+
+      let detailBody = '';
+
+      if (st.id === 'optiker') {
+        detailBody = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="pill-own">● Eigener Bericht · Auftakt Santiago</span>
+              ${berryHtml(2)}
+            </div>
+            <p class="text-sm leading-relaxed" style="color:var(--text-muted);">
+              Beim Stadtbummel durch Santiago Centro sticht es sofort ins Auge: Über mehrere Blocks der <strong>Calle Mac-Iver</strong> reiht sich eine <em>Óptica</em> direkt an die nächste – inklusive Marktschreiern auf dem Trottoir. Zwei Tage später tauschen wir diese dichteste Optiker-Meile Südamerikas gegen 4.230 km Patagonien.
+            </p>
+          </div>
+          <div class="space-y-2.5 pt-3" style="border-top:1px solid var(--hairline);">
+            <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+            <ul class="text-xs sm:text-sm space-y-2 leading-relaxed" style="color:var(--text-muted);">
+              <li><strong style="color:var(--text);">Historisches Cluster:</strong> Rund um Plaza de Armas und Calle Mac-Iver sitzen zentrale Grosshändler für Fassungen und Gläser.</li>
+              <li><strong style="color:var(--text);">Eigenzahlung & Preiskampf:</strong> Weil Brillen kaum über staatliche Kassen gedeckt sind, zahlen fast alle privat – ein riesiger, preissensibler Markt mit Fertigung oft unter einer Stunde.</li>
+              <li><strong style="color:var(--text);">Anden-UV-Strahlung:</strong> Die hohe Sonneneinstrahlung kurbelt zusätzlich die Nachfrage nach korrigierten Sonnenbrillen an.</li>
+            </ul>
+          </div>
+        `;
+      } else if (st.id === 'calafate') {
+        detailBody = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="pill-own">● Eigener Bericht · El Calafate (Tag 10–11)</span>
+              ${berryHtml(3)}
+            </div>
+            <blockquote class="text-base sm:text-lg font-medium italic pl-3" style="border-left:3px solid #bf5af2;">
+              „Quien come calafate, ha de volver“ — Wer von der Calafate-Beere isst, kehrt nach Patagonien zurück.
+            </blockquote>
+          </div>
+          <div class="space-y-2.5 pt-3" style="border-top:1px solid var(--hairline);">
+            <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--text-muted);">
+              Namensgeber der Gletscherstadt am Lago Argentino ist <strong><em>Berberis microphylla</em></strong>, ein dorniger Berberitzen-Strauch mit tiefblauen, säuerlich-süssen Beeren. Sie werden zu samtiger <strong>Dulce de Calafate</strong> (Marmelade), Eis und aromatischem Likör verarbeitet – als industriell versiegeltes Glas sogar SAG-tauglich. Direkt daneben kalbt der gewaltige <strong>Perito-Moreno-Gletscher</strong>.
+            </p>
+          </div>
+        `;
+      } else if (st.id === 'bikes') {
+        bikeTab = 'compare';
+        detailBody = `
+          <div class="space-y-3">
+            <span class="pill-own">● Eigener Bericht · Unsere 3er-Gruppe</span>
+            <p class="text-sm leading-relaxed" style="color:var(--text-muted);">
+              Zwei Konzepte auf denselben 4.230 Kilometern: <strong>Amos & Walti</strong> steuern je eine <strong>BMW R 1300 GS</strong>, während <strong>Martin</strong> auf der leichten, agilen <strong>BMW F 900 GS</strong> unterwegs ist.
+            </p>
+          </div>
+          <div class="space-y-3 pt-3" style="border-top:1px solid var(--hairline);">
+            <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+            <div class="flex p-1 rounded-xl gap-1 text-xs" style="background:var(--surface-elevated);">
+              <button onclick="setBikeTab('compare')" id="bt-compare" class="flex-1 py-1.5 rounded-lg font-semibold bg-[#0A84FF] text-white">Direktvergleich</button>
+              <button onclick="setBikeTab('r1300')" id="bt-r1300" class="flex-1 py-1.5 rounded-lg font-medium" style="color:var(--text-muted);">2× R 1300 GS</button>
+              <button onclick="setBikeTab('f900')" id="bt-f900" class="flex-1 py-1.5 rounded-lg font-medium" style="color:var(--text-muted);">F 900 GS</button>
+            </div>
+            <div id="bike-tab-content"></div>
+          </div>
+        `;
+      } else if (st.id === 'ripio') {
+        detailBody = `
+          <div class="space-y-3">
+            <span class="pill-own">● Eigener Bericht · Carretera Austral & Ruta 40</span>
+            <p class="text-sm leading-relaxed" style="color:var(--text-muted);">
+              Rund <strong>30 %</strong> unserer 4.230 km sind loser Schotter (<em>Ripio</em>). Auf der argentinischen Ruta 40 zwingt der berüchtigte Westwind die Motorräder kilometerweit in permanente Schräglage – selbst auf schnurgeraden Pampa-Abschnitten.
+            </p>
+          </div>
+          <div class="space-y-3 pt-3" style="border-top:1px solid var(--hairline);">
+            <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--text-muted);">
+              Zwischen Perito Moreno und Bajo Caracoles liegen rund <strong>125 km ohne reguläre Tankstelle</strong> – ein echter Reichweiten-Test für den 14,5-Liter-Tank der F 900 GS. Kultiger Pflichtstopp: die komplett mit Stickern beklebte <strong>EPA-Zapfsäule von Bajo Caracoles</strong>.
+            </p>
+            <button onclick="openArcadeModal()" class="w-full py-3 rounded-xl bg-[#0A84FF] text-white text-xs font-semibold">
+              🎮 Patagonia GP starten (400 Pkt = Stempel „Patagonia GP Racer“)
+            </button>
+          </div>
+        `;
+      } else if (st.id === 'tierwelt') {
+        drawerBlurRevealed = false;
+        detailBody = `
+          <div class="space-y-3">
+            <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+            <div class="rounded-xl overflow-hidden text-[11px]" style="border:1px solid var(--hairline);">
+              <div class="grid grid-cols-4 font-semibold p-2" style="background:var(--surface-elevated);">
+                <div>Art</div><div>Status</div><div>Vorkommen</div><div>Merkmal</div>
+              </div>
+              <div class="divide-y" style="border-color:var(--hairline);">
+                <div class="grid grid-cols-4 p-2"><strong>Guanako</strong><span>Wild</span><span>Überall</span><span>Graues Gesicht, Chulengos Nov–Feb</span></div>
+                <div class="grid grid-cols-4 p-2"><strong>Lama</strong><span>Zahm</span><span>Nord-Anden</span><span>Grösser, gebogene Ohren</span></div>
+                <div class="grid grid-cols-4 p-2"><strong>Alpaka</strong><span>Zahm</span><span>Altiplano</span><span>Klein, extrem flauschig</span></div>
+                <div class="grid grid-cols-4 p-2"><strong>Vikunja</strong><span>Wild</span><span>Hochanden</span><span>Zierlich, feinste Wolle</span></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-xl" style="background:var(--surface-elevated);"><strong>🦅 Andenkondor</strong><div class="text-[11px] mt-0.5" style="color:var(--text-muted);">Bis 3 m Spannweite über Andenpässen.</div></div>
+              <div class="p-2.5 rounded-xl" style="background:var(--surface-elevated);"><strong>🐆 Puma</strong><div class="text-[11px] mt-0.5" style="color:var(--text-muted);">Spitzenjäger, Hauptbeute Guanako.</div></div>
+              <div class="p-2.5 rounded-xl" style="background:var(--surface-elevated);"><strong>🐦 Nandu / Choique</strong><div class="text-[11px] mt-0.5" style="color:var(--text-muted);">Flugunfähiger Sprinter der Steppe.</div></div>
+              <div class="p-2.5 rounded-xl" style="background:var(--surface-elevated);"><strong>🦊 Culpeo, Huemul & Pinguine</strong><div class="text-[11px] mt-0.5" style="color:var(--text-muted);">Andenfuchs, seltener Andenhirsch & Magellan-Pinguine.</div></div>
+            </div>
+          </div>
+
+          <!-- Respektvolle Sub-Sektion: Die raue Seite der Pampa -->
+          <div class="pt-4 space-y-3" style="border-top:1px solid var(--hairline);">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="pill-own">● Eigener Bericht · Ungeschönte Pampa</span>
+                <h3 class="text-base font-semibold mt-1">Die raue Seite der Pampa</h3>
+              </div>
+              <button onclick="toggleDrawerBlur()" id="btn-dr-blur" class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">
+                👁 Aufdecken
+              </button>
+            </div>
+            <p class="text-xs leading-relaxed" style="color:var(--text-muted);">
+              Entlang der Ruta 40 und auf Feuerland gehört auch die gnadenlose Seite der Natur zum Alltag: direkte Begegnungen am Strassenrand, verendete Guanakos an Estancia-Zäunen und vom Wind gebleichte Skelette in der Steppe.
+            </p>
+            <div class="grid grid-cols-2 gap-[2px] bg-black rounded-xl overflow-hidden">
+              ${photoSlotHtml('IMG_2535.jpeg', 'Verendetes Guanako am Zaun', 'ratio-4-3', 'amber', 'dr-blur-img blur-active', "openLightboxByFile('IMG_2535.jpeg')")}
+              ${photoSlotHtml('IMG_2651.jpeg', 'Skelett auf Feuerland', 'ratio-4-3', 'stone', 'dr-blur-img blur-active', "openLightboxByFile('IMG_2651.jpeg')")}
+            </div>
+          </div>
+        `;
+      } else if (st.id === 'pflanzen') {
+        detailBody = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+              ${berryHtml(4)}
+            </div>
+            <p class="text-sm leading-relaxed" style="color:var(--text-muted);">
+              Kaum eine Motorradroute macht den radikalen West-Ost-Klimaschnitt so spürbar: Schiebe den Regler vom pazifischen Regenwald über die trockene Steppe bis zu den Fahnenbäumen Feuerlands.
+            </p>
+            <div class="p-4 rounded-xl space-y-3" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+              <div class="flex justify-between text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted);">
+                <span>1 · Regenwald</span>
+                <span>2 · Regenschatten</span>
+                <span>3 · Feuerland</span>
+              </div>
+              <input type="range" min="0" max="2" step="1" value="0" class="climate-slider" oninput="updateClimateDrawer(this.value)" />
+              <div id="dr-cz-sub" class="text-[11px] font-semibold text-[#30D158]">Westseite · Pucón, Los Alerces & Carretera Austral</div>
+              <div id="dr-cz-title" class="text-base font-semibold">Valdivianischer Regenwald</div>
+              <p id="dr-cz-text" class="text-xs leading-relaxed" style="color:var(--text-muted);">
+                <strong>Araukarien</strong> am Tourstart, über 3.000 Jahre alte <strong>Alerce</strong>-Zypressen, schirmgrosse <strong>Nalca</strong>-Blätter am Strassenrand und der leuchtend rot blühende <strong>Notro</strong> (Chilenischer Feuerbusch).
+              </p>
+            </div>
+          </div>
+        `;
+      } else if (st.id === 'cerro-sombrero') {
+        detailBody = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="pill-own">● Eigener Bericht · Tag 12 (Hostería Tunkelen)</span>
+              ${berryHtml(5)}
+            </div>
+            <p class="text-sm leading-relaxed" style="color:var(--text-muted);">
+              Nach der Fähre über die Magellanstrasse taucht mitten in der windigen Steppe Feuerlands eine architektonische Zeitkapsel auf: klare Geometrie, verwitterte Holzlatten-Windschutze und ein grosser verglaster Wintergarten im <strong>Centro Cívico</strong>.
+            </p>
+          </div>
+          <div class="space-y-2.5 pt-3" style="border-top:1px solid var(--hairline);">
+            <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+            <ul class="text-xs sm:text-sm space-y-2 leading-relaxed" style="color:var(--text-muted);">
+              <li><strong style="color:var(--text);">ENAP-Modellstadt ab 1958:</strong> Für die Erdöl- und Gasarbeiter Feuerlands liess der Staatskonzern ENAP eine komplett autarke Siedlung errichten.</li>
+              <li><strong style="color:var(--text);">Julio Ríos Boettiger:</strong> Reinste chilenische Nachkriegsmoderne im Geiste des Bauhaus – konsequent gegen den subantarktischen Wind entworfen (windbrechende Zonierung, schräg auskragende Dächer, Kino, Kirche & beheiztes Hallenbad).</li>
+              <li><strong style="color:var(--text);">Zona Típica (seit 2014):</strong> Offiziell als chilenisches Denkmalensemble geschützt.</li>
+            </ul>
+          </div>
+        `;
+      } else if (st.id === 'zoll') {
+        detailBody = `
+          <div class="space-y-3">
+            <span class="pill-own">● Eigener Bericht · 6 Grenzübertritte</span>
+            <p class="text-sm leading-relaxed" style="color:var(--text-muted);">
+              Sechsmal wechseln wir zwischen Chile und Argentinien. Jedes Mal wartet der 4-Schalter-Parcours: <strong>PDI / Migraciones</strong> (PDI-Zettel sicher verwahren!), <strong>Motorrad-Aduana</strong> (Rahmennummer & Vollmacht) und bei der Einreise nach Chile die berühmte <strong>SAG-Kontrolle</strong> samt Spürhunden und „Grenz-Picknick“.
+            </p>
+          </div>
+          <div class="space-y-3 pt-3" style="border-top:1px solid var(--hairline);">
+            <div class="flex items-center justify-between">
+              <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+              <span id="sag-counter" class="text-xs font-mono text-[#0A84FF]">${sagSolved.size}/3 gelöst</span>
+            </div>
+            <div class="p-3.5 rounded-xl space-y-3" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+              <div class="text-xs font-semibold">🐕 Interaktiver SAG-Koffer-Check (3 Fragen für den Stempel)</div>
+              <div class="space-y-2.5 text-xs">
+                <div>
+                  <div class="mb-1.5 font-medium">1. Frischer Apfel im Alukoffer?</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="answerSag(1, true)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Vor der Grenze essen</button>
+                    <button onclick="answerSag(1, false)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Einfach mitnehmen</button>
+                  </div>
+                  <div id="sag-res-1" class="text-[11px] mt-1 hidden"></div>
+                </div>
+                <div class="pt-2" style="border-top:1px solid var(--hairline);">
+                  <div class="mb-1.5 font-medium">2. Industriell versiegelte Calafate-Marmelade?</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="answerSag(2, true)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Auf Formular deklarieren</button>
+                    <button onclick="answerSag(2, false)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Verstecken</button>
+                  </div>
+                  <div id="sag-res-2" class="text-[11px] mt-1 hidden"></div>
+                </div>
+                <div class="pt-2" style="border-top:1px solid var(--hairline);">
+                  <div class="mb-1.5 font-medium">3. Offenes Schinkensandwich im Tankrucksack?</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="answerSag(3, true)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Sofort entsorgen</button>
+                    <button onclick="answerSag(3, false)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Drin lassen</button>
+                  </div>
+                  <div id="sag-res-3" class="text-[11px] mt-1 hidden"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (st.id === 'kulinarik') {
+        const restList = RESTAURANTS.map((r, i) => `
+          <button onclick="flyToRestaurantFromStory(${i})" class="w-full py-2.5 px-3 rounded-xl text-left flex items-center justify-between gap-2 hover:opacity-90" style="background:var(--surface-elevated);">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">${r.name}</div>
+              <div class="text-[11px] truncate" style="color:var(--text-muted);">${r.date} · ${r.place} · ${r.meal}</div>
+            </div>
+            <span class="text-[11px] text-[#0A84FF] shrink-0">Karte →</span>
+          </button>
+        `).join('');
+
+        detailBody = `
+          <div class="space-y-3">
+            <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+            <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed" style="color:var(--text-muted);">
+              <p><strong style="color:var(--text);">🥩 Argentinisches Fleisch & Asado:</strong> Bife de Chorizo, Ojo de Bife und Lomo von patagonischen Weiderindern, langsam über Holzglut gegart, mit Chimichurri und Malbec.</p>
+              <p><strong style="color:var(--text);">🍖 Chilenisches geschmortes Cordero:</strong> Patagonisches Lamm entweder knusprig am Spiess (<em>Cordero al palo</em>) oder butterzart in Rotwein geschmort (<em>Estofado / Cazuela de cordero</em>).</p>
+              <p><strong style="color:var(--text);">🦀 Königskrabben (Centolla) in Ushuaia:</strong> Fangfrisch aus dem eiskalten Beagle-Kanal – das Krönungsgericht am Ende der Welt.</p>
+            </div>
+          </div>
+          <div class="space-y-2 pt-3" style="border-top:1px solid var(--hairline);">
+            <span class="pill-own">● Eigener Bericht · 12 Besuchte Restaurants (Klick fliegt hin)</span>
+            <div class="space-y-1.5">${restList}</div>
+          </div>
+        `;
+      } else if (st.id === 'regeln') {
+        s10Tab = 'curves';
+        const rulesHtml = TRAFFIC_RULES.map(r => `
+          <div class="p-3 rounded-xl space-y-1" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+            <div class="text-xs font-semibold"><span class="text-[#0A84FF] font-mono mr-1.5">${String(r.n).padStart(2, '0')}</span>${r.title}</div>
+            <div class="text-[11px] leading-relaxed" style="color:var(--text-muted);"><strong style="color:var(--text);">CL/AR:</strong> ${r.sa}</div>
+            <div class="text-[11px] leading-relaxed text-[#30D158]"><strong>CH:</strong> ${r.ch}</div>
+          </div>
+        `).join('');
+
+        const signsHtml = ANIMAL_SIGNS.map(a => `
+          <div class="p-2.5 rounded-xl flex items-center gap-3" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+            <div class="sign-diamond"><span class="sign-diamond-inner">${a.icon}</span></div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold">${a.name}</div>
+              <div class="text-[11px] leading-snug" style="color:var(--text-muted);">${a.zone}</div>
+            </div>
+          </div>
+        `).join('');
+
+        detailBody = `
+          <!-- 1. Umschaltbare Top 10 Kurven vs. Top 10 Geraden -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="pill-own">● Eigener Bericht · 4.230 km Extrem-Kontraste</span>
+              <span class="pill-res">◎ Recherchiert</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center py-2.5 px-2 rounded-xl text-[11px]" style="background:var(--surface-elevated);">
+              <div><div style="color:var(--text-muted);">Höchster Pass</div><strong class="text-xs">1.253 m</strong></div>
+              <div><div style="color:var(--text-muted);">Max. Dichte</div><strong class="text-xs text-[#FF9F0A]">33 Kehren/11 km</strong></div>
+              <div><div style="color:var(--text-muted);">Längster Spalt</div><strong class="text-xs text-[#0A84FF]">125 km</strong></div>
+            </div>
+
+            <div class="flex p-1 rounded-xl gap-1 text-xs" style="background:var(--surface-elevated);">
+              <button onclick="setS10Tab('curves')" id="s10-tab-curves" class="flex-1 py-2 rounded-lg font-semibold bg-[#0A84FF] text-white">🌀 Top 10 Kurven</button>
+              <button onclick="setS10Tab('straights')" id="s10-tab-straights" class="flex-1 py-2 rounded-lg font-medium" style="color:var(--text-muted);">📏 Top 10 Geraden</button>
+            </div>
+            <div id="s10-rank-list" class="space-y-1.5"></div>
+          </div>
+
+          <!-- 2. Warum "E" statt Schweizer "P"? -->
+          <div class="space-y-3 pt-4" style="border-top:1px solid var(--hairline);">
+            <span class="pill-res">◎ Recherchiert · Verkehrszeichen Chile & Argentinien</span>
+            <h3 class="text-base font-semibold">Warum steht dort ein „E“ statt dem Schweizer „P“?</h3>
+            <p class="text-xs leading-relaxed" style="color:var(--text-muted);">
+              Das <strong>E</strong> steht für spanisch <strong><em>Estacionamiento</em></strong> (Parkplatz) bzw. <em>Estacionar</em> (Parken). Zusätzlich ersetzen gelb gestrichene Bordsteine (<em>Cordón amarillo</em>) oft das Parkverbotsschild.
+            </p>
+            <div class="space-y-2">
+              <div class="p-3 rounded-xl flex items-center gap-3.5" style="background:var(--surface-elevated);">
+                <div class="sign-e-blue">E</div>
+                <div class="text-xs">
+                  <div class="font-semibold">Estacionamiento permitido</div>
+                  <div style="color:var(--text-muted);">Parkplatz / Parken erlaubt → Pendant zum blauen Schweizer <strong>P</strong>.</div>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl flex items-center gap-3.5" style="background:var(--surface-elevated);">
+                <div class="sign-e-prohibit">E</div>
+                <div class="text-xs">
+                  <div class="font-semibold">No Estacionar (1 roter Strich)</div>
+                  <div style="color:var(--text-muted);"><strong>Parkverbot</strong> (kurzes Halten zum Ein-/Aussteigen meist erlaubt).</div>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl flex items-center gap-3.5" style="background:var(--surface-elevated);">
+                <div class="sign-e-prohibit is-x">E</div>
+                <div class="text-xs">
+                  <div class="font-semibold">No Estacionar ni Detenerse (rotes X)</div>
+                  <div style="color:var(--text-muted);"><strong>Halte- und Parkverbot</strong> – weder parken noch kurz anhalten!</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Die 10 speziellsten Verkehrsregeln (CL/AR vs. Schweiz) -->
+          <div class="space-y-2.5 pt-4" style="border-top:1px solid var(--hairline);">
+            <span class="pill-res">◎ Recherchiert · ${st.source}</span>
+            <h3 class="text-base font-semibold">Die 10 speziellsten Verkehrsregeln (CL/AR vs. Schweiz)</h3>
+            <div class="space-y-2">${rulesHtml}</div>
+          </div>
+
+          <!-- 4. Gelbe Rauten-Tier-Verkehrsschilder -->
+          <div class="space-y-2.5 pt-4" style="border-top:1px solid var(--hairline);">
+            <span class="pill-res">◎ Recherchiert · Señales Preventivas (Gelbe Rauten)</span>
+            <h3 class="text-base font-semibold">Tier-Verkehrsschilder entlang eurer Route</h3>
+            <div class="space-y-2">${signsHtml}</div>
+          </div>
+
+          <!-- 5. Interaktiver 3-Fragen Mini-Check für den Stempel -->
+          <div class="pt-4" style="border-top:1px solid var(--hairline);">
+            <div class="p-3.5 rounded-xl space-y-3" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+              <div class="flex items-center justify-between">
+                <div class="text-xs font-semibold">🚦 Mini-Check für „Strassen-Profi (E statt P)“</div>
+                <span id="rq-counter" class="text-xs font-mono text-[#0A84FF]">${roadQuizSolved.size}/3 gelöst</span>
+              </div>
+              <div class="space-y-2.5 text-xs">
+                <div>
+                  <div class="mb-1.5 font-medium">1. Ein LKW vor dir auf der Ruta 40 (AR) blinkt links:</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="answerRoadQuiz(1, true)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Warnung: Gegenverkehr!</button>
+                    <button onclick="answerRoadQuiz(1, false)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Freie Bahn zum Überholen</button>
+                  </div>
+                  <div id="rq-res-1" class="text-[11px] mt-1 hidden"></div>
+                </div>
+                <div class="pt-2" style="border-top:1px solid var(--hairline);">
+                  <div class="mb-1.5 font-medium">2. Promillegrenze auf der argentinischen Ruta 40 & Ruta 3?</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="answerRoadQuiz(2, true)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Strikt 0,0 ‰ (Alcohol Cero)</button>
+                    <button onclick="answerRoadQuiz(2, false)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">0,5 ‰ wie in der Schweiz</button>
+                  </div>
+                  <div id="rq-res-2" class="text-[11px] mt-1 hidden"></div>
+                </div>
+                <div class="pt-2" style="border-top:1px solid var(--hairline);">
+                  <div class="mb-1.5 font-medium">3. Rotes X über dem „E“ am Strassenrand bedeutet:</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button onclick="answerRoadQuiz(3, true)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Halte- & Parkverbot</button>
+                    <button onclick="answerRoadQuiz(3, false)" class="px-2.5 py-1 rounded-full" style="background:var(--pill-res-bg);">Gratis-Motorradparkplatz</button>
+                  </div>
+                  <div id="rq-res-3" class="text-[11px] mt-1 hidden"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const html = `
+        <div class="w-full bg-black">
+          ${hero}
+          ${extraGrid}
+        </div>
+        <div class="p-5 space-y-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight leading-snug">${st.icon} ${st.title}</h2>
+            <p class="text-xs mt-1" style="color:var(--text-muted);">${st.sub}</p>
+          </div>
+          ${detailBody}
+        </div>
+      `;
+
+      openDrawer(st.tag, html, `Story ${idx + 1} / ${STORYLINES.length}`);
+      if (st.id === 'bikes') renderBikeTabContent();
+      if (st.id === 'regeln') renderS10RankList();
+    }
+
+    /* --- INTERAKTIVE WIDGETS IM DRAWER --- */
+    function setBikeTab(tab) {
+      bikeTab = tab;
+      ['compare', 'r1300', 'f900'].forEach(k => {
+        const b = document.getElementById('bt-' + k);
+        if (!b) return;
+        const active = bikeTab === k;
+        b.className = `flex-1 py-1.5 rounded-lg ${active ? 'font-semibold bg-[#0A84FF] text-white' : 'font-medium'}`;
+        b.style.color = active ? '' : 'var(--text-muted)';
+      });
+      renderBikeTabContent();
+    }
+
+    function renderBikeTabContent() {
+      const box = document.getElementById('bike-tab-content');
+      if (!box) return;
+      if (bikeTab === 'compare') {
+        box.innerHTML = `
+          <div class="rounded-xl overflow-hidden text-xs" style="border:1px solid var(--hairline);">
+            <div class="grid grid-cols-3 font-semibold p-2.5" style="background:var(--surface-elevated);">
+              <div>Merkmal</div>
+              <div class="text-[#0A84FF]">R 1300 GS (2×)</div>
+              <div class="text-[#30D158]">F 900 GS (1×)</div>
+            </div>
+            <div class="divide-y" style="border-color:var(--hairline);">
+              <div class="grid grid-cols-3 p-2.5"><span style="color:var(--text-muted);">Fahrer</span><strong>Amos & Walti</strong><strong>Martin</strong></div>
+              <div class="grid grid-cols-3 p-2.5"><span style="color:var(--text-muted);">Motor</span><span>1.300 ccm Boxer</span><span>895 ccm Parallel-Twin</span></div>
+              <div class="grid grid-cols-3 p-2.5"><span style="color:var(--text-muted);">Leistung</span><span>145 PS / 149 Nm</span><span>105 PS / 93 Nm</span></div>
+              <div class="grid grid-cols-3 p-2.5"><span style="color:var(--text-muted);">Tank</span><span>19 l</span><span>14,5 l</span></div>
+              <div class="grid grid-cols-3 p-2.5"><span style="color:var(--text-muted);">Gewicht</span><span>237 kg</span><span>219 kg (-18 kg)</span></div>
+              <div class="grid grid-cols-3 p-2.5"><span style="color:var(--text-muted);">Charakter</span><span>Kardan · 19" · Windstabil</span><span>Kette · 21" · Ripio-Agil</span></div>
+            </div>
+          </div>
+        `;
+      } else if (bikeTab === 'r1300') {
+        box.innerHTML = `
+          <div class="p-3.5 rounded-xl space-y-1.5 text-xs" style="background:var(--surface-elevated);">
+            <div class="font-semibold text-[#0A84FF]">BMW R 1300 GS · Amos & Walti</div>
+            <p class="leading-relaxed" style="color:var(--text-muted);">1.300 ccm Boxer mit 145 PS, wartungsfreiem Kardan, tiefem Schwerpunkt bei starkem Pampa-Seitenwind und 19-Liter-Tank für maximale Reserven auf der Ruta 40.</p>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="p-3.5 rounded-xl space-y-1.5 text-xs" style="background:var(--surface-elevated);">
+            <div class="font-semibold text-[#30D158]">BMW F 900 GS · Martin</div>
+            <p class="leading-relaxed" style="color:var(--text-muted);">895 ccm Parallel-Twin mit 105 PS, 21-Zoll-Vorderrad, langen Showa-Federwegen und 18 kg weniger Gewicht – spielerisch agil auf tiefem Ripio und engen Serpentinen (14,5 l Tank verlangt kluge Tankstopps).</p>
+          </div>
+        `;
+      }
+    }
+
+    function setS10Tab(tab) {
+      s10Tab = tab;
+      ['curves', 'straights'].forEach(k => {
+        const b = document.getElementById('s10-tab-' + k);
+        if (!b) return;
+        const active = s10Tab === k;
+        b.className = `flex-1 py-2 rounded-lg ${active ? 'font-semibold bg-[#0A84FF] text-white' : 'font-medium'}`;
+        b.style.color = active ? '' : 'var(--text-muted)';
+      });
+      renderS10RankList();
+    }
+
+    function renderS10RankList() {
+      const box = document.getElementById('s10-rank-list');
+      if (!box) return;
+      const list = s10Tab === 'curves' ? TOP10_CURVES : TOP10_STRAIGHTS;
+      const accent = s10Tab === 'curves' ? '#FF9F0A' : '#0A84FF';
+      box.innerHTML = list.map(item => `
+        <div class="p-3 rounded-xl space-y-1" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs font-semibold leading-snug">
+              <span class="font-mono mr-1.5" style="color:${accent};">#${item.rank}</span>${item.name}
+            </div>
+            <span class="text-[10px] font-mono shrink-0 px-2 py-0.5 rounded-full" style="background:var(--pill-res-bg); color:var(--text-muted);">${item.meta}</span>
+          </div>
+          <div class="text-[11px] font-semibold" style="color:${accent};">${item.fact}</div>
+          <div class="text-[11px] leading-snug" style="color:var(--text-muted);">${item.detail}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateClimateDrawer(val) {
+      const zones = [
+        { sub: 'Westseite · Pucón, Los Alerces & Carretera Austral', color: '#30D158', title: 'Valdivianischer Regenwald', text: '<strong>Araukarien</strong> am Tourstart, über 3.000 Jahre alte <strong>Alerce</strong>-Zypressen, schirmgrosse <strong>Nalca</strong>-Blätter am Strassenrand und der leuchtend rot blühende <strong>Notro</strong> (Chilenischer Feuerbusch).' },
+        { sub: 'Mitte · Chile Chico → Los Antiguos → Ruta 40', color: '#FF9F0A', title: 'Regenschatten-Steppe der Anden', text: 'Abrupter Klimawechsel auf die trockene Ostseite: goldgelbes <strong>Coirón</strong>-Büschelgras als Hauptnahrung der Guanakos, windresistente <strong>Mata Negra</strong> und dornige <strong>Calafate</strong>-Sträucher.' },
+        { sub: 'Süden · Feuerland, Ushuaia & Torres del Paine', color: '#38BDF8', title: 'Subantarktische Wälder & Fahnenbäume', text: 'Südbuchen (<strong>Lenga</strong>, <strong>Ñire</strong>), vom Westwind dauerhaft waagerecht geformte <strong>Fahnenbäume</strong>, grüne <strong>Bartflechten</strong> als Zeichen reinster Luft und orangefarbene <strong>Pan-de-Indio</strong>-Baumpilze.' }
+      ];
+      const z = zones[Number(val)] || zones[0];
+      const sub = document.getElementById('dr-cz-sub');
+      if (!sub) return;
+      sub.textContent = z.sub;
+      sub.style.color = z.color;
+      document.getElementById('dr-cz-title').textContent = z.title;
+      document.getElementById('dr-cz-text').innerHTML = z.text;
+    }
+
+    function toggleDrawerBlur() {
+      drawerBlurRevealed = !drawerBlurRevealed;
+      document.querySelectorAll('.dr-blur-img').forEach(img => {
+        img.classList.toggle('blur-active', !drawerBlurRevealed);
+        img.classList.toggle('blur-off', drawerBlurRevealed);
+      });
+      const btn = document.getElementById('btn-dr-blur');
+      if (btn) btn.textContent = drawerBlurRevealed ? '🙈 Verbergen' : '👁 Aufdecken';
+    }
+
+    function answerSag(num, ok) {
+      const el = document.getElementById('sag-res-' + num);
+      if (!el) return;
+      el.classList.remove('hidden');
+      if (ok) {
+        el.className = 'text-[11px] mt-1 text-[#30D158]';
+        el.textContent = '✓ Korrekt – stressfrei durch die SAG-Kontrolle!';
+        sagSolved.add(num);
+        const cnt = document.getElementById('sag-counter');
+        if (cnt) cnt.textContent = `${sagSolved.size}/3 gelöst`;
+        if (sagSolved.size === 3) unlockStamp('zoll');
+      } else {
+        el.className = 'text-[11px] mt-1 text-[#FF453A]';
+        el.textContent = '✕ Der SAG-Spürhund schlägt an – es droht eine empfindliche Busse.';
+      }
+    }
+
+    function answerRoadQuiz(num, ok) {
+      const el = document.getElementById('rq-res-' + num);
+      if (!el) return;
+      el.classList.remove('hidden');
+      if (ok) {
+        el.className = 'text-[11px] mt-1 text-[#30D158]';
+        el.textContent = '✓ Richtig – sicher unterwegs in Chile & Argentinien!';
+        roadQuizSolved.add(num);
+        const cnt = document.getElementById('rq-counter');
+        if (cnt) cnt.textContent = `${roadQuizSolved.size}/3 gelöst`;
+        if (roadQuizSolved.size === 3) unlockStamp('regeln');
+      } else {
+        el.className = 'text-[11px] mt-1 text-[#FF453A]';
+        el.textContent = '✕ Achtung Falle – lies oben nochmals den Vergleich zur Schweiz.';
+      }
+    }
+
+    function flyToRestaurantFromStory(idx) {
+      selectFilter('food');
+      openRestaurant(idx);
+    }
+
+    /* --- 9C. RESTAURANT & GRENZE IM DRAWER --- */
+    function openRestaurant(idx) {
+      stopFlythrough();
+      const r = RESTAURANTS[idx];
+      if (!r) return;
+      drawerCtx = { type: 'food', index: idx };
+      MapEngine.setActivePin('food', r.id);
+      MapEngine.flyTo(r.coords, 9.2, true);
+
+      const html = `
+        <div class="w-full bg-black">
+          ${photoSlotHtml(r.photo, r.name, 'ratio-hero', 'amber', '', `openLightboxByFile('${esc(r.photo)}')`)}
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="pill-own">● Eigener Bericht · Besucht am ${r.date}2026</span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full" style="background:var(--pill-res-bg);">${r.meal}</span>
+          </div>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">🍽️ ${r.name}</h2>
+            <p class="text-xs mt-1" style="color:var(--text-muted);">${r.place}</p>
+          </div>
+          <p class="text-sm leading-relaxed" style="color:var(--text-muted);">${r.dish}</p>
+          <button onclick="openStory(${STORYLINES.findIndex(s => s.id === 'kulinarik')})" class="w-full py-2.5 rounded-xl text-xs font-semibold" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+            🥩 Zur Kulinarik-Storyline & allen 12 Lokalen →
+          </button>
+        </div>
+      `;
+      openDrawer(`Kulinarik · ${r.date}`, html, `Lokal ${idx + 1} / ${RESTAURANTS.length}`);
+    }
+
+    function openBorder(idx) {
+      stopFlythrough();
+      const b = BORDERS[idx];
+      if (!b) return;
+      drawerCtx = { type: 'border', index: idx };
+      MapEngine.setActivePin('border', b.id);
+      MapEngine.flyTo(b.coords, 8.2, true);
+
+      const html = `
+        <div class="w-full bg-black">
+          ${photoSlotHtml('IMG_2260.jpeg', b.title, 'ratio-hero', 'stone', '', "openLightboxByFile('IMG_2260.jpeg')")}
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="pill-res">◎ Recherchiert · SAG & Aduana</span>
+            <span class="text-xs font-mono" style="color:var(--text-muted);">${b.day}</span>
+          </div>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">🛂 ${b.title}</h2>
+            <p class="text-xs mt-1 text-[#FF9F0A] font-semibold">${b.dir}</p>
+          </div>
+          <p class="text-sm leading-relaxed" style="color:var(--text-muted);">${b.note}</p>
+          <button onclick="openStory(${STORYLINES.findIndex(s => s.id === 'zoll')})" class="w-full py-2.5 rounded-xl bg-[#0A84FF] text-white text-xs font-semibold">
+            🐕 Zur Storyline Zoll-Ping-Pong & SAG-Check →
+          </button>
+        </div>
+      `;
+      openDrawer(`Grenze ${b.num} / 6`, html, `Grenze ${idx + 1} / ${BORDERS.length}`);
+    }
+
+    /* =======================================================================
+       10. 200-FOTO-KURATIER-STUDIO (LAZY-BATCH + UPLOAD + MANIFEST-EXPORT)
+       ======================================================================= */
+    let studioRegion = 'Alle';
+    let studioLayout = 'mosaic';
+    let studioCurate = false;
+    let studioVisible = 40;
+
+    function openStudioModal() {
+      document.getElementById('modal-studio').classList.remove('hidden');
+      renderStudio();
+    }
+
+    function openStudioForRegion(region) {
+      studioRegion = region;
+      studioVisible = 40;
+      openStudioModal();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function triggerFilesUpload() { document.getElementById('input-files').click(); }
+    function triggerFolderUpload() { document.getElementById('input-folder').click(); }
+
+    function handleLocalUpload(fileList) {
+      const valid = Array.from(fileList || []).filter(f => /\.(jpe?g|png|webp|avif)$/i.test(f.name));
+      if (!valid.length) { showToast('Keine JPG/PNG/WebP-Dateien gefunden.'); return; }
+      const known = new Set(photos.map(p => p.file.toLowerCase()));
+      let matched = 0, added = 0;
+
+      valid.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+      valid.forEach(file => {
+        const k = file.name.toLowerCase();
+        blobMap[k] = URL.createObjectURL(file);
+        if (known.has(k)) {
+          matched++;
+        } else {
+          photos.push({
+            file: file.name,
+            region: 'Feuerland',
+            title: file.name.replace(/\.[^/.]+$/, ''),
+            cap: '',
+            coords: [-69.3, -52.8],
+            blur: false
+          });
+          known.add(k);
+          added++;
+        }
+      });
+
+      MapEngine.refreshMarkers();
+      if (!document.getElementById('modal-studio').classList.contains('hidden')) renderStudio();
+      if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
+      else if (drawerCtx.type === 'story') openStory(drawerCtx.index);
+      showToast(`${valid.length} Fotos geladen (${matched} Story-Slots live befüllt, ${added} neu)`);
+    }
+
+    document.getElementById('input-files').addEventListener('change', e => handleLocalUpload(e.target.files));
+    document.getElementById('input-folder').addEventListener('change', e => handleLocalUpload(e.target.files));
+
+    function getStudioFiltered() {
+      const list = photos.map(getEffPhoto);
+      if (studioRegion === 'Alle') return list;
+      if (studioRegion === 'Favoriten') return list.filter(p => p.fav);
+      return list.filter(p => p.region === studioRegion);
+    }
+
+    function renderStudio() {
+      const list = getStudioFiltered();
+      const favCnt = photos.map(getEffPhoto).filter(p => p.fav).length;
+      document.getElementById('studio-count-sub').textContent = `${list.length} von ${photos.length} Fotos angezeigt · ${favCnt} Favoriten · Lazy-Batch-Rendering für 200+ Bilder`;
+
+      const fWrap = document.getElementById('studio-filters');
+      fWrap.innerHTML = REGIONS.map(r => {
+        const active = studioRegion === r;
+        return `
+          <button onclick="setStudioRegion('${r}')" class="px-3 py-1 rounded-full text-xs whitespace-nowrap ${
+            active ? 'bg-[#0A84FF] text-white font-semibold' : ''
+          }" style="${active ? '' : 'background:var(--pill-res-bg); color:var(--text);'}">
+            ${r === 'Favoriten' ? `★ Favoriten (${favCnt})` : r}
+          </button>
+        `;
+      }).join('');
+
+      const grid = document.getElementById('studio-grid');
+      grid.className = studioLayout === 'mosaic'
+        ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-[2px] w-full'
+        : 'grid grid-cols-1 sm:grid-cols-2 gap-[3px] w-full';
+
+      const slice = list.slice(0, studioVisible);
+      const ratio = studioLayout === 'mosaic' ? 'ratio-1-1' : 'ratio-4-3';
+      const regionOpts = REGIONS.filter(r => r !== 'Alle' && r !== 'Favoriten');
+
+      grid.innerHTML = slice.map((p, idx) => `
+        <div class="relative bg-black">
+          ${photoSlotHtml(p.file, p.title, ratio, 'stone', p.blur ? 'blur-active' : '', `openLightboxFromStudio(${idx})`)}
+          ${p.fav && !studioCurate ? '<div class="absolute top-2 right-2 z-10 text-amber-400 text-sm pointer-events-none">★</div>' : ''}
+          ${!studioCurate ? `
+            <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 to-transparent pointer-events-none z-10">
+              <div class="text-[11px] font-medium text-white truncate">${esc(p.title)}</div>
+              <div class="text-[10px] text-neutral-300 truncate">${esc(p.region)}</div>
+            </div>
+          ` : `
+            <div class="absolute inset-x-0 bottom-0 p-2 bg-black/95 z-20 space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-mono text-neutral-300 truncate">${esc(p.file)}</span>
+                <button onclick="toggleCurFav('${esc(p.file)}')" class="text-[11px] px-2 py-0.5 rounded-full ${p.fav ? 'bg-amber-400 text-black font-bold' : 'bg-neutral-800 text-white'}">
+                  ${p.fav ? '★ Fav' : '☆ Fav'}
+                </button>
+              </div>
+              <div class="flex items-center gap-1">
+                <select onchange="setCurRegion('${esc(p.file)}', this.value)" class="flex-1 bg-neutral-900 text-white text-[10px] rounded px-1.5 py-1 border border-neutral-700 outline-none">
+                  ${regionOpts.map(ro => `<option value="${ro}" ${p.region === ro ? 'selected' : ''}>${ro}</option>`).join('')}
+                </select>
+                <button onclick="toggleCurBlur('${esc(p.file)}')" class="text-[10px] px-2 py-1 rounded ${p.blur ? 'bg-red-600 text-white' : 'bg-neutral-800 text-neutral-300'}">
+                  ${p.blur ? 'Blur' : 'Klar'}
+                </button>
+              </div>
+            </div>
+          `}
+        </div>
+      `).join('');
+
+      const moreWrap = document.getElementById('studio-more-wrap');
+      if (list.length > studioVisible) {
+        moreWrap.classList.remove('hidden');
+        document.getElementById('btn-studio-more').textContent = `Weitere Fotos laden (${list.length - studioVisible} offen)`;
+      } else {
+        moreWrap.classList.add('hidden');
+      }
+    }
+
+    function setStudioRegion(r) { studioRegion = r; studioVisible = 40; renderStudio(); }
+    function setStudioLayout(l) {
+      studioLayout = l;
+      document.getElementById('btn-lay-mosaic').className = `px-3 py-1 rounded-full ${l === 'mosaic' ? 'bg-black text-white' : ''}`;
+      document.getElementById('btn-lay-large').className = `px-3 py-1 rounded-full ${l === 'large' ? 'bg-black text-white' : ''}`;
+      renderStudio();
+    }
+    function toggleStudioCurate() {
+      studioCurate = !studioCurate;
+      const b = document.getElementById('btn-studio-curate');
+      b.textContent = studioCurate ? '★ Kuratier-Modus An' : 'Kuratier-Modus';
+      b.style.background = studioCurate ? '#FF9F0A' : 'var(--pill-res-bg)';
+      b.style.color = studioCurate ? '#000000' : 'var(--text)';
+      renderStudio();
+    }
+    function loadMoreStudio() { studioVisible += 40; renderStudio(); }
+
+    function toggleCurFav(file) {
+      const k = file.toLowerCase();
+      appState.curation[k] = { ...getPhotoCur(file), fav: !getPhotoCur(file).fav };
+      saveState();
+      renderStudio();
+    }
+    function setCurRegion(file, region) {
+      const k = file.toLowerCase();
+      appState.curation[k] = { ...getPhotoCur(file), region, blur: region === 'Tierwelt/Sensibel' ? true : getPhotoCur(file).blur };
+      saveState();
+      MapEngine.refreshMarkers();
+    }
+    function toggleCurBlur(file) {
+      const k = file.toLowerCase();
+      appState.curation[k] = { ...getPhotoCur(file), blur: !getPhotoCur(file).blur };
+      saveState();
+      renderStudio();
+    }
+    function exportManifest() {
+      const payload = photos.map(p => {
+        const ep = getEffPhoto(p);
+        return { file: ep.file, title: ep.title, region: ep.region, fav: ep.fav, blur: ep.blur, cap: ep.cap || '', coords: ep.coords };
+      });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'manifest.json';
+      a.click();
+      showToast(`manifest.json (${payload.length} Fotos) exportiert`);
+    }
+
+    /* =======================================================================
+       11. CINEMA-LIGHTBOX (SCHWARZ, TASTATUR, FAVORIT, BLUR, KOORDINATEN)
+       ======================================================================= */
+    let lbList = [];
+    let lbIdx = 0;
+    let lbRevealOverride = false;
+
+    function openLightboxFromStudio(idx) {
+      lbList = getStudioFiltered();
+      lbIdx = idx;
+      lbRevealOverride = false;
+      renderLightbox();
+    }
+
+    function openLightboxByFile(file) {
+      const all = photos.map(getEffPhoto);
+      const foundIdx = all.findIndex(p => p.file.toLowerCase() === String(file).toLowerCase());
+      if (foundIdx >= 0) {
+        lbList = all;
+        lbIdx = foundIdx;
+      } else {
+        lbList = [{ file, title: file, region: 'Patagonien', coords: [-70.4, -46.8], blur: false }];
+        lbIdx = 0;
+      }
+      lbRevealOverride = false;
+      renderLightbox();
+    }
+
+    function renderLightbox() {
+      const item = lbList[lbIdx];
+      if (!item) return;
+      const lb = document.getElementById('cinema-lightbox');
+      const img = document.getElementById('lb-img');
+      const empty = document.getElementById('lb-empty');
+
+      img.classList.add('hidden');
+      empty.classList.add('hidden');
+      img.classList.toggle('blur-active', item.blur && !lbRevealOverride);
+
+      img.onload = () => { img.classList.remove('hidden'); empty.classList.add('hidden'); };
+      img.onerror = () => {
+        img.onerror = null;
+        img.classList.add('hidden');
+        document.getElementById('lb-empty-title').textContent = item.title;
+        document.getElementById('lb-empty-file').textContent = `img/${item.file}`;
+        empty.classList.remove('hidden');
+      };
+      img.src = getPhotoSrc(item.file);
+
+      document.getElementById('lb-counter').textContent = `${lbIdx + 1} / ${lbList.length}`;
+      document.getElementById('lb-title').textContent = item.title;
+      const cStr = item.coords ? `${Math.abs(item.coords[1]).toFixed(3)}° S, ${Math.abs(item.coords[0]).toFixed(3)}° W` : '';
+      document.getElementById('lb-meta').textContent = `${item.region} · ${item.file}${cStr ? ' · ' + cStr : ''}`;
+      const isFav = Boolean(getPhotoCur(item.file).fav);
+      document.getElementById('lb-btn-fav').textContent = isFav ? '★ Favorit' : '☆ Favorit';
+
+      const blurBtn = document.getElementById('lb-btn-blur');
+      if (item.blur) {
+        blurBtn.classList.remove('hidden');
+        blurBtn.textContent = lbRevealOverride ? '🙈 Verbergen' : '👁 Aufdecken';
+      } else {
+        blurBtn.classList.add('hidden');
+      }
+
+      lb.classList.remove('hidden', 'lb-ui-hidden');
+      lb.classList.add('flex');
+    }
+
+    function stepLightbox(dir) {
+      if (lbList.length <= 1) return;
+      lbIdx = (lbIdx + dir + lbList.length) % lbList.length;
+      lbRevealOverride = false;
+      renderLightbox();
+    }
+
+    function toggleLbFav() {
+      const item = lbList[lbIdx];
+      if (!item) return;
+      const k = item.file.toLowerCase();
+      const next = !Boolean(getPhotoCur(item.file).fav);
+      appState.curation[k] = { ...getPhotoCur(item.file), fav: next };
+      saveState();
+      document.getElementById('lb-btn-fav').textContent = next ? '★ Favorit' : '☆ Favorit';
+      showToast(next ? `★ ${item.file} favorisiert` : 'Favorit entfernt');
+    }
+
+    function toggleLbBlur() { lbRevealOverride = !lbRevealOverride; renderLightbox(); }
+    function toggleLbChrome() { document.getElementById('cinema-lightbox').classList.toggle('lb-ui-hidden'); }
+    function closeLightbox() {
+      const lb = document.getElementById('cinema-lightbox');
+      lb.classList.add('hidden');
+      lb.classList.remove('flex');
+      if (!document.getElementById('modal-studio').classList.contains('hidden')) renderStudio();
+    }
+
+    /* =======================================================================
+       12. ARCADE-GAME „PATAGONIA GP“ (STRIKTER RAF-LIFECYCLE)
+       ======================================================================= */
+    const BIKES = {
+      amos:   { name: 'Amos · R 1300 GS',  color: '#0A84FF', speed: 1.12, windRes: 0.78, agility: 0.22, perk: 'Boxer-Topspeed' },
+      walti:  { name: 'Walti · R 1300 GS', color: '#38BDF8', speed: 1.05, windRes: 0.42, agility: 0.22, perk: 'Wind-Stabil' },
+      martin: { name: 'Martin · F 900 GS', color: '#A3E635', speed: 1.00, windRes: 0.70, agility: 0.36, perk: 'Ripio-Agilität' }
+    };
+
+    const game = {
+      bike: 'martin', running: false, raf: null, score: 0, lane: 1, x: 0,
+      roadOff: 0, obs: [], berries: [], ripio: false, wind: 0, windTimer: 0, turbo: 0, lastT: 0
+    };
+
+    function openArcadeModal() {
+      stopFlythrough();
+      document.getElementById('modal-arcade').classList.remove('hidden');
+      document.getElementById('g-best').textContent = appState.highscore;
+      renderArcadeBikes();
+      initGameCanvas();
+    }
+
+    function closeArcadeModal() {
+      stopGame();
+      document.getElementById('modal-arcade').classList.add('hidden');
+    }
+
+    function renderArcadeBikes() {
+      const wrap = document.getElementById('arcade-bikes');
+      if (!wrap) return;
+      wrap.innerHTML = Object.entries(BIKES).map(([k, b]) => `
+        <button onclick="selectArcadeBike('${k}')" class="p-2.5 rounded-xl text-left border ${
+          game.bike === k ? 'border-[#0A84FF] bg-[#0A84FF]/15' : 'border-transparent'
+        }" style="${game.bike === k ? '' : 'background:var(--surface-elevated);'}">
+          <div class="text-xs font-semibold truncate">${b.name}</div>
+          <div class="text-[10px]" style="color:var(--text-muted);">${b.perk}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectArcadeBike(k) {
+      game.bike = k;
+      renderArcadeBikes();
+      if (!game.running) initGameCanvas();
+    }
+
+    function roadMetrics(c) {
+      const w = Math.min(c.width * 0.80, 390);
+      return { left: (c.width - w) / 2, w, lw: w / 3 };
+    }
+    function laneCenter(c, l) { const r = roadMetrics(c); return r.left + r.lw * l + r.lw / 2; }
+
+    function initGameCanvas() {
+      const c = document.getElementById('game-canvas');
+      if (!c) return;
+      const rect = c.getBoundingClientRect();
+      c.width = Math.max(300, Math.floor(rect.width || 560));
+      c.height = 390;
+      game.x = laneCenter(c, game.lane);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#09090c'; ctx.fillRect(0, 0, c.width, c.height);
+      const r = roadMetrics(c);
+      ctx.fillStyle = '#1f2026'; ctx.fillRect(r.left, 0, r.w, c.height);
+      drawMotoSprite(ctx, laneCenter(c, 1), c.height - 72, BIKES[game.bike].color);
+    }
+
+    function drawMotoSprite(ctx, x, y, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-5, -23, 10, 14);
+      ctx.fillRect(-6, 11, 12, 14);
+      ctx.fillStyle = '#d4d4d8';
+      ctx.fillRect(-16, 1, 6, 14);
+      ctx.fillRect(10, 1, 6, 14);
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.roundRect(-8, -15, 16, 30, 6); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, -2, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = game.turbo > 0 ? 'rgba(191,90,242,0.38)' : 'rgba(255,255,220,0.16)';
+      ctx.beginPath(); ctx.moveTo(-5, -23); ctx.lineTo(5, -23); ctx.lineTo(15, -72); ctx.lineTo(-15, -72); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function stopGame() {
+      game.running = false;
+      if (game.raf !== null) { cancelAnimationFrame(game.raf); game.raf = null; }
+    }
+
+    function pauseGame() {
+      if (!game.running) return;
+      stopGame();
+      document.getElementById('btn-g-pause').classList.add('hidden');
+      document.getElementById('g-ov-title').textContent = 'Pausiert';
+      document.getElementById('g-ov-sub').textContent = `Aktueller Score: ${Math.floor(game.score)}`;
+      document.getElementById('g-overlay').classList.remove('hidden');
+    }
+
+    function startGame() {
+      const c = document.getElementById('game-canvas');
+      if (!c) return;
+      stopGame();
+      initGameCanvas();
+      game.running = true;
+      game.score = 0;
+      game.lane = 1;
+      game.x = laneCenter(c, 1);
+      game.obs = [];
+      game.berries = [];
+      game.ripio = false;
+      game.wind = 0;
+      game.windTimer = 2.4;
+      game.turbo = 0;
+      game.lastT = performance.now();
+      document.getElementById('g-overlay').classList.add('hidden');
+      document.getElementById('btn-g-pause').classList.remove('hidden');
+      game.raf = requestAnimationFrame(gameLoop);
+    }
+
+    function steerGame(dir) {
+      if (!game.running) return;
+      game.lane = Math.max(0, Math.min(2, game.lane + dir));
+    }
+
+    function endGame(reason) {
+      stopGame();
+      const s = Math.floor(game.score);
+      if (s > appState.highscore) {
+        appState.highscore = s;
+        saveState();
+        document.getElementById('g-best').textContent = appState.highscore;
+      }
+      if (s >= 400) unlockStamp('ripio');
+      document.getElementById('btn-g-pause').classList.add('hidden');
+      document.getElementById('g-ov-title').textContent = reason;
+      document.getElementById('g-ov-sub').textContent = `Score: ${s} · Bestwert: ${appState.highscore}${s >= 400 ? ' · 🏆 Patagonia GP Racer freigeschaltet!' : ' · Ab 400 Pkt gibt es den Stempel.'}`;
+      document.getElementById('g-overlay').classList.remove('hidden');
+    }
+
+    function gameLoop(now) {
+      if (!game.running) { stopGame(); return; }
+      const c = document.getElementById('game-canvas');
+      if (!c) { stopGame(); return; }
+      const ctx = c.getContext('2d');
+      const dt = Math.min(0.05, (now - game.lastT) / 1000);
+      game.lastT = now;
+
+      const bk = BIKES[game.bike];
+      const spd = (265 + Math.min(240, game.score * 0.24)) * bk.speed * (game.turbo > 0 ? 1.35 : 1);
+      if (game.turbo > 0) game.turbo -= dt;
+      game.score += dt * (game.turbo > 0 ? 52 : 26);
+      const sc = Math.floor(game.score);
+      document.getElementById('g-score').textContent = sc;
+      if (sc >= 400 && !appState.stamps.includes('ripio')) unlockStamp('ripio');
+
+      game.ripio = Math.floor(game.score / 280) % 2 === 1;
+      document.getElementById('g-surf').textContent = game.ripio ? 'Ripio' : 'Asphalt';
+
+      game.windTimer -= dt;
+      if (game.windTimer <= 0) {
+        game.windTimer = 2.6 + Math.random() * 2.8;
+        game.wind = Math.random() < 0.6 ? (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 22) : 0;
+      }
+      document.getElementById('g-wind').textContent = Math.abs(game.wind) < 1 ? 'Wind: Ruhig' : (game.wind > 0 ? 'Böe →→' : '←← Böe');
+
+      if (Math.random() < dt * 1.45) {
+        game.obs.push({
+          lane: Math.floor(Math.random() * 3),
+          y: -34,
+          type: Math.random() < 0.45 ? 'guanaco' : 'pothole',
+          drift: Math.random() < 0.35 ? (Math.random() < 0.5 ? -18 : 18) : 0,
+          dx: 0
+        });
+      }
+      if (Math.random() < dt * 0.48) {
+        game.berries.push({ lane: Math.floor(Math.random() * 3), y: -28 });
+      }
+
+      const targetX = laneCenter(c, game.lane) + game.wind * bk.windRes * 0.36;
+      game.x += (targetX - game.x) * bk.agility;
+
+      ctx.fillStyle = game.ripio ? '#362a1e' : '#09090c';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      const r = roadMetrics(c);
+      ctx.fillStyle = game.ripio ? '#68523d' : '#1f2026';
+      ctx.fillRect(r.left, 0, r.w, c.height);
+      ctx.fillStyle = game.ripio ? '#b0967b' : '#d4d4d8';
+      ctx.fillRect(r.left, 0, 3, c.height);
+      ctx.fillRect(r.left + r.w - 3, 0, 3, c.height);
+
+      game.roadOff = (game.roadOff + spd * dt) % 48;
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([18, 26]);
+      ctx.lineDashOffset = -game.roadOff;
+      for (let i = 1; i <= 2; i++) {
+        ctx.beginPath(); ctx.moveTo(r.left + r.lw * i, 0); ctx.lineTo(r.left + r.lw * i, c.height); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      const by = c.height - 72;
+      for (let i = game.obs.length - 1; i >= 0; i--) {
+        const o = game.obs[i];
+        o.y += spd * dt;
+        if (o.type === 'guanaco') o.dx += o.drift * dt;
+        const ox = Math.max(r.left + 22, Math.min(r.left + r.w - 22, laneCenter(c, o.lane) + o.dx));
+        if (o.type === 'pothole') {
+          ctx.fillStyle = '#050507';
+          ctx.beginPath(); ctx.ellipse(ox, o.y, 20, 10, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🦙', ox, o.y);
+        }
+        if (Math.abs(ox - game.x) < 24 && Math.abs(o.y - by) < 26) {
+          endGame(o.type === 'guanaco' ? '🦙 Vollbremsung vor einem Guanako!' : '🕳️ Schlagloch auf der Ruta 40!');
+          return;
+        }
+        if (o.y > c.height + 40) game.obs.splice(i, 1);
+      }
+
+      for (let i = game.berries.length - 1; i >= 0; i--) {
+        const b = game.berries[i];
+        b.y += spd * dt;
+        const bx = laneCenter(c, b.lane);
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🫐', bx, b.y);
+        if (Math.abs(bx - game.x) < 24 && Math.abs(b.y - by) < 26) {
+          game.score += 80;
+          game.turbo = 2.4;
+          game.berries.splice(i, 1);
+          continue;
+        }
+        if (b.y > c.height + 40) game.berries.splice(i, 1);
+      }
+
+      drawMotoSprite(ctx, game.x, by, bk.color);
+      game.raf = requestAnimationFrame(gameLoop);
+    }
+
+    /* =======================================================================
+       13. PATAGONIEN-REISEPASS & QUELLENVERZEICHNIS (10 STEMPEL + 5 BEEREN)
+       ======================================================================= */
+    function openPassModal() {
+      stopFlythrough();
+      const km = Math.min(4230, Math.round(((appState.stamps.length + appState.berries.length * 0.5) / 12.5) * 4230));
+      const pct = Math.min(100, Math.round((km / 4230) * 100));
+
+      const cards = STORYLINES.map((st, idx) => {
+        const ok = appState.stamps.includes(st.id);
+        const action = st.id === 'ripio'
+          ? `closeModal('modal-pass'); openArcadeModal();`
+          : `closeModal('modal-pass'); openStory(${idx});`;
+        return `
+          <button onclick="${action}" class="p-3.5 rounded-xl text-left flex flex-col justify-between ${ok ? 'bg-[#0A84FF]/15' : 'opacity-75 hover:opacity-100'}" style="border:1px solid ${ok ? 'rgba(10,132,255,0.45)' : 'var(--hairline)'};">
+            <div class="flex items-center justify-between w-full mb-2">
+              <span class="text-xl">${ok ? st.icon : '🔒'}</span>
+              <span class="text-[10px] font-semibold uppercase ${ok ? 'text-[#30D158]' : ''}" style="${ok ? '' : 'color:var(--text-muted);'}">${ok ? 'Frei' : 'Offen'}</span>
+            </div>
+            <div class="text-xs font-semibold leading-snug">${st.stampName}</div>
+            <div class="text-[11px] mt-0.5 line-clamp-1" style="color:var(--text-muted);">${st.title}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('pass-body').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl text-center" style="background:var(--surface-elevated);">
+          <div>
+            <div class="text-[11px]" style="color:var(--text-muted);">Entdeckt</div>
+            <div class="text-lg sm:text-xl font-semibold mt-0.5">${km.toLocaleString('de-CH')} / 4.230 km</div>
+          </div>
+          <div>
+            <div class="text-[11px]" style="color:var(--text-muted);">Stempel</div>
+            <div class="text-lg sm:text-xl font-semibold text-[#0A84FF] mt-0.5">${appState.stamps.length} / 10</div>
+          </div>
+          <div>
+            <div class="text-[11px]" style="color:var(--text-muted);">Calafate-Beeren</div>
+            <div class="text-lg sm:text-xl font-semibold text-[#BF5AF2] mt-0.5">${appState.berries.length} / 5 🫐</div>
+          </div>
+          <div>
+            <div class="text-[11px]" style="color:var(--text-muted);">Patagonia GP</div>
+            <div class="text-lg sm:text-xl font-semibold text-[#FF9F0A] mt-0.5 font-mono">${appState.highscore}</div>
+          </div>
+        </div>
+
+        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--surface-elevated);">
+          <div class="h-full bg-[#0A84FF]" style="width:${pct}%;"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">${cards}</div>
+
+        <div class="pt-4 space-y-2" style="border-top:1px solid var(--hairline);">
+          <h3 class="text-sm font-semibold">Quellenverzeichnis (Recherchierte Inhalte)</h3>
+          <div class="grid sm:grid-cols-2 gap-2 text-[11px] leading-relaxed" style="color:var(--text-muted);">
+            <div><strong style="color:var(--text);">Consejo de Monumentos Nacionales Chile:</strong> Cerro Sombrero (Zona Típica 2014), ENAP & Architekt Julio Ríos Boettiger.</div>
+            <div><strong style="color:var(--text);">SAG Chile, Aduana & Migraciones:</strong> Einreisebestimmungen, PDI-Tarjeta de Turismo & Fahrzeug-Einfuhr.</div>
+            <div><strong style="color:var(--text);">BMW Motorrad:</strong> Technische Spezifikationen BMW R 1300 GS & BMW F 900 GS.</div>
+            <div><strong style="color:var(--text);">CONAF & Parques Nacionales (Arg.):</strong> Fauna & Flora Patagoniens (Guanako, Puma, Kondor, Huemul, <em>Berberis microphylla</em>).</div>
+            <div><strong style="color:var(--text);">Ley de Tránsito Chile (18.290), Ley 24.449 AR & Schweizer SVG:</strong> Verkehrsregeln, Alcohol Cero, Überholzeichen, Tier-Warnschilder & E-Parktafeln.</div>
+            <div><strong style="color:var(--text);">Sernatur Chile & Stadtgeografie Santiago:</strong> Patagonische Kulinarik & Optiker-Cluster Calle Mac-Iver.</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-pass').classList.remove('hidden');
+    }
+
+    /* =======================================================================
+       14. GLOBALE CONTROLS, TASTATUR & START
+       ======================================================================= */
+    function toggleTheme() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', appState.theme);
+      updateThemeBtn();
+      saveState();
+      MapEngine.setTheme(appState.theme);
+    }
+
+    function toggle3DPitch() {
+      appState.pitch3D = !appState.pitch3D;
+      const b = document.getElementById('btn-3d');
+      b.style.background = appState.pitch3D ? 'rgba(10,132,255,0.2)' : 'var(--pill-res-bg)';
+      b.style.color = appState.pitch3D ? '#0a84ff' : 'var(--text-muted)';
+      MapEngine.setPitch(appState.pitch3D);
+    }
+
+    function resetOverview() {
+      stopFlythrough();
+      closeDrawer();
+      MapEngine.resetView();
+    }
+
+    window.addEventListener('keydown', e => {
+      const lb = document.getElementById('cinema-lightbox');
+      if (lb && !lb.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowRight') stepLightbox(1);
+        else if (e.key === 'ArrowLeft') stepLightbox(-1);
+        else if (e.key === 'f' || e.key === 'F') toggleLbFav();
+        else if (e.key === 'i' || e.key === 'I') toggleLbChrome();
+        return;
+      }
+      if (game.running) {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); steerGame(-1); }
+        else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); steerGame(1); }
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeDrawer();
+        closeModal('modal-studio');
+        closeArcadeModal();
+        closeModal('modal-pass');
+      }
+    });
+
+    // Touch-Swipe im Arcade Canvas
+    let touchStartX = null;
+    const gc = document.getElementById('game-canvas');
+    if (gc) {
+      gc.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+      gc.addEventListener('touchend', e => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 25) steerGame(dx > 0 ? 1 : -1);
+        touchStartX = null;
+      }, { passive: true });
+    }
+
+    window.onload = function () {
+      loadState();
+      renderFilterBars();
+      renderTimelinePills();
+      MapEngine.init(appState.theme);
+      tryLoadManifest();
+    };
+  </script>
+</body>
+</html>
