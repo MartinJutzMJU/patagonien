@@ -94,6 +94,7 @@
 
   // Mehrere Dateien als EIN Commit auf main (ein Pages-Build statt vieler)
   async function commitFiles(token, files, message, onProgress) {
+    if (!token) throw new Error('Noch kein GitHub-Token hinterlegt. Unter 🔐 «Token ersetzen» eintragen.');
     const ref = await gh(token, repoPath(`/git/ref/heads/${REPO.branch}`));
     const parent = await gh(token, repoPath(`/git/commits/${ref.object.sha}`));
     const tree = [];
@@ -266,6 +267,7 @@
     bundle.kurse = { ...DEFAULT_RATES, ...(bundle.kurse || {}) };
     session = { password, bundle };
     $('admin-gate').remove();
+    if (!bundle.token) setTimeout(() => showToast('Angemeldet. Zum Speichern fehlt noch der GitHub-Token: 🔐 → «Token ersetzen».'), 400);
   }
 
   function requireSession() {

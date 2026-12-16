@@ -1,0 +1,9 @@
+{
+ "v": 1,
+ "kdf": "PBKDF2-SHA256",
+ "iter": 600000,
+ "cipher": "AES-256-GCM",
+ "salt": "ttA1XwACS+o0TyelxzvnnQ==",
+ "iv": "3ET2m7+f9quOCLSw",
+ "data": "ibpCBuPcZfon3hPQFTvPRJLMHRD4V9Xccu2RZrZc9OsG5pUz/gaFrlEH/o2vl72SyE221bhWc9iEpxjT7MFkmamQ7ZhTIPBOw+QM93JXKRk1o8r7mC3ha/S4Xp4pfSMDBPkp/zU6ZLz2jA/uOlDTUlU5HWL/uaI1"
+}
