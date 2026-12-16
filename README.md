@@ -1,1 +1,39 @@
 # patagonien
+
+Interaktive Karte «Im Wilden Süden 2026»: 4.230 km Patagonien und Feuerland auf drei BMW GS.
+
+- Freier Zugang: https://martinjutzmju.github.io/patagonien/ (nur ansehen)
+- Admin: https://martinjutzmju.github.io/patagonien/admin.html (Passwort)
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | die ganze Seite (Karte, Etappen, Storys, Galerie, Spiel, Reisepass) |
+| `admin.html` | Einstieg in den Admin-Bereich, leitet auf `./?admin` |
+| `admin/admin.js` | Admin: Anmeldung, Fotos hochladen, Kosten; nur im Admin-Modus geladen |
+| `img/` | Fotos und `img/manifest.json` (Titel, Region, Standort, Favorit, verdeckt) |
+| `data/admin.enc.json` | Kosten und GitHub-Token, verschlüsselt |
+
+## Admin-Bereich
+
+Nur der Admin kann Fotos hochladen, kuratieren und die Kosten sehen. Der freie Zugang hat keine Bedienelemente zum Ändern.
+
+GitHub Pages ist statisch und das Repo öffentlich. Deshalb liegen die Kosten und der GitHub-Token nur verschlüsselt im Repo (AES-256-GCM, Schlüssel aus dem Passwort per PBKDF2-SHA256 mit 600 000 Runden). Ohne Passwort lässt sich nichts lesen und nichts schreiben. Wer die Datei kopiert, kann das Passwort nur durch Raten finden. Darum ein langes Passwort wählen (mindestens 12 Zeichen, besser eine Passphrase).
+
+**Ersteinrichtung** (einmal): `admin.html` öffnen, Passwort festlegen und einen GitHub-Token einfügen:
+
+1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
+2. Repository access: Only select repositories → `patagonien`.
+3. Permissions → Repository → Contents: Read and write. Sonst nichts.
+4. Ablaufdatum setzen. Läuft der Token ab, im Admin unter 🔐 einen neuen eintragen.
+
+**Fotos:** 📷 Fotos verwalten → «+ Fotos wählen» → im Kuratier-Modus Titel, Region und «verdeckt» setzen → «⬆ Veröffentlichen». Die Fotos werden auf 2400 px verkleinert und neu kodiert (ohne EXIF- und GPS-Daten) und mit dem Manifest als ein Commit auf `main` geschrieben. Öffentlich sichtbar nach etwa 1–2 Minuten.
+
+**Kosten:** 💰 Kosten → Einträge mit Datum, Etappe, Kategorie, Betrag, Währung und «bezahlt von» erfassen → «🔒 Speichern». Die Wechselkurse (CHF pro Einheit) sind Platzhalter und im Kostenbereich anzupassen.
+
+Passwort vergessen: Die Kosten sind dann nicht mehr lesbar. `data/admin.enc.json` löschen und neu einrichten.
+
+## Route
+
+Der Strassenverlauf je Etappe ist in `index.html` (`ROUTE_GEOMETRY`) fest gespeichert, einmal berechnet mit OSRM auf OpenStreetMap-Daten. Kartenkacheln: Esri Canvas, ohne API-Key.

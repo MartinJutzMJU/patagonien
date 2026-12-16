@@ -6,6 +6,13 @@
   <title>Im Wilden Süden 2026 — Patagonien Map-as-the-OS (Variante A)</title>
   <meta name="description" content="4.230 km Patagonien & Feuerland auf drei BMW GS: Martin (BMW F 900 GS), Amos & Walti (2× BMW R 1300 GS). 19.11.–06.12.2026." />
 
+  <!-- Modus: freier Zugang (Standard) oder Admin (?admin, admin.html). Der Admin-Modus
+       zeigt nur die Bedienelemente; Schreiben und Kosten brauchen das Passwort (admin/admin.js). -->
+  <script>
+    window.IS_ADMIN = new URLSearchParams(location.search).has('admin');
+    if (window.IS_ADMIN) document.documentElement.classList.add('is-admin');
+  </script>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
@@ -79,6 +86,30 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
+
+    /* Freier Zugang: Admin-Bedienelemente ausblenden */
+    html:not(.is-admin) .admin-only { display: none !important; }
+    html.is-admin .public-only { display: none !important; }
+
+    /* Gruppierte Marker (überlappende Pins auf dem Bildschirm) */
+    .pin-group {
+      width: max-content;
+      white-space: nowrap;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 7px;
+      border-radius: 9999px;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(145deg, #2b2b33, #15151b);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+    .pin-group .pin-group-icons { font-size: 12px; display: inline-flex; gap: 1px; }
+    .pin-group.has-live { border-color: #30d158; box-shadow: 0 0 0 4px rgba(48, 209, 88, 0.28), 0 4px 14px rgba(0, 0, 0, 0.55); }
+    [data-theme="light"] .pin-group { background: linear-gradient(145deg, #ffffff, #e9e9ef); color: #111116; border-color: rgba(17, 17, 22, 0.75); }
 
     /* Persistente Vollbild-Kartenbühne */
     #map-stage {
@@ -634,8 +665,11 @@
         <button onclick="openArcadeModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-medium hover:opacity-90" style="background:var(--pill-res-bg); color:var(--text);" title="Patagonia GP Arcade">
           🎮 <span class="hidden sm:inline">Patagonia GP</span>
         </button>
-        <button onclick="openStudioModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-medium hover:opacity-90" style="background:var(--pill-res-bg); color:var(--text);" title="Fotos laden & 200-Foto-Studio">
-          📷 <span class="hidden sm:inline">Fotos laden</span>
+        <button onclick="openStudioModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-medium hover:opacity-90" style="background:var(--pill-res-bg); color:var(--text);" title="Fotogalerie">
+          📷 <span class="hidden sm:inline public-only">Fotos</span><span class="hidden sm:inline admin-only">Fotos verwalten</span>
+        </button>
+        <button onclick="AdminApp.openCosts()" class="admin-only px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#30D158] text-black hover:opacity-95" title="Kosten (nur Admin)">
+          💰 <span class="hidden sm:inline">Kosten</span>
         </button>
         <button onclick="openPassModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#0A84FF] text-white hover:opacity-95" title="Patagonien-Reisepass">
           🛂 <span class="hidden sm:inline">Reisepass </span>(<span id="nav-pass-count">0/10</span>)
@@ -645,6 +679,9 @@
         </button>
         <button onclick="toggle3DPitch()" id="btn-3d" class="px-2.5 h-8 rounded-full text-[11px] font-bold" style="background:rgba(10,132,255,0.2); color:#0a84ff;" title="3D-Perspektive umschalten">
           3D
+        </button>
+        <button onclick="AdminApp.openSettings()" class="admin-only w-8 h-8 rounded-full flex items-center justify-center text-xs" style="background:var(--pill-res-bg); color:var(--text);" title="Admin: Einstellungen und Abmelden">
+          🔐
         </button>
       </div>
     </div>
@@ -720,14 +757,14 @@
     <div class="w-full h-full max-w-7xl apple-surface sm:rounded-2xl flex flex-col overflow-hidden" style="background:var(--surface-solid);">
       <div class="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0" style="border-bottom:1px solid var(--hairline);">
         <div>
-          <h2 class="text-lg sm:text-2xl font-semibold tracking-tight">200-Foto-Kuratier-Studio</h2>
-          <p class="text-xs mt-0.5" style="color:var(--text-muted);" id="studio-count-sub">Lade lokale .jpg/.jpeg-Fotos – bekannte Dateinamen füllen sofort alle Karten-Pins & Storylines live.</p>
+          <h2 class="text-lg sm:text-2xl font-semibold tracking-tight"><span class="public-only">Fotogalerie</span><span class="admin-only">Foto-Studio (Admin)</span></h2>
+          <p class="text-xs mt-0.5" style="color:var(--text-muted);" id="studio-count-sub">Fotos der Reise nach Region.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="triggerFilesUpload()" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#0A84FF] text-white">+ Fotos wählen</button>
-          <button onclick="triggerFolderUpload()" class="px-3.5 py-2 rounded-full text-xs font-medium" style="background:var(--pill-res-bg);">Ordner laden</button>
-          <button onclick="toggleStudioCurate()" id="btn-studio-curate" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Kuratier-Modus</button>
-          <button onclick="exportManifest()" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#30D158] text-black">↓ manifest.json</button>
+          <button onclick="triggerFilesUpload()" class="admin-only px-3.5 py-2 rounded-full text-xs font-semibold bg-[#0A84FF] text-white">+ Fotos wählen</button>
+          <button onclick="triggerFolderUpload()" class="admin-only px-3.5 py-2 rounded-full text-xs font-medium" style="background:var(--pill-res-bg);">Ordner laden</button>
+          <button onclick="toggleStudioCurate()" id="btn-studio-curate" class="admin-only px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Kuratier-Modus</button>
+          <button onclick="AdminApp.publishPhotos()" id="btn-studio-publish" class="admin-only px-3.5 py-2 rounded-full text-xs font-semibold bg-[#30D158] text-black">⬆ Veröffentlichen</button>
           <button onclick="closeModal('modal-studio')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
         </div>
       </div>
@@ -817,7 +854,7 @@
     <div class="lb-chrome fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-4 sm:px-6 h-14 bg-black/90">
       <div class="text-xs text-neutral-300 font-mono" id="lb-counter">1 / 1</div>
       <div class="flex items-center gap-2">
-        <button onclick="toggleLbFav()" id="lb-btn-fav" class="px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-white">☆ Favorit</button>
+        <button onclick="toggleLbFav()" id="lb-btn-fav" class="admin-only px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-white">☆ Favorit</button>
         <button onclick="toggleLbBlur()" id="lb-btn-blur" class="hidden px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-white">👁 Aufdecken</button>
         <button onclick="toggleLbChrome()" class="px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-white">Info (I)</button>
         <button onclick="closeLightbox()" class="w-9 h-9 rounded-full bg-neutral-800 hover:bg-neutral-700 text-white flex items-center justify-center text-sm">✕</button>
@@ -832,7 +869,7 @@
       <div id="lb-empty" class="text-center text-neutral-400 hidden max-w-sm">
         <div class="text-base font-semibold text-white" id="lb-empty-title"></div>
         <div class="text-xs font-mono mt-1" id="lb-empty-file"></div>
-        <p class="text-xs mt-3 text-neutral-500">Nutze oben „📷 Fotos laden“, um deine lokalen .jpeg-Dateien direkt hier live anzuzeigen.</p>
+        <p class="text-xs mt-3 text-neutral-500">Dieses Foto ist noch nicht hochgeladen.</p>
       </div>
     </div>
 
@@ -869,7 +906,7 @@
           appState.stamps = Array.isArray(p.stamps) ? p.stamps : [];
           appState.berries = Array.isArray(p.berries) ? p.berries : [];
           appState.highscore = Number(p.highscore || 0);
-          appState.curation = p.curation && typeof p.curation === 'object' ? p.curation : {};
+          appState.curation = IS_ADMIN && p.curation && typeof p.curation === 'object' ? p.curation : {};
         }
       } catch (e) {}
       document.documentElement.setAttribute('data-theme', appState.theme);
@@ -878,7 +915,10 @@
     }
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+      try {
+        const keep = IS_ADMIN ? appState : { ...appState, curation: {} };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(keep));
+      } catch (e) {}
       updatePassCounter();
     }
 
@@ -1075,6 +1115,8 @@
       return {
         ...p,
         fav: Boolean(c.fav),
+        title: c.title || p.title,
+        cap: c.cap !== undefined ? c.cap : p.cap,
         region: c.region || p.region || 'Feuerland',
         blur: c.blur !== undefined ? Boolean(c.blur) : Boolean(p.blur)
       };
@@ -1128,7 +1170,10 @@
             known.add(k);
           }
           appState.curation[k] = {
+            ...(IS_ADMIN ? appState.curation[k] : {}),
             fav: Boolean(item.fav),
+            title: item.title || undefined,
+            cap: item.cap,
             region: item.region || 'Feuerland',
             blur: Boolean(item.blur)
           };
@@ -1385,7 +1430,7 @@
             el.style.transform = 'translate(-50%, -50%)';
           }
         }
-        this.markers.push({ layer, type, id, el, ref });
+        this.markers.push({ layer, type, id, el, ref, coords, tooltipData, onClick, filterShow: true });
       },
 
       mountAllMarkers() {
@@ -1489,8 +1534,133 @@
           else if (filterKey === 'food') show = m.layer === 'food';
           else if (filterKey === 'borders') show = m.layer === 'borders';
           else if (filterKey === 'photos') show = m.layer === 'photos';
-          m.el.style.display = show ? 'flex' : 'none';
+          m.filterShow = show;
         });
+        this.recluster();
+      },
+
+      /* ---- Gruppieren: Pins, die sich auf dem Bildschirm überlappen, werden zu einer
+         Blase mit Anzahl. Klick zoomt hinein; bei starkem Zoom öffnet er eine Liste. ---- */
+      CLUSTER_PX: 38,
+      groupMarkers: [],
+      groupData: [],
+      reclusterBound: false,
+
+      project(coords) {
+        if (this.mode === 'maplibre') return this.map.project(coords);
+        return this.map.latLngToContainerPoint([coords[1], coords[0]]);
+      },
+
+      getZoom() { return this.map ? this.map.getZoom() : 4; },
+
+      bindRecluster() {
+        if (this.reclusterBound || !this.map) return;
+        this.reclusterBound = true;
+        let pending = null;
+        const run = () => { pending = null; this.recluster(); };
+        const schedule = () => { if (!pending) pending = requestAnimationFrame(run); };
+        if (this.mode === 'maplibre') {
+          this.map.on('moveend', schedule);
+          this.map.on('resize', schedule);
+        } else {
+          this.map.on('zoomend moveend resize', schedule);
+        }
+      },
+
+      recluster() {
+        if (!this.map || !this.markers.length) return;
+        this.bindRecluster();
+        this.groupMarkers.forEach(r => { try { r.remove(); } catch (e) {} });
+        this.groupMarkers = [];
+        this.groupData = [];
+
+        const PRIO = { stage: 0, arcade: 1, story: 2, border: 3, food: 4, cluster: 5 };
+        const vis = this.markers
+          .filter(m => m.filterShow)
+          .map(m => ({ m, p: this.project(m.coords) }))
+          .sort((a, b) => (PRIO[a.m.type] ?? 9) - (PRIO[b.m.type] ?? 9));
+        const used = new Set();
+        const r2 = this.CLUSTER_PX * this.CLUSTER_PX;
+
+        vis.forEach(a => {
+          if (used.has(a)) return;
+          used.add(a);
+          const group = [a];
+          // Ein aktiver Pin (offene Etappe/Story) bleibt immer einzeln sichtbar
+          if (!a.m.el.classList.contains('is-active')) {
+            vis.forEach(b => {
+              if (used.has(b) || b.m.el.classList.contains('is-active')) return;
+              const dx = a.p.x - b.p.x, dy = a.p.y - b.p.y;
+              if (dx * dx + dy * dy < r2) { used.add(b); group.push(b); }
+            });
+          }
+          if (group.length === 1) { a.m.el.style.display = 'flex'; return; }
+          group.forEach(g => { g.m.el.style.display = 'none'; });
+          this.addGroupBubble(group.map(g => g.m));
+        });
+        this.markers.filter(m => !m.filterShow).forEach(m => { m.el.style.display = 'none'; });
+      },
+
+      addGroupBubble(members) {
+        const idx = this.groupData.length;
+        this.groupData.push(members);
+        const lng = members.reduce((s, m) => s + m.coords[0], 0) / members.length;
+        const lat = members.reduce((s, m) => s + m.coords[1], 0) / members.length;
+        const ICON = { stage: '📍', story: '⭐', food: '🍽️', border: '🛂', arcade: '🎮', cluster: '📷' };
+        const types = [...new Set(members.map(m => m.type))].slice(0, 2);
+
+        const el = document.createElement('div');
+        el.className = 'map-pin pin-group' + (members.some(m => m.el.classList.contains('is-live')) ? ' has-live' : '');
+        el.innerHTML = `<span class="pin-group-icons">${types.map(t => ICON[t] || '•').join('')}</span><span>${members.length}</span>`;
+        const names = members.map(m => m.tooltipData && m.tooltipData.title).filter(Boolean);
+        const tip = {
+          badge: `${members.length} Orte`,
+          title: names.slice(0, 3).join(' · ') + (names.length > 3 ? ' …' : ''),
+          sub: 'Klicken zum Hineinzoomen'
+        };
+        el.addEventListener('mouseenter', ev => showTooltip(ev, tip));
+        el.addEventListener('mousemove', ev => moveTooltip(ev));
+        el.addEventListener('mouseleave', () => hideTooltip());
+        el.addEventListener('click', ev => { ev.stopPropagation(); hideTooltip(); this.openGroup(idx); });
+
+        let ref;
+        if (this.mode === 'maplibre') {
+          ref = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(this.map);
+        } else {
+          const icon = L.divIcon({ html: '', className: '', iconSize: [0, 0] });
+          ref = L.marker([lat, lng], { icon }).addTo(this.map);
+          const paneEl = ref.getElement();
+          if (paneEl) { paneEl.style.overflow = 'visible'; paneEl.appendChild(el); el.style.transform = 'translate(-50%, -50%)'; }
+        }
+        this.groupMarkers.push(ref);
+      },
+
+      openGroup(idx) {
+        const members = this.groupData[idx];
+        if (!members) return;
+        const lngs = members.map(m => m.coords[0]), lats = members.map(m => m.coords[1]);
+        const span = Math.max(Math.max(...lngs) - Math.min(...lngs), Math.max(...lats) - Math.min(...lats));
+        if (this.getZoom() < 10.5 && span > 0.002) {
+          const sw = [Math.min(...lngs), Math.min(...lats)], ne = [Math.max(...lngs), Math.max(...lats)];
+          if (this.mode === 'maplibre') {
+            this.map.fitBounds([sw, ne], { padding: { top: 110, bottom: 120, left: 60, right: 60 }, maxZoom: Math.min(this.getZoom() + 3, 12), duration: 800 });
+          } else {
+            this.map.flyToBounds([[sw[1], sw[0]], [ne[1], ne[0]]], { padding: [80, 80], maxZoom: Math.min(Math.round(this.getZoom()) + 3, 12), duration: 0.8 });
+          }
+          return;
+        }
+        // Gleicher Ort: Liste im Drawer
+        const rows = members.map((m, i) => `
+          <button onclick="MapEngine.pickFromGroup(${idx}, ${i})" class="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 hover:opacity-90" style="background:var(--surface-elevated);">
+            <span class="text-[10px] uppercase tracking-wide shrink-0" style="color:var(--text-muted);">${esc((m.tooltipData && m.tooltipData.badge) || m.type)}</span>
+            <span class="text-sm font-medium truncate">${esc((m.tooltipData && m.tooltipData.title) || m.id)}</span>
+          </button>`).join('');
+        openDrawer('Mehrere Orte', `<div class="p-4 space-y-2"><h3 class="text-lg font-semibold mb-2">${members.length} Orte an dieser Stelle</h3>${rows}</div>`, '');
+      },
+
+      pickFromGroup(idx, i) {
+        const m = (this.groupData[idx] || [])[i];
+        if (m && m.onClick) m.onClick();
       },
 
       refreshMarkers() {
@@ -1517,6 +1687,7 @@
         this.markers.forEach(m => {
           m.el.classList.toggle('is-active', m.type === type && m.id === id);
         });
+        this.recluster();
       }
     };
 
@@ -2430,7 +2601,21 @@
     function triggerFilesUpload() { document.getElementById('input-files').click(); }
     function triggerFolderUpload() { document.getElementById('input-folder').click(); }
 
+    // Vom Admin gewählte Dateien, bis sie mit «Veröffentlichen» ins Repo gehen (admin/admin.js).
+    const PENDING_UPLOADS = {};
+
+    function uploadFileName(name) {
+      // Bekannte Namen bleiben (füllen bestehende Slots); sonst sicherer Name, immer .jpg
+      const known = photos.find(p => p.file.toLowerCase() === name.toLowerCase());
+      if (known) return known.file;
+      const base = name.replace(/\.[^/.]+$/, '').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'foto';
+      let cand = `${base}.jpg`, n = 2;
+      while (photos.some(p => p.file.toLowerCase() === cand.toLowerCase()) && !PENDING_UPLOADS[cand.toLowerCase()]) cand = `${base}_${n++}.jpg`;
+      return cand;
+    }
+
     function handleLocalUpload(fileList) {
+      if (!IS_ADMIN) return;
       const valid = Array.from(fileList || []).filter(f => /\.(jpe?g|png|webp|avif)$/i.test(f.name));
       if (!valid.length) { showToast('Keine JPG/PNG/WebP-Dateien gefunden.'); return; }
       const known = new Set(photos.map(p => p.file.toLowerCase()));
@@ -2438,18 +2623,21 @@
 
       valid.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
       valid.forEach(file => {
-        const k = file.name.toLowerCase();
+        const name = uploadFileName(file.name);
+        const k = name.toLowerCase();
         blobMap[k] = URL.createObjectURL(file);
+        PENDING_UPLOADS[k] = file;
         if (known.has(k)) {
           matched++;
         } else {
           photos.push({
-            file: file.name,
+            file: name,
             region: 'Feuerland',
             title: file.name.replace(/\.[^/.]+$/, ''),
             cap: '',
             coords: [-69.3, -52.8],
-            blur: false
+            blur: false,
+            isNew: true
           });
           known.add(k);
           added++;
@@ -2460,7 +2648,7 @@
       if (!document.getElementById('modal-studio').classList.contains('hidden')) renderStudio();
       if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
       else if (drawerCtx.type === 'story') openStory(drawerCtx.index);
-      showToast(`${valid.length} Fotos geladen (${matched} Story-Slots live befüllt, ${added} neu)`);
+      showToast(`${valid.length} Fotos vorgemerkt (${matched} bestehende Slots, ${added} neu). Mit «⬆ Veröffentlichen» hochladen.`);
     }
 
     document.getElementById('input-files').addEventListener('change', e => handleLocalUpload(e.target.files));
@@ -2476,7 +2664,10 @@
     function renderStudio() {
       const list = getStudioFiltered();
       const favCnt = photos.map(getEffPhoto).filter(p => p.fav).length;
-      document.getElementById('studio-count-sub').textContent = `${list.length} von ${photos.length} Fotos angezeigt · ${favCnt} Favoriten · Lazy-Batch-Rendering für 200+ Bilder`;
+      const pend = Object.keys(PENDING_UPLOADS).length;
+      document.getElementById('studio-count-sub').textContent = IS_ADMIN
+        ? `${list.length} von ${photos.length} Fotos · ${favCnt} Favoriten${pend ? ` · ${pend} noch nicht veröffentlicht` : ''}`
+        : `${list.length} von ${photos.length} Fotos`;
 
       const fWrap = document.getElementById('studio-filters');
       fWrap.innerHTML = REGIONS.map(r => {
@@ -2516,6 +2707,7 @@
                   ${p.fav ? '★ Fav' : '☆ Fav'}
                 </button>
               </div>
+              <input value="${esc(p.title)}" onchange="setCurText('${esc(p.file)}', 'title', this.value)" placeholder="Titel" class="w-full bg-neutral-900 text-white text-[10px] rounded px-1.5 py-1 border border-neutral-700 outline-none" />
               <div class="flex items-center gap-1">
                 <select onchange="setCurRegion('${esc(p.file)}', this.value)" class="flex-1 bg-neutral-900 text-white text-[10px] rounded px-1.5 py-1 border border-neutral-700 outline-none">
                   ${regionOpts.map(ro => `<option value="${ro}" ${p.region === ro ? 'selected' : ''}>${ro}</option>`).join('')}
@@ -2546,6 +2738,7 @@
       renderStudio();
     }
     function toggleStudioCurate() {
+      if (!IS_ADMIN) return;
       studioCurate = !studioCurate;
       const b = document.getElementById('btn-studio-curate');
       b.textContent = studioCurate ? '★ Kuratier-Modus An' : 'Kuratier-Modus';
@@ -2556,24 +2749,38 @@
     function loadMoreStudio() { studioVisible += 40; renderStudio(); }
 
     function toggleCurFav(file) {
+      if (!IS_ADMIN) return;
       const k = file.toLowerCase();
       appState.curation[k] = { ...getPhotoCur(file), fav: !getPhotoCur(file).fav };
       saveState();
       renderStudio();
     }
     function setCurRegion(file, region) {
+      if (!IS_ADMIN) return;
       const k = file.toLowerCase();
       appState.curation[k] = { ...getPhotoCur(file), region, blur: region === 'Tierwelt/Sensibel' ? true : getPhotoCur(file).blur };
+      // Neue Fotos übernehmen den Standort des Regions-Clusters
+      const p = photos.find(x => x.file.toLowerCase() === k);
+      const cl = PHOTO_CLUSTERS.find(c => c.region === region);
+      if (p && p.isNew && cl) p.coords = cl.coords;
       saveState();
       MapEngine.refreshMarkers();
     }
+    function setCurText(file, field, value) {
+      if (!IS_ADMIN) return;
+      const k = file.toLowerCase();
+      appState.curation[k] = { ...getPhotoCur(file), [field]: value };
+      saveState();
+    }
     function toggleCurBlur(file) {
+      if (!IS_ADMIN) return;
       const k = file.toLowerCase();
       appState.curation[k] = { ...getPhotoCur(file), blur: !getPhotoCur(file).blur };
       saveState();
       renderStudio();
     }
     function exportManifest() {
+      if (!IS_ADMIN) return;
       const payload = photos.map(p => {
         const ep = getEffPhoto(p);
         return { file: ep.file, title: ep.title, region: ep.region, fav: ep.fav, blur: ep.blur, cap: ep.cap || '', coords: ep.coords };
@@ -2662,6 +2869,7 @@
     }
 
     function toggleLbFav() {
+      if (!IS_ADMIN) return;
       const item = lbList[lbIdx];
       if (!item) return;
       const k = item.file.toLowerCase();
@@ -3018,7 +3226,7 @@
         if (e.key === 'Escape') closeLightbox();
         else if (e.key === 'ArrowRight') stepLightbox(1);
         else if (e.key === 'ArrowLeft') stepLightbox(-1);
-        else if (e.key === 'f' || e.key === 'F') toggleLbFav();
+        else if ((e.key === 'f' || e.key === 'F') && IS_ADMIN) toggleLbFav();
         else if (e.key === 'i' || e.key === 'I') toggleLbChrome();
         return;
       }
@@ -3054,7 +3262,14 @@
       renderTimelinePills();
       MapEngine.init(appState.theme);
       tryLoadManifest();
+      if (IS_ADMIN) {
+        const s = document.createElement('script');
+        s.src = 'admin/admin.js?v=1';
+        document.body.appendChild(s);
+      }
     };
+    // Platzhalter, bis admin/admin.js geladen ist (im freien Zugang nie)
+    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {} };
   </script>
 </body>
 </html>
