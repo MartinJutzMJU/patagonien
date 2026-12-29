@@ -1,0 +1,6 @@
+[
+ {"id": "hin-flug", "art": "flug", "richtung": "hin", "von": "Zürich", "nach": "Santiago de Chile", "vonCode": "ZRH", "nachCode": "SCL", "datum": "2026-11-16", "nummer": "über Madrid", "anbieter": "latam", "status": "gebucht", "notiz": "Iberia und LATAM, Economy mit 1 Gepäckstück, gebucht über den Tourveranstalter. Danach 2 Nächte in Santiago."},
+ {"id": "flug-temuco", "art": "flug", "richtung": "hin", "von": "Santiago de Chile", "nach": "Temuco", "vonCode": "SCL", "nachCode": "ZCO", "datum": "2026-11-19", "anbieter": "latam", "stage": "T1", "status": "gebucht", "notiz": "Weiter zum Start der Tour in Pucón."},
+ {"id": "flug-natales", "art": "flug", "richtung": "rueck", "von": "Puerto Natales", "nach": "Santiago de Chile", "vonCode": "PNT", "nachCode": "SCL", "datum": "2026-12-06", "anbieter": "latam", "stage": "T18", "status": "gebucht"},
+ {"id": "rueck-flug", "art": "flug", "richtung": "rueck", "von": "Santiago de Chile", "nach": "Zürich", "vonCode": "SCL", "nachCode": "ZRH", "datum": "2026-12-06", "nummer": "über Madrid", "anbieter": "latam", "status": "gebucht", "notiz": "Ankunft in Zürich am 07.12."}
+]

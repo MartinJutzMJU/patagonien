@@ -917,6 +917,7 @@
     else if (ui.view === 'zusammenfassung') html = viewSummary();
     else if (ui.view === 'gesamt') html = viewTotals();
     else if (ui.view === 'person') html = viewPerson();
+    else if (ui.view === 'csvimport' && csvRows) html = viewCsvImport();
     else html = viewMain();
     app.innerHTML = html;
     setDirty(costsDirty);
@@ -965,7 +966,8 @@
           ${card(`
             <button type="button" onclick="AdminApp.exportCsv()" class="sp-row sp-link w-full">Export als CSV</button>
             <button type="button" onclick="AdminApp.exportJson()" class="sp-row sp-link w-full">Export als JSON</button>
-            <label class="sp-row sp-link w-full justify-center cursor-pointer">Import aus Splid (Excel-Zusammenfassung)<input type="file" accept=".xls,.xlsx" class="hidden" onchange="AdminApp.importSplid(this.files[0]); this.value='';" /></label>`)}
+            <label class="sp-row sp-link w-full justify-center cursor-pointer">Import aus Splid (Excel-Zusammenfassung)<input type="file" accept=".xls,.xlsx" class="hidden" onchange="AdminApp.importSplid(this.files[0]); this.value='';" /></label>
+            <label class="sp-row sp-link w-full justify-center cursor-pointer">Import Kostenliste (CSV)<input type="file" accept=".csv,text/csv" class="hidden" onchange="AdminApp.importCsv(this.files[0]); this.value='';" /></label>`)}
           <p class="text-[11px] text-center mt-3" style="color:var(--text-muted);">Alles nur im Admin sichtbar und verschlüsselt im Repo gespeichert.</p>
         ` : `<div class="flex justify-center mt-5"><button type="button" onclick="AdminApp.sp({more:true})" class="sp-chip">mehr</button></div>`}`;
     }
@@ -1109,7 +1111,9 @@
           ${ho ? row('Hotel', esc(ho.info.name || ho.ort)) : ''}
           ${ar ? row('Anreise', esc(`${ar.von} – ${ar.nach || ''}`)) : ''}
           ${c ? row('Ort', esc(k.ort || c.wo || 'Karte'), `AdminApp.showCostOnMap('${k.id}')`) : ''}
-          ${k.quelle === 'splid' ? row('Quelle', 'Import aus Splid') : ''}
+          ${k.status ? row('Status', esc(k.status)) : ''}
+          ${k.notiz ? `<div class="sp-row" style="display:block;"><span class="block text-[12px]" style="color:var(--text-muted);">Notiz</span><span class="block text-[14px]">${esc(k.notiz)}</span></div>` : ''}
+          ${k.quelle === 'splid' ? row('Quelle', 'Import aus Splid') : k.quelle === 'csv' ? row('Quelle', 'Import Kostenliste') : ''}
         </div>
       </div>`;
   }
@@ -1238,7 +1242,7 @@
     };
     const old = f.id && session.bundle.kosten.find(x => x.id === f.id);
     if (old && old.kurs != null && old.waehrung === f.waehrung) entry.kurs = old.kurs;
-    if (old && old.quelle) entry.quelle = old.quelle;
+    if (old) ['quelle', 'notiz', 'status'].forEach(x => { if (old[x]) entry[x] = old[x]; });
     if (f.typ === 'ausgleich') {
       if (!f.an || f.an === f.bezahltVon) return showToast('Bitte wählen, wer das Geld erhalten hat.');
       Object.assign(entry, { typ: 'ausgleich', an: f.an, kategorie: 'Ausgleich', beschreibung: entry.beschreibung || `Zahlung ${f.bezahltVon} an ${f.an}` });
@@ -1269,6 +1273,140 @@
     $('modal-costs').classList.add('hidden');
     ui.view = null; ui.picker = null; ui.sheet = false; form = null;
     if (costsDirty) { clearTimeout(saveTimer); autoSave(); }
+  }
+
+  /* ---- Import einer Kostenliste als CSV ----
+     Spalten: Kategorie, Position, Anbieter / Ort, Zeitraum / Datum, Beleg / Referenz, Betrag, Währung, Personen, Status, Bemerkungen.
+     Vorschau mit Auswahl; Zeilen «zu prüfen», «Guthaben», «erlassen», «nicht belegt» oder Betrag 0 sind abgewählt. */
+  let csvRows = null;
+  let csvOpt = { person: null, payer: null };
+  function parseCsv(text) {
+    const rows = []; let row = [], cur = '', q = false;
+    text = text.replace(/^\ufeff/, '');
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',' || ch === ';') { row.push(cur); cur = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+      else cur += ch;
+    }
+    if (cur || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(r => r.some(x => String(x).trim()));
+  }
+  function csvDate(txt) {
+    const t = String(txt || '');
+    const yr = (t.match(/\b(20\d{2})\b/) || [])[1] || String(TRIP.year);
+    const m = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})?/);
+    return m ? `${m[3] || yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : '';
+  }
+  function csvCategory(cat, pos) {
+    const c = String(cat || '').toLowerCase();
+    const pick = (...names) => names.find(n => CATEGORIES.includes(n));
+    if (/motorrad|tour/.test(c)) return pick('Motorradmiete', 'Mietauto') || guessCategory(pos);
+    if (/versicher/.test(c)) return pick('Versicherung') || guessCategory(pos);
+    if (/flug|flüge/.test(c)) return pick('Flüge', 'Anreise & Bahn') || guessCategory(pos);
+    if (/bahn|zug|anreise/.test(c)) return pick('Anreise & Bahn', 'Flüge') || guessCategory(pos);
+    if (/hotel|unterkunft/.test(c)) return pick('Unterkunft') || guessCategory(pos);
+    if (/essen|restaurant/.test(c)) return pick('Essen & Trinken') || guessCategory(pos);
+    return guessCategory(pos) || pick('Sonstiges');
+  }
+  async function importCsv(file) {
+    if (!file || !requireSession()) return;
+    try {
+      const rows = parseCsv(await file.text());
+      const h = rows[0].map(x => x.trim().toLowerCase());
+      const col = re => h.findIndex(x => re.test(x));
+      const C = { kat: col(/^kategorie/), pos: col(/^position|titel|beschreibung/), ort: col(/anbieter|ort/), dat: col(/zeitraum|datum/), beleg: col(/beleg|referenz/),
+        betrag: col(/^betrag/), cur: col(/währung|waehrung|currency/), pers: col(/^personen/), status: col(/^status/), bem: col(/bemerk|notiz/) };
+      if (C.betrag < 0 || C.pos < 0) throw new Error('Spalten «Position» und «Betrag» fehlen.');
+      const stays = typeof hotelStays === 'function' ? hotelStays() : [];
+      csvRows = rows.slice(1).map((r, n) => {
+        const g = k => (C[k] >= 0 ? String(r[C[k]] || '').trim() : '');
+        const betrag = Number(g('betrag').replace(/'/g, '').replace(',', '.'));
+        const status = g('status');
+        const pos = g('pos'), ort = g('ort'), kat = g('kat');
+        const datum = csvDate(g('dat'));
+        const kategorie = csvCategory(kat, pos);
+        const st = STAGES.find(s => stageIso(s) === datum);
+        // Hotel der Reise über den Namen finden
+        const hs = /hotel|unterkunft/i.test(kat) && stays.find(s => s.info.name && (pos.toLowerCase().includes(s.info.name.toLowerCase()) || s.info.name.toLowerCase().split(/\s+/).filter(w => w.length > 4).some(w => pos.toLowerCase().includes(w))));
+        const fl = /flug|flüge/i.test(kat) && typeof ANREISE !== 'undefined' && ANREISE.find(a => a.art === 'flug');
+        const off = /prüf|guthaben|erlassen|nicht belegt|hinweis/i.test(status + ' ' + kat) || !(betrag > 0);
+        return { n, on: !off, kat, pos, ort, datum, beleg: g('beleg'), betrag, waehrung: (g('cur') || 'CHF').toUpperCase(), personen: Number(g('pers')) || 1,
+          status, bem: g('bem'), kategorie, etappe: hs ? hs.stages[0] : st ? st.id : '', hotel: hs ? hs.id : '', anreise: fl ? fl.id : '',
+          fuer: (Number(g('pers')) || 1) > 1 ? 'alle' : 'person' };
+      }).filter(x => x.pos);
+      // Mögliche Doppelungen mit bestehenden Ausgaben (z. B. aus Splid): gleiches Stichwort, Datum ±3 Tage
+      const stop = ['hotel', 'lodge', 'nacht', 'nächte', 'nächten', 'inklusive', 'frühstück', 'zimmer', 'bungalow', 'gebucht'];
+      csvRows.forEach(r => {
+        const words = r.pos.split('(')[0].toLowerCase().split(/[^a-zäöüéèáíóúñ]+/).filter(w => w.length > 4 && !stop.includes(w));
+        const dup = session.bundle.kosten.find(k => k.quelle !== 'csv' && !isTransfer(k) && words.some(w => String(k.beschreibung || '').toLowerCase().includes(w)) &&
+          (!r.datum || !k.datum || Math.abs(Date.parse(k.datum) - Date.parse(r.datum)) <= 3 * 864e5));
+        if (dup) { r.on = false; r.dup = `${dup.beschreibung} · ${money(dup.betrag, dup.waehrung)} · ${dup.bezahltVon} · ${dup.datum.split('-').reverse().join('.')}`; }
+      });
+      csvOpt = { person: csvOpt.person || members()[0], payer: csvOpt.payer || members()[0] };
+      go({ view: 'csvimport' });
+    } catch (e) { showToast('Import fehlgeschlagen: ' + e.message); }
+  }
+  function viewCsvImport() {
+    const mem = members();
+    const sel = (key, val) => `<select onchange="AdminApp.csvSet('${key}', this.value)" class="sp-select">${mem.map(p => `<option ${p === val ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`;
+    const n = csvRows.filter(r => r.on).length;
+    const sum = csvRows.filter(r => r.on).reduce((a, r) => a + r.betrag * (r.waehrung === 'CHF' ? 1 : Number(session.bundle.kurse[r.waehrung] || 0)), 0);
+    return `
+      ${topBar(`<button onclick="AdminApp.sp({view:null})" class="sp-circle" aria-label="Abbrechen">✕</button>`, `<button onclick="AdminApp.csvApply()" class="sp-circle sp-ok" aria-label="Übernehmen">✓</button>`, 'Kostenliste')}
+      <div id="sp-scroll" class="sp-scroll">
+        <div class="sp-card">
+          <label class="sp-row"><span>Persönliche Kosten von</span>${sel('person', csvOpt.person)}</label>
+          <label class="sp-row"><span>Gemeinsame bezahlt von</span>${sel('payer', csvOpt.payer)}</label>
+        </div>
+        <p class="text-center text-[12px] mt-2" style="color:var(--text-muted);">${n} von ${csvRows.length} Zeilen · rund ${money(sum)} · ein erneuter Import ersetzt den vorherigen</p>
+        ${head('Zeilen')}
+        ${card(csvRows.map(r => `
+          <div class="sp-row" style="align-items:flex-start;">
+            <label class="flex items-start gap-3 min-w-0 cursor-pointer">
+              <input type="checkbox" ${r.on ? 'checked' : ''} onchange="AdminApp.csvRow(${r.n}, 'on', this.checked)" class="mt-1" />
+              <span class="min-w-0">
+                <span class="block text-[14px] leading-snug">${catIcon(r.kategorie)} ${esc(r.pos)}</span>
+                <span class="block text-[11px]" style="color:var(--text-muted);">${esc([r.ort, r.datum ? r.datum.split('-').reverse().join('.') : '', r.status].filter(Boolean).join(' · '))}</span>
+                ${r.bem ? `<span class="block text-[11px]" style="color:var(--text-muted);">${esc(r.bem)}</span>` : ''}
+                ${r.dup ? `<span class="block text-[11px]" style="color:#ff9f0a;">⚠︎ Vielleicht schon erfasst: ${esc(r.dup)}</span>` : ''}
+                <span class="flex gap-1 mt-1">
+                  ${[['person', 'nur ' + csvOpt.person], ['alle', `alle ${mem.length}`]].map(([v, l]) => `<button type="button" onclick="AdminApp.csvRow(${r.n}, 'fuer', '${v}')" class="text-[11px] px-2 py-0.5 rounded-full ${r.fuer === v ? 'bg-[#0A84FF] text-white' : ''}" style="${r.fuer === v ? '' : 'background:rgba(127,127,127,.18);'}">${esc(l)}</button>`).join('')}
+                  ${r.personen > 1 && r.personen !== mem.length ? `<span class="text-[10px] self-center" style="color:#ff9f0a;">Liste: ${r.personen} Personen</span>` : ''}
+                </span>
+              </span>
+            </label>
+            <span class="shrink-0 font-semibold text-[13px]" style="font-variant-numeric:tabular-nums;">${money(r.betrag, r.waehrung)}</span>
+          </div>`).join(''))}
+      </div>`;
+  }
+  function csvApply() {
+    const rows = csvRows.filter(r => r.on);
+    if (!rows.length) return showToast('Keine Zeile gewählt.');
+    const mem = members();
+    const list = rows.map(r => {
+      const own = r.fuer === 'person';
+      const e = { id: uid(), quelle: 'csv', datum: r.datum || todayIso(), etappe: r.etappe, kategorie: r.kategorie, beschreibung: r.pos,
+        betrag: r.betrag, waehrung: r.waehrung, bezahltVon: own ? csvOpt.person : csvOpt.payer };
+      if (own) e.teilen = { modus: 'gleich', personen: [csvOpt.person] };
+      if (r.ort) e.ort = r.ort;
+      if (r.hotel) e.hotel = r.hotel;
+      if (r.anreise) e.anreise = r.anreise;
+      const notiz = [r.beleg, r.bem].filter(Boolean).join(' · ');
+      if (notiz) e.notiz = notiz;
+      if (r.status) e.status = r.status;
+      return e;
+    });
+    if (!session.bundle.kurse) session.bundle.kurse = {};
+    rows.forEach(r => { if (r.waehrung !== 'CHF' && session.bundle.kurse[r.waehrung] == null) session.bundle.kurse[r.waehrung] = 0; });
+    session.bundle.kosten = [...session.bundle.kosten.filter(k => k.quelle !== 'csv'), ...list];
+    csvRows = null;
+    markChanged();
+    const missing = Object.entries(session.bundle.kurse).filter(([c, v]) => c !== 'CHF' && !(v > 0)).map(([c]) => c);
+    go({ view: null, tab: 'ausgaben' });
+    showToast(`${list.length} Kosten übernommen.${missing.length ? ' Kurs fehlt für ' + missing.join(', ') + '.' : ''}`);
   }
 
   /* ---- Import der Excel-Zusammenfassung aus Splid ----
@@ -1734,7 +1872,9 @@ settle(i) {
     },
     stepShare(p, d) { form.werte[p] = Math.max(1, (Number(form.werte[p]) || 1) + d); renderCosts(); },
     setShare(p, v) { form.werte[p] = v.replace(',', '.'); renderCosts(); },
-    saveForm, newPayment, importSplid,
+    saveForm, newPayment, importSplid, importCsv, csvApply,
+    csvSet(k, v) { csvOpt[k] = v; renderCosts(); },
+    csvRow(n, k, v) { const r = csvRows.find(x => x.n === n); if (r) r[k] = v; renderCosts(); },
     savePerson() {
       const name = $('sp-person').value.trim();
       if (!name || name === 'Gemeinsam') return showToast('Bitte einen Namen eingeben.');
