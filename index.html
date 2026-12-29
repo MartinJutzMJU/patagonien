@@ -855,6 +855,8 @@
           <button onclick="triggerFolderUpload()" class="admin-only px-3.5 py-2 rounded-full text-xs font-medium" style="background:var(--pill-res-bg);">Ordner laden</button>
           <button onclick="toggleStudioCurate()" id="btn-studio-curate" class="admin-only px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Kuratier-Modus</button>
           <button onclick="AdminApp.publishPhotos()" id="btn-studio-publish" class="admin-only px-3.5 py-2 rounded-full text-xs font-semibold bg-[#30D158] text-black">⬆ Veröffentlichen</button>
+          <button onclick="AdminApp.openDeleteRequests()" id="btn-studio-delreq" class="admin-only px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">🗑 Löschanträge</button>
+          <a href="./?admin&amp;fotos" class="public-only px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg); color:var(--text);" title="Anmelden, um Fotos hochzuladen oder einen Löschantrag zu stellen">🔐 Admin-Zugang</a>
           <button onclick="closeModal('modal-studio')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
         </div>
       </div>
@@ -958,6 +960,8 @@
       <div class="flex items-center gap-2">
         <button onclick="toggleLbFav()" id="lb-btn-fav" class="admin-only lb-pill">☆ Favorit</button>
         <button onclick="toggleLbBlur()" id="lb-btn-blur" class="hidden lb-pill">👁 Aufdecken</button>
+        <button onclick="lbDeleteRequest()" id="lb-btn-delreq" class="admin-only lb-pill" title="Löschantrag für dieses Foto">🗑<span class="hidden sm:inline"> Löschantrag</span></button>
+        <button onclick="lbAdminLogin()" class="public-only lb-pill" title="Admin-Zugang: Fotos hochladen, Löschantrag stellen">🔐<span class="hidden sm:inline"> Admin</span></button>
         <button onclick="toggleLbFit()" id="lb-btn-fit" class="lb-pill" title="Ganzes Foto / bildschirmfüllend (Doppeltippen)">⤢</button>
         <button onclick="closeLightbox()" class="lb-round" aria-label="Schliessen">✕</button>
       </div>
@@ -3444,6 +3448,58 @@
 
     // Vom Admin gewählte Dateien, bis sie mit «Veröffentlichen» ins Repo gehen (admin/admin.js).
     const PENDING_UPLOADS = {};
+    // Offene Löschanträge (Datei klein -> Antrag); kommen nach der Anmeldung aus dem verschlüsselten Bündel.
+    const DELETE_REQUESTS = {};
+
+    /* EXIF aus JPEG lesen: Aufnahmezeit und GPS. Das Hochladen kodiert das Bild neu (ohne EXIF);
+       veröffentlicht werden nur Datum, Uhrzeit und die auf rund 100 m gerundete Position. */
+    async function readExif(file) {
+      try {
+        const buf = await file.slice(0, 256 * 1024).arrayBuffer();
+        const v = new DataView(buf);
+        if (v.getUint16(0) !== 0xFFD8) return null;
+        let o = 2;
+        while (o + 4 < v.byteLength) {
+          const m = v.getUint16(o), len = v.getUint16(o + 2);
+          if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+            const t = o + 10, le = v.getUint16(t) === 0x4949;
+            const u16 = p => v.getUint16(t + p, le), u32 = p => v.getUint32(t + p, le);
+            const ifd = p => { const n = u16(p), r = {}; for (let i = 0; i < n; i++) { const e = p + 2 + i * 12; r[u16(e)] = { type: u16(e + 2), count: u32(e + 4), off: e + 8 }; } return r; };
+            const val = en => (en.type === 2 ? 1 : en.type === 5 ? 8 : 4) * en.count > 4 ? u32(en.off) : en.off;
+            const str = en => { if (!en) return ''; const p = val(en); let s = ''; for (let i = 0; i < en.count - 1; i++) s += String.fromCharCode(v.getUint8(t + p + i)); return s; };
+            const rat3 = en => { const p = val(en); const r = i => u32(p + i * 8) / (u32(p + i * 8 + 4) || 1); return r(0) + r(1) / 60 + r(2) / 3600; };
+            const i0 = ifd(u32(4));
+            const ex = i0[0x8769] ? ifd(u32(i0[0x8769].off)) : {};
+            const gp = i0[0x8825] ? ifd(u32(i0[0x8825].off)) : {};
+            const dt = str(ex[0x9003]) || str(i0[0x0132]);
+            let coords = null;
+            if (gp[2] && gp[4]) {
+              const lat = rat3(gp[2]) * (str(gp[1]) === 'S' ? -1 : 1), lon = rat3(gp[4]) * (str(gp[3]) === 'W' ? -1 : 1);
+              if (isFinite(lat) && isFinite(lon) && (lat || lon)) coords = [Math.round(lon * 1000) / 1000, Math.round(lat * 1000) / 1000];
+            }
+            return { date: dt ? dt.slice(0, 10).replace(/:/g, '-') : '', time: dt ? dt.slice(11, 16) : '', coords };
+          }
+          if ((m & 0xFF00) !== 0xFF00) break;
+          o += 2 + len;
+        }
+      } catch (e) {}
+      return null;
+    }
+    // Etappe nach Aufnahmedatum, Region und Ort vom nächstgelegenen bestehenden Foto.
+    function placeFromExif(p, ex) {
+      if (!ex) return;
+      if (ex.date) {
+        p.date = ex.date; p.time = ex.time;
+        const st = STAGES.find(s => `2026-${s.date.slice(3, 5)}-${s.date.slice(0, 2)}` === ex.date);
+        p.stage = st ? st.id : null;
+      }
+      if (ex.coords) {
+        p.coords = ex.coords;
+        let best = null, bd = Infinity;
+        photos.forEach(q => { if (q !== p && q.coords && !q.isNew) { const d = kmBetween(q.coords, ex.coords); if (d < bd) { bd = d; best = q; } } });
+        if (best) { p.region = best.region; if (bd <= 5 && best.place) p.place = best.place; }
+      }
+    }
 
     function uploadFileName(name) {
       // Bekannte Namen bleiben (füllen bestehende Slots); sonst sicherer Name, immer .jpg
@@ -3461,6 +3517,7 @@
       if (!valid.length) { showToast('Keine JPG/PNG/WebP-Dateien gefunden.'); return; }
       const known = new Set(photos.map(p => p.file.toLowerCase()));
       let matched = 0, added = 0;
+      const exifJobs = [];
 
       valid.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
       valid.forEach(file => {
@@ -3471,15 +3528,19 @@
         if (known.has(k)) {
           matched++;
         } else {
-          photos.push({
+          const np = {
             file: name,
             region: 'Feuerland',
             title: file.name.replace(/\.[^/.]+$/, ''),
             cap: '',
             coords: [-69.3, -52.8],
+            stage: null, date: '', time: '', place: '',
+            tags: [],
             blur: false,
             isNew: true
-          });
+          };
+          photos.push(np);
+          exifJobs.push(readExif(file).then(ex => placeFromExif(np, ex)));
           known.add(k);
           added++;
         }
@@ -3490,6 +3551,14 @@
       if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
       else if (drawerCtx.type === 'story') openStory(drawerCtx.index);
       showToast(`${valid.length} Fotos vorgemerkt (${matched} bestehende Slots, ${added} neu). Mit «⬆ Veröffentlichen» hochladen.`);
+      Promise.all(exifJobs).then(() => {
+        if (!exifJobs.length) return;
+        MapEngine.refreshMarkers();
+        if (!document.getElementById('modal-studio').classList.contains('hidden')) renderStudio();
+        if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
+        const geo = photos.filter(p => p.isNew && p.date).length;
+        showToast(`${geo} von ${added} neuen Fotos nach Aufnahmedatum und GPS den Tagen zugeordnet.`);
+      });
     }
 
     document.getElementById('input-files').addEventListener('change', e => handleLocalUpload(e.target.files));
@@ -3508,8 +3577,11 @@
       const favCnt = photos.map(getEffPhoto).filter(p => p.fav).length;
       const pend = Object.keys(PENDING_UPLOADS).length;
       document.getElementById('studio-count-sub').textContent = IS_ADMIN
-        ? `${list.length} von ${photos.length} Fotos · ${favCnt} Favoriten${pend ? ` · ${pend} noch nicht veröffentlicht` : ''}`
+        ? `${list.length} von ${photos.length} Fotos · ${favCnt} Favoriten${pend ? ` · ${pend} noch nicht veröffentlicht` : ''}${Object.keys(DELETE_REQUESTS).length ? ` · ${Object.keys(DELETE_REQUESTS).length} Löschanträge offen` : ''}`
         : `${list.length} von ${photos.length} Fotos`;
+
+      const drBtn = document.getElementById('btn-studio-delreq');
+      if (drBtn) { const n = Object.keys(DELETE_REQUESTS).length; drBtn.textContent = n ? `🗑 Löschanträge (${n})` : '🗑 Löschanträge'; drBtn.style.background = n ? '#FF453A' : 'var(--pill-res-bg)'; drBtn.style.color = n ? '#fff' : ''; }
 
       const fWrap = document.getElementById('studio-filters');
       fWrap.innerHTML = REGIONS.map(r => {
@@ -3536,6 +3608,8 @@
         <div class="relative bg-black">
           ${photoSlotHtml(p.file, p.title, ratio, 'stone', p.blur ? 'blur-active' : '', `openLightboxFromStudio(${idx})`)}
           ${p.fav && !studioCurate ? '<div class="absolute top-2 right-2 z-10 text-amber-400 text-sm pointer-events-none">★</div>' : ''}
+          ${IS_ADMIN && DELETE_REQUESTS[p.file.toLowerCase()] ? '<div class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[10px] font-semibold text-white pointer-events-none" style="background:rgba(255,69,58,.9);">🗑 Löschantrag</div>' : ''}
+          ${IS_ADMIN && p.isNew ? '<div class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[10px] font-semibold text-black pointer-events-none" style="background:#30D158;">Neu</div>' : ''}
           ${!studioCurate ? `
             <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/85 to-transparent pointer-events-none z-10">
               <div class="text-[11px] font-medium text-white truncate">${esc(p.title)}</div>
@@ -3557,6 +3631,7 @@
                 <button onclick="toggleCurBlur('${esc(p.file)}')" class="text-[10px] px-2 py-1 rounded ${p.blur ? 'bg-red-600 text-white' : 'bg-neutral-800 text-neutral-300'}">
                   ${p.blur ? 'Blur' : 'Klar'}
                 </button>
+                <button onclick="AdminApp.requestDelete('${esc(p.file)}')" title="Löschantrag" class="text-[10px] px-2 py-1 rounded ${DELETE_REQUESTS[p.file.toLowerCase()] ? 'bg-red-600 text-white' : 'bg-neutral-800 text-neutral-300'}">🗑</button>
               </div>
             </div>
           `}
@@ -3707,6 +3782,11 @@
       const isFav = Boolean(getPhotoCur(item.file).fav);
       document.getElementById('lb-btn-fav').textContent = isFav ? '★ Favorit' : '☆ Favorit';
 
+      const dr = DELETE_REQUESTS[item.file.toLowerCase()];
+      const delBtn = document.getElementById('lb-btn-delreq');
+      if (delBtn) delBtn.innerHTML = dr ? '🗑<span class="hidden sm:inline"> Antrag offen</span>' : '🗑<span class="hidden sm:inline"> Löschantrag</span>';
+      if (delBtn) delBtn.style.background = dr ? 'rgba(255,69,58,.75)' : '';
+
       const blurBtn = document.getElementById('lb-btn-blur');
       if (item.blur) {
         blurBtn.classList.remove('hidden');
@@ -3739,6 +3819,14 @@
     }
 
     function toggleLbBlur() { lbRevealOverride = !lbRevealOverride; renderLightbox(); }
+    function lbAdminLogin() {
+      const item = lbList[lbIdx];
+      location.href = './?admin&foto=' + encodeURIComponent(item ? item.file : '');
+    }
+    function lbDeleteRequest() {
+      const item = lbList[lbIdx];
+      if (item) AdminApp.requestDelete(item.file);
+    }
 
     /* Bildgrösse wie in Apple Fotos: auf dem Handy möglichst bildschirmfüllend.
        Passt die Ausrichtung (Hochformat-Foto auf Hochformat-Bildschirm), wird bis 30 % des Randes
@@ -4204,12 +4292,12 @@
       tryLoadManifest();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=3';
+        s.src = 'admin/admin.js?v=4';
         document.body.appendChild(s);
       }
     };
     // Platzhalter, bis admin/admin.js geladen ist (im freien Zugang nie)
-    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {} };
+    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {} };
   </script>
 </body>
 </html>

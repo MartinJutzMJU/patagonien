@@ -28,7 +28,9 @@ GitHub Pages ist statisch und das Repo öffentlich. Deshalb liegen die Kosten un
 3. Permissions → Repository → Contents: Read and write. Sonst nichts.
 4. Ablaufdatum setzen. Läuft der Token ab, im Admin unter 🔐 einen neuen eintragen.
 
-**Fotos:** 📷 Fotos verwalten → «+ Fotos wählen» → im Kuratier-Modus Titel, Region und «verdeckt» setzen → «⬆ Veröffentlichen». Die Fotos werden auf 2400 px verkleinert und neu kodiert (ohne EXIF- und GPS-Daten) und mit dem Manifest als ein Commit auf `main` geschrieben. Öffentlich sichtbar nach etwa 1–2 Minuten.
+**Fotos:** 📷 Fotos verwalten → «+ Fotos wählen» → im Kuratier-Modus Titel, Region und «verdeckt» setzen → «⬆ Veröffentlichen». Die Fotos werden auf 2400 px verkleinert und neu kodiert (ohne EXIF- und GPS-Daten) und mit dem Manifest als ein Commit auf `main` geschrieben. Öffentlich sichtbar nach etwa 1–2 Minuten. Aufnahmedatum und GPS werden vorher aus dem JPEG gelesen: Das Foto kommt so zum richtigen Tag und Ort; veröffentlicht werden nur Datum, Uhrzeit und die auf rund 100 m gerundete Position. Zugang aus der Fotogalerie und der Einzelansicht über «🔐 Admin-Zugang».
+
+**Löschantrag:** In der Einzelansicht eines Fotos 🗑 (oder im Kuratier-Modus) → Name und Grund → «Löschantrag stellen». Anträge liegen verschlüsselt im Bündel und sind öffentlich nicht sichtbar. Unter 🗑 Löschanträge im Foto-Studio: «Ablehnen» oder «Foto löschen». Löschen entfernt Foto, Vorschaubild, Manifest-Eintrag und Antrag als ein Commit.
 
 **Kosten:** 💰 Kosten → Einträge mit Datum, Etappe, Kategorie, Betrag, Währung und «bezahlt von» erfassen → «🔒 Speichern». Die Wechselkurse (CHF pro Einheit) sind Platzhalter und im Kostenbereich anzupassen.
 

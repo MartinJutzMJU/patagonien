@@ -9,6 +9,8 @@
      öffentlich und enthält keine Geheimnisse.
    - Schreiben (Fotos, Manifest, Kosten) geht über die GitHub-API mit dem Token
      aus dem entschlüsselten Bündel, als ein Commit auf main.
+   - Löschanträge für Fotos liegen ebenfalls im verschlüsselten Bündel (nicht öffentlich).
+     Wird ein Antrag angenommen, entfernt EIN Commit Foto, Vorschaubild, Manifest-Eintrag und Antrag.
    ========================================================================= */
 (() => {
   'use strict';
@@ -101,6 +103,7 @@
     const tree = [];
     for (let i = 0; i < files.length; i++) {
       if (onProgress) onProgress(i, files.length);
+      if (files[i].delete) { tree.push({ path: files[i].path, mode: '100644', type: 'blob', sha: null }); continue; }
       const blob = await gh(token, repoPath('/git/blobs'), { method: 'POST', body: JSON.stringify({ content: files[i].base64, encoding: 'base64' }) });
       tree.push({ path: files[i].path, mode: '100644', type: 'blob', sha: blob.sha });
     }
@@ -144,6 +147,29 @@
             </div>
           </div>
           <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6" id="costs-body"></div>
+        </div>
+      </div>
+
+      <div id="modal-delreq" class="fixed inset-0 z-[120] hidden bg-black/80 p-4 flex items-center justify-center">
+        <div class="w-full max-w-md apple-surface rounded-2xl p-5" style="background:var(--surface-solid);">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold">🗑 Löschantrag</h2>
+            <button onclick="closeModal('modal-delreq')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
+          </div>
+          <div id="delreq-body" class="text-sm"></div>
+        </div>
+      </div>
+
+      <div id="modal-delreqs" class="fixed inset-0 z-[110] hidden bg-black/80 p-0 sm:p-4 flex items-center justify-center">
+        <div class="w-full h-full sm:h-auto sm:max-h-[85%] max-w-xl apple-surface sm:rounded-2xl flex flex-col overflow-hidden" style="background:var(--surface-solid);">
+          <div class="px-5 py-4 flex items-center justify-between shrink-0" style="border-bottom:1px solid var(--hairline); padding-top:calc(16px + env(safe-area-inset-top));">
+            <div>
+              <h2 class="text-lg font-semibold">🗑 Löschanträge</h2>
+              <p class="text-[11px] mt-0.5" style="color:var(--text-muted);">Nur im Admin-Bereich sichtbar · verschlüsselt gespeichert</p>
+            </div>
+            <button onclick="closeModal('modal-delreqs')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
+          </div>
+          <div id="delreqs-body" class="flex-1 overflow-y-auto p-4 space-y-3" style="padding-bottom:calc(16px + env(safe-area-inset-bottom));"></div>
         </div>
       </div>
 
@@ -266,8 +292,14 @@
   function startSession(password, bundle) {
     bundle.kosten = Array.isArray(bundle.kosten) ? bundle.kosten : [];
     bundle.kurse = { ...DEFAULT_RATES, ...(bundle.kurse || {}) };
+    bundle.loeschantraege = Array.isArray(bundle.loeschantraege) ? bundle.loeschantraege : [];
     session = { password, bundle };
     $('admin-gate').remove();
+    syncDeleteRequests();
+    // Aus der Fotogalerie oder Einzelansicht gekommen: dorthin zurück
+    const q = new URLSearchParams(location.search);
+    if (q.has('fotos') && typeof openStudioModal === 'function') setTimeout(openStudioModal, 300);
+    if (q.get('foto') && typeof openLightboxByFile === 'function') setTimeout(() => openLightboxByFile(q.get('foto')), 900);
     if (!bundle.token) setTimeout(() => showToast('Angemeldet. Zum Speichern fehlt noch der GitHub-Token: 🔐 → «Token ersetzen».'), 400);
   }
 
@@ -304,7 +336,7 @@
     return photos.map(p => {
       const ep = getEffPhoto(p);
       return { file: ep.file, title: ep.title, cap: ep.cap || '', region: ep.region, stage: ep.stage || null, date: ep.date || '',
-        tags: ep.tags || [], fav: ep.fav, blur: ep.blur, coords: ep.coords || null };
+        tags: ep.tags || [], fav: ep.fav, blur: ep.blur, coords: ep.coords || null, time: ep.time || '', place: ep.place || '' };
     });
   }
 
@@ -323,7 +355,7 @@
         files.push({ path: `img/${name}`, base64: await resizeToJpegB64(file) });
         files.push({ path: `img/thumb/${name}`, base64: await resizeToJpegB64(file, THUMB_EDGE, 0.74) });
       }
-      files.push({ path: 'img/manifest.json', base64: utf8B64(JSON.stringify(buildManifest(), null, 2)) });
+      files.push({ path: 'img/manifest.json', base64: utf8B64(JSON.stringify(buildManifest(), null, 1)) });
       const msg = pending.length ? `Fotos: ${pending.length} hochgeladen, Manifest aktualisiert` : 'Fotos: Manifest aktualisiert';
       await commitFiles(session.bundle.token, files, msg, (i, n) => { btn.textContent = `Lade hoch ${i + 1}/${n} …`; });
       pending.forEach(([k]) => { delete PENDING_UPLOADS[k]; const p = photos.find(x => x.file.toLowerCase() === k); if (p) delete p.isNew; });
@@ -335,6 +367,140 @@
       btn.disabled = false;
       btn.textContent = '⬆ Veröffentlichen';
     }
+  }
+
+  /* ---------------- Löschanträge ---------------- */
+  function syncDeleteRequests() {
+    Object.keys(DELETE_REQUESTS).forEach(k => delete DELETE_REQUESTS[k]);
+    (session ? session.bundle.loeschantraege : []).forEach(a => { DELETE_REQUESTS[a.file.toLowerCase()] = a; });
+    if (typeof renderStudio === 'function' && !$('modal-studio').classList.contains('hidden')) renderStudio();
+    if (typeof renderLightbox === 'function' && !$('cinema-lightbox').classList.contains('hidden')) renderLightbox();
+  }
+  const photoByFile = file => photos.find(p => p.file.toLowerCase() === String(file).toLowerCase());
+
+  function requestDelete(file) {
+    if (!requireSession()) return;
+    const p = photoByFile(file);
+    if (!p) return;
+    const open = DELETE_REQUESTS[p.file.toLowerCase()];
+    $('delreq-body').innerHTML = `
+      <div class="flex gap-3">
+        <img src="${getThumbSrc(p.file)}" onerror="this.src='${getPhotoSrc(p.file)}'" class="w-20 h-20 rounded-lg object-cover shrink-0" alt="" />
+        <div class="min-w-0">
+          <div class="font-semibold truncate">${esc(getEffPhoto(p).title)}</div>
+          <div class="text-[11px] font-mono truncate" style="color:var(--text-muted);">${esc(p.file)}</div>
+          ${open ? `<div class="text-[11px] mt-1 text-[#ff453a]">Bereits beantragt von ${esc(open.von)} am ${esc(open.datum)}: «${esc(open.grund)}»</div>` : ''}
+        </div>
+      </div>
+      ${open ? '' : `
+      <label class="block text-xs mt-4" style="color:var(--text-muted);">Beantragt von</label>
+      <select id="delreq-von" class="admin-input mt-1">${PERSONS.filter(x => x !== 'Gemeinsam').map(x => `<option>${x}</option>`).join('')}</select>
+      <label class="block text-xs mt-3" style="color:var(--text-muted);">Grund</label>
+      <textarea id="delreq-grund" rows="3" maxlength="300" class="admin-input mt-1" placeholder="z. B. unscharf, Doppel, Person möchte nicht gezeigt werden"></textarea>`}
+      <div class="flex justify-end gap-2 mt-4">
+        ${open ? `<button onclick="AdminApp.withdrawDelete('${esc(p.file)}')" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Antrag zurückziehen</button>
+                  <button onclick="AdminApp.openDeleteRequests()" class="admin-btn">Zu den Anträgen</button>`
+               : `<button onclick="closeModal('modal-delreq')" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Abbrechen</button>
+                  <button id="delreq-send" onclick="AdminApp.submitDelete('${esc(p.file)}')" class="admin-btn" style="background:#ff453a;">🗑 Löschantrag stellen</button>`}
+      </div>`;
+    $('modal-delreq').classList.remove('hidden');
+  }
+
+  async function submitDelete(file) {
+    const p = photoByFile(file);
+    const grund = ($('delreq-grund').value || '').trim();
+    if (!grund) { showToast('Bitte einen Grund angeben.'); return; }
+    const btn = $('delreq-send');
+    btn.disabled = true; btn.textContent = 'Speichere …';
+    const a = { id: Date.now().toString(36), file: p.file, von: $('delreq-von').value, grund, datum: new Date().toLocaleDateString('de-CH') };
+    session.bundle.loeschantraege.push(a);
+    try {
+      await saveBundle(`Fotos: Löschantrag für ${p.file}`);
+      closeModal('modal-delreq');
+      syncDeleteRequests();
+      showToast('Löschantrag gestellt. Er erscheint unter 🗑 Löschanträge im Foto-Studio.');
+    } catch (e) {
+      session.bundle.loeschantraege = session.bundle.loeschantraege.filter(x => x.id !== a.id);
+      showToast('Speichern fehlgeschlagen: ' + e.message);
+      btn.disabled = false; btn.textContent = '🗑 Löschantrag stellen';
+    }
+  }
+
+  async function dropRequest(file, msg) {
+    const before = session.bundle.loeschantraege;
+    session.bundle.loeschantraege = before.filter(x => x.file.toLowerCase() !== file.toLowerCase());
+    try { await saveBundle(msg); syncDeleteRequests(); return true; }
+    catch (e) { session.bundle.loeschantraege = before; showToast('Speichern fehlgeschlagen: ' + e.message); return false; }
+  }
+  async function withdrawDelete(file) {
+    if (await dropRequest(file, `Fotos: Löschantrag für ${file} zurückgezogen`)) { closeModal('modal-delreq'); showToast('Antrag zurückgezogen.'); }
+  }
+  async function rejectDelete(file) {
+    if (await dropRequest(file, `Fotos: Löschantrag für ${file} abgelehnt`)) { renderDeleteRequests(); showToast('Antrag abgelehnt, das Foto bleibt.'); }
+  }
+
+  async function approveDelete(file) {
+    const p = photoByFile(file);
+    if (!p) return;
+    let usedIn = false;
+    try { usedIn = (await (await fetch('index.html?t=' + Date.now(), { cache: 'no-store' })).text()).includes(`'${p.file}'`); } catch (e) {}
+    if (!confirm(`«${getEffPhoto(p).title}» (${p.file}) endgültig löschen?` + (usedIn ? '\n\nHinweis: Das Foto ist fest in einer Etappe oder Story eingebunden; dort bleibt danach ein leerer Platz.' : ''))) return;
+    const btn = $('delreq-ok-' + p.file.replace(/\W/g, '_'));
+    if (btn) { btn.disabled = true; btn.textContent = 'Lösche …'; }
+    const keepReq = session.bundle.loeschantraege;
+    const idx = photos.indexOf(p);
+    try {
+      session.bundle.loeschantraege = keepReq.filter(x => x.file.toLowerCase() !== p.file.toLowerCase());
+      photos.splice(idx, 1);
+      const files = [];
+      if (!p.isNew) {
+        files.push({ path: `img/${p.file}`, delete: true });
+        const th = await fetch(`img/thumb/${p.file}?t=${Date.now()}`, { method: 'HEAD', cache: 'no-store' }).catch(() => null);
+        if (th && th.ok) files.push({ path: `img/thumb/${p.file}`, delete: true });
+      }
+      delete PENDING_UPLOADS[p.file.toLowerCase()];
+      files.push({ path: 'img/manifest.json', base64: utf8B64(JSON.stringify(buildManifest(), null, 1)) });
+      files.push({ path: ENC_PATH, base64: utf8B64(JSON.stringify(await encryptBundle(session.bundle, session.password), null, 1)) });
+      await commitFiles(session.bundle.token, files, `Fotos: ${p.file} gelöscht (Löschantrag)`);
+      syncDeleteRequests();
+      MapEngine.refreshMarkers();
+      renderDeleteRequests();
+      if (typeof renderStudio === 'function') renderStudio();
+      showToast(`${p.file} gelöscht. Öffentlich in etwa 1–2 Minuten.`);
+    } catch (e) {
+      session.bundle.loeschantraege = keepReq;
+      if (!photos.includes(p)) photos.splice(idx, 0, p);
+      showToast('Löschen fehlgeschlagen: ' + e.message);
+      renderDeleteRequests();
+    }
+  }
+
+  function renderDeleteRequests() {
+    const list = session ? session.bundle.loeschantraege : [];
+    $('delreqs-body').innerHTML = list.length ? list.map(a => {
+      const p = photoByFile(a.file);
+      const id = a.file.replace(/\W/g, '_');
+      return `
+        <div class="flex gap-3 p-3 rounded-xl" style="background:var(--surface-elevated);">
+          <img src="${p ? getThumbSrc(p.file) : ''}" onerror="this.style.visibility='hidden'" onclick="openLightboxByFile('${esc(a.file)}')" class="w-20 h-20 rounded-lg object-cover shrink-0 cursor-pointer bg-black" alt="" />
+          <div class="min-w-0 flex-1">
+            <div class="font-semibold text-sm truncate">${esc(p ? getEffPhoto(p).title : a.file)}</div>
+            <div class="text-[11px] font-mono truncate" style="color:var(--text-muted);">${esc(a.file)}${p ? '' : ' · nicht mehr vorhanden'}</div>
+            <div class="text-xs mt-1">«${esc(a.grund)}»</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--text-muted);">${esc(a.von)} · ${esc(a.datum)}</div>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <button onclick="AdminApp.rejectDelete('${esc(a.file)}')" class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">Ablehnen</button>
+              <button id="delreq-ok-${id}" onclick="AdminApp.approveDelete('${esc(a.file)}')" class="px-3 py-1.5 rounded-full text-[11px] font-semibold text-white" style="background:#ff453a;">🗑 Foto löschen</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('') : '<p class="text-sm" style="color:var(--text-muted);">Keine offenen Löschanträge. Einen Antrag stellst du in der Einzelansicht eines Fotos (🗑) oder im Kuratier-Modus.</p>';
+  }
+  function openDeleteRequests() {
+    if (!requireSession()) return;
+    closeModal('modal-delreq');
+    renderDeleteRequests();
+    $('modal-delreqs').classList.remove('hidden');
   }
 
   /* ---------------- Kosten ---------------- */
@@ -552,6 +718,7 @@
   /* ---------------- Start ---------------- */
   window.AdminApp = {
     openCosts, closeCosts, saveCosts, exportCsv, publishPhotos, openSettings, changePassword, replaceToken, logout,
+    requestDelete, submitDelete, withdrawDelete, rejectDelete, approveDelete, openDeleteRequests,
     setRate(c, v) { session.bundle.kurse[c] = Number(v) || 0; setDirty(true); renderCosts(); },
     editCost(id) { editId = id; renderCosts(); },
     cancelEdit() { editId = null; renderCosts(); },
