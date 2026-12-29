@@ -899,6 +899,7 @@
           </div>
           <label class="col-span-2 md:col-span-3 text-[10px]" style="color:var(--text-muted);">Lokal (Kulinarik)
             <select name="lokal" onchange="AdminApp.lokalChanged(this.value)" class="admin-input"><option value="">—</option>${lokOpts}</select></label>
+          ${d0.anreise ? `<input type="hidden" name="anreise" value="${esc(d0.anreise)}" />` : ''}
           ${stays.length ? `<label class="col-span-2 md:col-span-2 text-[10px]" style="color:var(--text-muted);">Hotel
             <select name="hotel" class="admin-input"><option value="">—</option>${hotOpts}</select></label>` : ''}`}
           <label class="col-span-2 md:col-span-${stays.length ? 3 : 5} text-[10px]" style="color:var(--text-muted);">Ort und Position (Breite, Länge oder Karten-Link)
@@ -925,7 +926,7 @@
                 <td>${esc(k.datum)}</td>
                 <td>${esc(stageLabel(k.etappe))}</td>
                 <td>${esc(k.kategorie)}</td>
-                <td class="max-w-[220px] truncate">${k.lokal ? '🍽️ ' : ''}${k.hotel ? '🛏️ ' : ''}${esc(k.beschreibung || '')}</td>
+                <td class="max-w-[220px] truncate">${k.lokal ? '🍽️ ' : ''}${k.hotel ? '🛏️ ' : ''}${k.anreise ? '🚄 ' : ''}${esc(k.beschreibung || '')}</td>
                 <td class="num">${Number(k.betrag).toLocaleString('de-CH')} ${esc(k.waehrung)}</td>
                 <td class="num">${chf(toChf(k))}</td>
                 <td>${esc(k.bezahltVon)}</td>
@@ -974,6 +975,7 @@
         if (!allEqual) entry.teilen = teilen;
         if (f.get('lokal')) entry.lokal = f.get('lokal');
         if (f.get('hotel')) entry.hotel = f.get('hotel');
+        if (f.get('anreise')) entry.anreise = f.get('anreise');
       }
       const ort = String(f.get('ort') || '').trim();
       if (ort) entry.ort = ort;
@@ -1008,6 +1010,15 @@
         d.beschreibung = d.beschreibung || `${(LOKAL_ARTEN[l.art] || {}).label || ''} ${l.name}`.trim();
         d.kategorie = d.kategorie || catForArt(l.art);
         d.ort = d.ort || l.ort || '';
+      }
+    }
+    if (d.anreise) {
+      const l = ANREISE.find(x => x.id === d.anreise);
+      if (l) {
+        d.etappe = d.etappe || l.stage || '';
+        d.datum = d.datum || l.datum;
+        d.beschreibung = d.beschreibung || `${l.nummer || (ANREISE_ARTEN[l.art] || {}).label || ''} ${l.von}${l.nach && l.nach !== l.von ? '–' + l.nach : ''}`.trim();
+        d.kategorie = d.kategorie || (l.art === 'flug' && CATEGORIES.find(c => /Flug|Flüge/.test(c))) || (l.art === 'mietauto' && CATEGORIES.find(c => /Mietauto|miete/.test(c))) || CATEGORIES.find(c => /Anreise/.test(c)) || CATEGORIES[0];
       }
     }
     if (d.kategorie && !CATEGORIES.includes(d.kategorie)) d.kategorie = CATEGORIES.find(c => c.startsWith(d.kategorie.slice(0, 4))) || CATEGORIES[0];
@@ -1068,7 +1079,7 @@
           amountChf: Math.round(toChf(k) * 100) / 100,
           splitMode: isTransfer(k) ? 'BY_AMOUNT' : (mode[t.modus] || 'EVENLY'),
           paidFor: Object.entries(sh).map(([p, v]) => ({ participant: p, amountChf: Math.round(v * 100) / 100, ...(t.werte && t.werte[p] != null ? { shares: t.werte[p] } : {}) })),
-          bezug: { etappe: k.etappe || null, lokal: k.lokal || null, hotel: k.hotel || null },
+          bezug: { etappe: k.etappe || null, lokal: k.lokal || null, hotel: k.hotel || null, anreise: k.anreise || null },
           ort: c ? { name: k.ort || c.wo || '', coords: c.coords } : null
         };
       })
@@ -1094,6 +1105,92 @@
       setDirty(true); afterCostChange();
       showToast(`Kurse vom ${j.date}: ${done.join(', ') || '–'}${skip.length ? ` · ohne EZB-Kurs: ${skip.join(', ')}` : ''}`);
     } catch (e) { showToast('Kurse nicht abrufbar: ' + e.message); }
+  }
+
+  /* ---------------- Anreise (data/anreise.json, öffentlich) ---------------- */
+  let anreiseEditId = null;
+  async function commitJsonFile(path, fallback, mutate, message) {
+    if (!session.bundle.token) throw new Error('Noch kein GitHub-Token hinterlegt. Unter 🔐 «Token ersetzen» eintragen.');
+    let cur = fallback;
+    try {
+      const r = await gh(session.bundle.token, repoPath(`/contents/${path}?ref=${REPO.branch}`));
+      cur = JSON.parse(dec.decode(b64ToBytes(r.content.replace(/\n/g, ''))));
+    } catch (e) { if (!/GitHub 404/.test(e.message)) throw e; }
+    const next = mutate(cur);
+    await commitFiles(session.bundle.token, [{ path, base64: utf8B64(JSON.stringify(next, null, 1) + '\n') }], message);
+    return next;
+  }
+  function editAnreise(id) {
+    if (!requireSession()) return;
+    const l = id ? ANREISE.find(x => x.id === id) : null;
+    anreiseEditId = l ? l.id : null;
+    const cur = l || { art: 'zug', richtung: ANREISE.length ? 'rueck' : 'hin', status: 'offen', stage: ANREISE.length ? STAGES[STAGES.length - 1].id : STAGES[0].id };
+    if (!l) { const st = STAGES.find(x => x.id === cur.stage); cur.datum = st ? stageIso(st) : ''; }
+    const opt = (obj, sel) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${typeof v === 'string' ? v : (v.icon ? v.icon + ' ' : '') + (v.label || v.name)}</option>`).join('');
+    const anb = art => `<option value="">— später wählen</option>` + anbieterFor(art).map(([k, a]) => `<option value="${k}" ${k === cur.anbieter ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
+    $('lokal-title').textContent = l ? '✎ Abschnitt bearbeiten' : '🚄 Neuer Abschnitt';
+    $('lokal-body').innerHTML = `
+      <div class="grid grid-cols-2 gap-2">
+        <label class="text-xs" style="color:var(--text-muted);">Verkehrsmittel<select id="ar-art" class="admin-input mt-1" onchange="document.getElementById('ar-anbieter').innerHTML=AdminApp.anbieterOptions(this.value); document.getElementById('ar-codes').style.display=this.value==='flug'?'':'none'; document.getElementById('ar-bis-wrap').style.display=this.value==='mietauto'?'':'none';">${opt(ANREISE_ARTEN, cur.art)}</select></label>
+        <label class="text-xs" style="color:var(--text-muted);">Richtung<select id="ar-richtung" class="admin-input mt-1">${opt(ANREISE_RICHTUNG, cur.richtung)}</select></label>
+        <label class="text-xs" style="color:var(--text-muted);">Von<input id="ar-von" class="admin-input mt-1" value="${esc(cur.von || '')}" placeholder="Zürich HB" /></label>
+        <label class="text-xs" style="color:var(--text-muted);">Nach<input id="ar-nach" class="admin-input mt-1" value="${esc(cur.nach || '')}" placeholder="Paris Gare de Lyon" /></label>
+        <div id="ar-codes" class="col-span-2 grid grid-cols-2 gap-2" style="${cur.art === 'flug' ? '' : 'display:none;'}">
+          <label class="text-xs" style="color:var(--text-muted);">Flughafen von (IATA)<input id="ar-voncode" maxlength="3" class="admin-input mt-1" value="${esc(cur.vonCode || '')}" placeholder="ZRH" /></label>
+          <label class="text-xs" style="color:var(--text-muted);">Flughafen nach (IATA)<input id="ar-nachcode" maxlength="3" class="admin-input mt-1" value="${esc(cur.nachCode || '')}" placeholder="SCL" /></label>
+        </div>
+        <label class="text-xs" style="color:var(--text-muted);">Datum<input id="ar-datum" type="date" class="admin-input mt-1" value="${esc(cur.datum || '')}" /></label>
+        <label id="ar-bis-wrap" class="text-xs" style="color:var(--text-muted); ${cur.art === 'mietauto' ? '' : 'display:none;'}">Rückgabe<input id="ar-bis" type="date" class="admin-input mt-1" value="${esc(cur.bis || '')}" /></label>
+        <label class="text-xs" style="color:var(--text-muted);">Abfahrt<input id="ar-zeit" class="admin-input mt-1" value="${esc(cur.zeit || '')}" placeholder="07:34" /></label>
+        <label class="text-xs" style="color:var(--text-muted);">Ankunft<input id="ar-ankunft" class="admin-input mt-1" value="${esc(cur.ankunft || '')}" placeholder="11:38" /></label>
+        <label class="text-xs" style="color:var(--text-muted);">Nummer<input id="ar-nummer" class="admin-input mt-1" value="${esc(cur.nummer || '')}" placeholder="TGV 9218 / LX 92" /></label>
+        <label class="text-xs" style="color:var(--text-muted);">Tag<select id="ar-stage" class="admin-input mt-1"><option value="">—</option>${STAGES.map(st => `<option value="${st.id}" ${st.id === cur.stage ? 'selected' : ''}>${esc(st.day)} · ${esc(st.date)}</option>`).join('')}</select></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Buchungsseite<select id="ar-anbieter" class="admin-input mt-1">${anb(cur.art)}</select></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Link zur Buchung (nur im Admin sichtbar)<input id="ar-link" class="admin-input mt-1" value="${esc(cur.link || '')}" placeholder="https://…" /></label>
+        <label class="text-xs" style="color:var(--text-muted);">Status<select id="ar-status" class="admin-input mt-1">${opt(ANREISE_STATUS, cur.status || 'offen')}</select></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Notiz (öffentlich)<textarea id="ar-notiz" rows="2" maxlength="300" class="admin-input mt-1" placeholder="z. B. Sitzplätze 1. Klasse, Wagen 11">${esc(cur.notiz || '')}</textarea></label>
+      </div>
+      <div class="flex justify-between gap-2 mt-4">
+        ${l ? `<button onclick="AdminApp.deleteAnreise('${esc(l.id)}')" class="px-3.5 py-2 rounded-full text-xs font-semibold text-white" style="background:#ff453a;">🗑 Entfernen</button>` : '<span></span>'}
+        <span class="flex gap-2">
+          <button onclick="closeModal('modal-lokal')" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Abbrechen</button>
+          <button id="ar-save" onclick="AdminApp.saveAnreise()" class="admin-btn">Speichern</button>
+        </span>
+      </div>
+      <p class="text-[11px] mt-3" style="color:var(--text-muted);">Preise als Ausgabe erfassen (💰 Kosten): die bleiben verschlüsselt.</p>`;
+    $('modal-lokal').classList.remove('hidden');
+  }
+  async function saveAnreise() {
+    const v = id => $(id).value.trim();
+    const link = v('ar-link');
+    if (link && !/^https?:\/\//.test(link)) return showToast('Der Link muss mit https:// beginnen.');
+    if (!v('ar-von')) return showToast('Bitte «Von» angeben.');
+    const art = v('ar-art');
+    const entry = {
+      id: anreiseEditId || uid(), art, richtung: v('ar-richtung'), von: v('ar-von'), nach: v('ar-nach'),
+      vonCode: art === 'flug' ? v('ar-voncode').toUpperCase() : '', nachCode: art === 'flug' ? v('ar-nachcode').toUpperCase() : '',
+      datum: v('ar-datum'), bis: art === 'mietauto' ? v('ar-bis') : '', zeit: v('ar-zeit'), ankunft: v('ar-ankunft'),
+      nummer: v('ar-nummer'), stage: v('ar-stage'), anbieter: v('ar-anbieter'), link, status: v('ar-status'), notiz: v('ar-notiz')
+    };
+    Object.keys(entry).forEach(k => { if (entry[k] === '') delete entry[k]; });
+    const btn = $('ar-save'); btn.disabled = true; btn.textContent = 'Speichere …';
+    try {
+      ANREISE = await commitJsonFile('data/anreise.json', [], list => [...(Array.isArray(list) ? list : []).filter(x => x.id !== entry.id), entry].sort(anreiseSort),
+        `Anreise: ${entry.von}${entry.nach ? ' – ' + entry.nach : ''} (${entry.datum || 'ohne Datum'})`);
+      afterAnreiseChange(true);
+      closeModal('modal-lokal');
+      showToast('Gespeichert. Öffentlich sichtbar in etwa 1–2 Minuten.');
+    } catch (e) { showToast('Speichern fehlgeschlagen: ' + e.message); btn.disabled = false; btn.textContent = 'Speichern'; }
+  }
+  async function deleteAnreise(id) {
+    const l = ANREISE.find(x => x.id === id);
+    if (!l || !confirm(`Abschnitt «${l.von} – ${l.nach || ''}» entfernen?`)) return;
+    try {
+      ANREISE = await commitJsonFile('data/anreise.json', [], list => (Array.isArray(list) ? list : []).filter(x => x.id !== id), `Anreise: ${l.von} – ${l.nach || ''} entfernt`);
+      afterAnreiseChange(true);
+      closeModal('modal-lokal');
+      showToast('Entfernt.');
+    } catch (e) { showToast('Entfernen fehlgeschlagen: ' + e.message); }
   }
 
   /* ---------------- Hotels (data/hotels.json, öffentlich) ---------------- */
@@ -1205,7 +1302,8 @@
     openCosts, closeCosts, saveCosts, exportCsv, publishPhotos, openSettings, changePassword, replaceToken, logout,
     requestDelete, submitDelete, withdrawDelete, rejectDelete, approveDelete, openDeleteRequests,
     editLokal, findLokal, saveLokal, deleteLokal,
-    exportJson, fetchRates, newCost, costBadge, stageCostsHtml, editHotel, saveHotel, saveHotelCriteria,
+    exportJson, fetchRates, newCost, costBadge, editAnreise, saveAnreise, deleteAnreise,
+    anbieterOptions: art => '<option value="">— später wählen</option>' + anbieterFor(art).map(([k, a]) => `<option value="${k}">${esc(a.name)}</option>`).join(''), stageCostsHtml, editHotel, saveHotel, saveHotelCriteria,
     settle(i) {
       const z = settlements(balances().bal)[i];
       if (!z) return;

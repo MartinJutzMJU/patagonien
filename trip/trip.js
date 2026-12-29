@@ -16,7 +16,7 @@ const TRIP = {
   totalKm: 4626,
   totalDays: 18,
   map: { center: [-70.4, -46.8], zoom: 4.1 },
-  features: { arcade: true, pass: true, hotels: true },
+  features: { arcade: true, pass: true, hotels: true, anreise: true },
   // Rahmenbedingungen für die Hotelsuche auf Booking.com (nur im Admin; im Reiter Hotels anpassbar)
   hotelDefaults: { erwachsene: 3, einzelzimmer: true, zimmer: 3, fruehstueck: true, sterne: [], bewertung: 8, storno: true, parkplatz: true, arten: ['hotel'], preisMax: 0, waehrung: 'USD' },
   sources: [

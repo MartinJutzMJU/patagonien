@@ -1930,6 +1930,7 @@
           let show = false;
           if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs';
           else if (filterKey === 'hotels') show = m.layer === 'hotels';
+          else if (filterKey === 'anreise') show = m.layer === 'stages';
           else if (filterKey === 'costs') show = m.layer === 'costs';
           else if (filterKey === 'stages') show = m.layer === 'stages';
           else if (filterKey === 'stories') show = m.layer === 'stories' || m.layer === 'arcade';
@@ -2146,6 +2147,7 @@
       { key: 'food',    get label() { return `Kulinarik (${RESTAURANTS.length + LOKALE.filter(l => l.coords).length})`; } },
       { key: 'borders', label: `Grenzen (${BORDERS.length})` },
       { key: 'photos',  label: 'Fotos' },
+      { key: 'anreise', get label() { return !TRIP.features.anreise ? 'Anreise (0)' : (IS_ADMIN && !ANREISE.length ? 'Anreise' : `Anreise (${ANREISE.length})`); } },
       { key: 'hotels',  get label() { return TRIP.features.hotels ? `Hotels (${visibleStays().length})` : 'Hotels (0)'; } },
       { key: 'costs',   get label() { return `Kosten (${COST_PINS.length})`; } }
     ];
@@ -2173,6 +2175,7 @@
       renderFilterBars();
       MapEngine.applyFilter(key);
       if (key === 'hotels') openHotels();
+      if (key === 'anreise') openAnreise();
       if (key === 'photos') showToast('Fotos an ihrem Aufnahmeort — Gruppen antippen zum Hineinzoomen');
     }
 
@@ -2430,6 +2433,7 @@
           <p class="text-sm leading-relaxed" style="color:var(--text-muted);">${s.text}</p>
           ${altHtml}
           ${storyBtn}
+          ${TRIP.features.anreise ? anreiseStageHtml(s) : ''}
           ${TRIP.features.hotels ? hotelStageHtml(s) : ''}
           ${lokaleSectionHtml(LOKALE.filter(l => l.stage === s.id), { stage: s.id })}
           ${IS_ADMIN && window.AdminApp.stageCostsHtml ? window.AdminApp.stageCostsHtml(s) : ''}
@@ -3596,6 +3600,129 @@
         </div>`;
     }
 
+    /* Anreise: Abschnitte mit Zug, Flug, Bus, Fähre oder Mietauto (data/anreise.json, öffentlich; ändern nur im Admin).
+       Öffentlich nur die eingetragenen Abschnitte ohne Buchungslinks; im Admin pro Abschnitt die Buchungsseiten mit vorbelegter Suche. */
+    const ANREISE_ARTEN = {
+      zug:      { label: 'Zug',      icon: '🚄' },
+      flug:     { label: 'Flug',     icon: '✈️' },
+      bus:      { label: 'Bus',      icon: '🚌' },
+      faehre:   { label: 'Fähre',    icon: '⛴️' },
+      mietauto: { label: 'Mietauto', icon: '🚗' }
+    };
+    const ANREISE_RICHTUNG = { hin: 'Hinreise', zwischen: 'Unterwegs', rueck: 'Rückreise' };
+    const ANREISE_STATUS = { offen: 'Offen', option: 'Option', gebucht: 'Gebucht' };
+    const enc = encodeURIComponent;
+    const chDate = iso => iso ? iso.split('-').reverse().join('.') : '';
+    // Buchungsseiten. vorbelegt: Suche mit Orten und Datum im Link; sonst öffnet die Startseite.
+    const ANREISE_ANBIETER = {
+      sbb:        { name: 'SBB', arten: ['zug'], vorbelegt: true, url: l => `https://www.sbb.ch/de/kaufen/pages/fahrplan/fahrplan.xhtml?von=${enc(l.von)}&nach=${enc(l.nach)}&datum=${chDate(l.datum)}&zeit=${enc(l.zeit || '08:00')}&an=false&suche=true` },
+      lyria:      { name: 'TGV Lyria', arten: ['zug'], url: () => 'https://www.tgv-lyria.com/ch/de' },
+      sncf:       { name: 'SNCF Connect', arten: ['zug'], url: () => 'https://www.sncf-connect.com/de-de' },
+      db:         { name: 'Deutsche Bahn', arten: ['zug'], vorbelegt: true, url: l => `https://int.bahn.de/de/buchung/fahrplan/suche#sts=true&so=${enc(l.von)}&zo=${enc(l.nach)}&kl=2&r=13:16:KLASSENLOS:1&hd=${l.datum}T${l.zeit || '08:00'}:00&hza=D&ar=false&s=true&d=false&hz=%5B%5D&fm=false&bp=false` },
+      trainline:  { name: 'Trainline', arten: ['zug', 'bus'], url: () => 'https://www.thetrainline.com/de' },
+      omio:       { name: 'Omio', arten: ['zug', 'bus', 'flug'], url: () => 'https://www.omio.de/' },
+      swiss:      { name: 'SWISS', arten: ['flug'], url: () => 'https://www.swiss.com/ch/de/homepage' },
+      edelweiss:  { name: 'Edelweiss', arten: ['flug'], url: () => 'https://www.flyedelweiss.com/ch/de' },
+      gflights:   { name: 'Google Flights', arten: ['flug'], vorbelegt: true, url: l => `https://www.google.com/travel/flights?hl=de&q=${enc(`Flüge von ${l.vonCode || l.von} nach ${l.nachCode || l.nach} am ${l.datum}`)}` },
+      skyscanner: { name: 'Skyscanner', arten: ['flug'], vorbelegt: l => !!(l.vonCode && l.nachCode), url: l => l.vonCode && l.nachCode && l.datum ? `https://www.skyscanner.ch/transport/flights/${l.vonCode.toLowerCase()}/${l.nachCode.toLowerCase()}/${l.datum.slice(2).replace(/-/g, '')}/` : 'https://www.skyscanner.ch/' },
+      kayak:      { name: 'Kayak', arten: ['flug'], vorbelegt: l => !!(l.vonCode && l.nachCode), url: l => l.vonCode && l.nachCode && l.datum ? `https://www.kayak.ch/flights/${l.vonCode.toUpperCase()}-${l.nachCode.toUpperCase()}/${l.datum}` : 'https://www.kayak.ch/' },
+      latam:      { name: 'LATAM', arten: ['flug'], url: () => 'https://www.latamairlines.com/ch/de' },
+      flixbus:    { name: 'FlixBus', arten: ['bus'], url: () => 'https://www.flixbus.ch/' },
+      ferries:    { name: 'Direct Ferries', arten: ['faehre'], url: () => 'https://www.directferries.ch/' },
+      rentalcars: { name: 'Rentalcars', arten: ['mietauto'], url: () => 'https://www.rentalcars.com/de/' },
+      sixt:       { name: 'Sixt', arten: ['mietauto'], url: () => 'https://www.sixt.ch/' },
+      europcar:   { name: 'Europcar', arten: ['mietauto'], url: () => 'https://www.europcar.ch/de' },
+      hertz:      { name: 'Hertz', arten: ['mietauto'], url: () => 'https://www.hertz.ch/' },
+      gmaps:      { name: 'Google Maps (Route)', arten: ['mietauto', 'bus'], vorbelegt: true, url: l => `https://www.google.com/maps/dir/?api=1&origin=${enc(l.von)}&destination=${enc(l.nach)}&travelmode=${l.art === 'bus' ? 'transit' : 'driving'}` }
+    };
+    function anbieterFor(art) { return Object.entries(ANREISE_ANBIETER).filter(([, a]) => a.arten.includes(art)); }
+    function isVorbelegt(a, l) { return typeof a.vorbelegt === 'function' ? a.vorbelegt(l) : !!a.vorbelegt; }
+    let ANREISE = [];
+    async function loadAnreise() {
+      if (!TRIP.features.anreise) return;
+      try {
+        const r = await fetch('data/anreise.json', { cache: 'no-cache' });
+        if (r.ok) { const a = await r.json(); if (Array.isArray(a)) ANREISE = a; }
+      } catch (e) {}
+      afterAnreiseChange(false);
+    }
+    function anreiseSort(a, b) {
+      const o = { hin: 0, zwischen: 1, rueck: 2 };
+      return String(a.datum || '').localeCompare(String(b.datum || '')) || String(a.zeit || '').localeCompare(String(b.zeit || '')) || (o[a.richtung] ?? 1) - (o[b.richtung] ?? 1);
+    }
+    function afterAnreiseChange(reopen = true) {
+      ANREISE.sort(anreiseSort);
+      renderFilterBars();
+      if (!reopen || !document.getElementById('photo-drawer').classList.contains('open')) return;
+      if (drawerCtx.type === 'anreise') openAnreise(drawerCtx.id);
+      else if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
+    }
+    function anreiseCardHtml(l) {
+      const a = ANREISE_ARTEN[l.art] || ANREISE_ARTEN.zug;
+      const stCol = { gebucht: '#30D158', option: '#FF9F0A' }[l.status];
+      const chosen = ANREISE_ANBIETER[l.anbieter];
+      const when = l.art === 'mietauto' && l.bis ? `${chDate(l.datum)}–${chDate(l.bis)}` : `${chDate(l.datum)}${l.zeit ? ' · ' + esc(l.zeit) : ''}${l.ankunft ? '–' + esc(l.ankunft) : ''}`;
+      const pills = IS_ADMIN ? anbieterFor(l.art).map(([id, p]) => `
+        <a href="${esc(p.url(l))}" target="_blank" rel="noopener noreferrer" title="${isVorbelegt(p, l) ? 'Suche mit Orten und Datum' : 'Startseite'}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${id === l.anbieter ? 'bg-[#0A84FF] text-white' : ''}" style="${id === l.anbieter ? '' : 'background:var(--pill-res-bg);'}">${esc(p.name)}${isVorbelegt(p, l) ? ' ↗' : ''}</a>`).join('') : '';
+      return `
+        <div id="anreise-${esc(l.id)}" class="p-3 rounded-xl space-y-2" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] uppercase tracking-wide font-semibold" style="color:var(--text-muted);">${ANREISE_RICHTUNG[l.richtung] || ''} · ${when}</div>
+              <div class="text-sm font-semibold">${a.icon} ${esc(l.von)}${l.nach && l.nach !== l.von ? ' → ' + esc(l.nach) : ''}</div>
+              <div class="text-[11px]" style="color:var(--text-muted);">${a.label}${l.nummer ? ' · ' + esc(l.nummer) : ''}${chosen ? ' · ' + esc(chosen.name) : ''}</div>
+              ${l.notiz ? `<div class="text-[11px] leading-snug mt-0.5" style="color:var(--text-muted);">${esc(l.notiz)}</div>` : ''}
+            </div>
+            ${l.status && l.status !== 'offen' ? `<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white" style="background:${stCol};">${ANREISE_STATUS[l.status]}</span>` : ''}
+          </div>
+          ${IS_ADMIN ? `
+            <div class="text-[10px] font-semibold" style="color:var(--text-muted);">Buchen bei (↗ = Suche vorbelegt)</div>
+            <div class="flex flex-wrap gap-1.5">${pills}</div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${/^https?:\/\//.test(l.link || '') ? `<a href="${esc(l.link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">🔗 Buchung</a>` : ''}
+              <button onclick="AdminApp.editAnreise('${esc(l.id)}')" class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">✎</button>
+              <button onclick="AdminApp.newCost({ anreise: '${esc(l.id)}' })" class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">💰 Kosten</button>
+            </div>
+            ${window.AdminApp.costBadge ? window.AdminApp.costBadge({ anreise: l.id }) : ''}` : ''}
+        </div>`;
+    }
+    function openAnreise(focusId) {
+      stopFlythrough();
+      if (!TRIP.features.anreise) return;
+      drawerCtx = { type: 'anreise', id: focusId || null };
+      const groups = ['hin', 'zwischen', 'rueck'].map(r => [r, ANREISE.filter(l => (l.richtung || 'zwischen') === r)]).filter(([, a]) => a.length);
+      const html = `
+        <div class="p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">🚄 Anreise</h2>
+              <p class="text-xs mt-1" style="color:var(--text-muted);">${ANREISE.length} ${ANREISE.length === 1 ? 'Abschnitt' : 'Abschnitte'}${IS_ADMIN ? ` · ${ANREISE.filter(l => l.status === 'gebucht').length} gebucht` : ''}</p>
+            </div>
+            ${IS_ADMIN ? `<button onclick="AdminApp.editAnreise(null)" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold text-white bg-[#0A84FF]">+ Abschnitt</button>` : ''}
+          </div>
+          ${groups.map(([r, list]) => `
+            <div class="space-y-2">
+              <div class="text-xs font-semibold">${ANREISE_RICHTUNG[r]}</div>
+              ${list.map(anreiseCardHtml).join('')}
+            </div>`).join('') || `<p class="text-xs" style="color:var(--text-muted);">${IS_ADMIN ? 'Noch keine Abschnitte. Mit «+ Abschnitt» Zug, Flug, Bus, Fähre oder Mietauto erfassen.' : 'Noch keine Anreise festgelegt.'}</p>`}
+          ${IS_ADMIN ? '<p class="text-[10px] leading-snug" style="color:var(--text-muted);">Öffentlich sichtbar sind Abschnitt, Zeiten, Nummer, Anbieter, Status und Notiz, nicht der Buchungslink. Vorbelegte Suchen (↗) übernehmen Orte und Datum; bei den übrigen Seiten öffnet die Startseite. Für Skyscanner und Kayak die Flughafencodes (z. B. ZRH, SCL) eintragen.</p>' : ''}
+        </div>`;
+      openDrawer('Anreise', html, `${ANREISE.length} Abschnitte`);
+      if (focusId) setTimeout(() => { const el = document.getElementById('anreise-' + focusId); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.style.borderColor = '#0A84FF'; } }, 120);
+    }
+    function anreiseStageHtml(s) {
+      const list = ANREISE.filter(l => l.stage === s.id);
+      if (!list.length) return '';
+      return `
+        <div class="space-y-2 pt-3" style="border-top:1px solid var(--hairline);">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold">🚄 Anreise</div>
+            <button onclick="openAnreise('${esc(list[0].id)}')" class="text-[11px] font-semibold text-[#0A84FF] hover:underline">Alle Abschnitte →</button>
+          </div>
+          ${list.map(anreiseCardHtml).join('')}
+        </div>`;
+    }
+
     /* Kosten auf der Karte: nur im Admin nach der Anmeldung (admin/admin.js füllt COST_PINS) */
     let COST_PINS = [];
     function setCostPins(pins) {
@@ -4438,14 +4565,15 @@
       tryLoadManifest();
       loadLokale();
       loadHotels();
+      loadAnreise();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=7';
+        s.src = 'admin/admin.js?v=8';
         document.body.appendChild(s);
       }
     };
     // Platzhalter, bis admin/admin.js geladen ist (im freien Zugang nie)
-    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {} };
+    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {}, editAnreise() {} };
   </script>
 </body>
 </html>
