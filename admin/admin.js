@@ -1511,39 +1511,125 @@
 
   /* ---------------- Hotels (data/hotels.json, öffentlich) ---------------- */
   let hotelEditId = null;
+  let hotelUploads = [];   // neue Bilder: { name, file }
+  let hotelOsmRef = null;
   function editHotel(stayId) {
     if (!requireSession()) return;
     const st = hotelStays().find(x => x.id === stayId);
     if (!st) return;
     hotelEditId = stayId;
+    hotelUploads = []; hotelOsmRef = null;
     const i = st.info;
+    const c = hotelCoords(st);
+    const cand = photos.map(getEffPhoto).filter(p => p.date && p.date >= st.checkin && p.date <= st.checkout)
+      .map(p => ({ p, d: p.coords && c ? distM(c, p.coords) : 1e9 })).sort((x, y) => x.d - y.d).slice(0, 24);
+    const chosen = Array.isArray(i.bilder) ? i.bilder : [];
+    const inp = (id, label, val, ph = '') => `<label class="block text-xs" style="color:var(--text-muted);">${label}<input id="${id}" class="admin-input mt-1" value="${esc(val || '')}" placeholder="${esc(ph)}" /></label>`;
     $('lokal-title').textContent = `🛏️ ${st.label} · ${st.ort}`;
     $('lokal-body').innerHTML = `
       <div class="space-y-2">
-        <label class="block text-xs" style="color:var(--text-muted);">Hotel<input id="ht-name" class="admin-input mt-1" value="${esc(i.name || '')}" placeholder="Name des Hotels" /></label>
-        <label class="block text-xs" style="color:var(--text-muted);">Link<input id="ht-link" class="admin-input mt-1" value="${esc(i.link || '')}" placeholder="https://www.booking.com/hotel/…" /></label>
-        <label class="block text-xs" style="color:var(--text-muted);">Position (Breite, Länge oder Karten-Link)<input id="ht-coords" class="admin-input mt-1" value="${i.coords ? i.coords[1] + ', ' + i.coords[0] : ''}" /></label>
-        <label class="block text-xs" style="color:var(--text-muted);">Status<select id="ht-status" class="admin-input mt-1">${Object.entries(HOTEL_STATUS).map(([k, v]) => `<option value="${k}" ${k === (i.status || 'offen') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <div class="flex gap-2">
+          <div class="flex-1">${inp('ht-name', 'Hotel', i.name, 'Name des Hotels')}</div>
+          <button type="button" onclick="AdminApp.hotelFromOsm()" class="self-end shrink-0 px-3 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">🔎 OSM</button>
+        </div>
+        <span id="ht-osm-res" class="block text-[11px]"></span>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-xs" style="color:var(--text-muted);">Art<select id="ht-typ" class="admin-input mt-1">${['Hotel', 'Gästehaus', 'Bed & Breakfast', 'Lodge', 'Apartment', 'Ferienhaus', 'Unterkunft'].map(t => `<option ${t === (i.typ || 'Hotel') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label class="block text-xs" style="color:var(--text-muted);">Sterne<select id="ht-sterne" class="admin-input mt-1"><option value="">—</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === i.sterne ? 'selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select></label>
+        </div>
+        ${inp('ht-adresse', 'Adresse', i.adresse, 'Strasse Nr., PLZ Ort')}
+        <div class="grid grid-cols-2 gap-2">
+          ${inp('ht-webseite', 'Webseite', i.webseite, 'https://…')}
+          ${inp('ht-telefon', 'Telefon', i.telefon, '+33 …')}
+        </div>
+        ${inp('ht-link', 'Link zur Buchung (öffentlich als «Unser Hotel»)', i.link, 'https://www.booking.com/hotel/…')}
+        ${inp('ht-ausstattung', 'Ausstattung (mit Komma)', (i.ausstattung || []).join(', '), 'Frühstück, Parkplatz, WLAN, Meerblick')}
+        <label class="block text-xs" style="color:var(--text-muted);">Beschreibung (eigene Worte, öffentlich)<textarea id="ht-beschreibung" rows="3" maxlength="600" class="admin-input mt-1">${esc(i.beschreibung || '')}</textarea></label>
+        <div class="grid grid-cols-2 gap-2">
+          ${inp('ht-coords', 'Position (Breite, Länge)', i.coords ? i.coords[1] + ', ' + i.coords[0] : '')}
+          <label class="block text-xs" style="color:var(--text-muted);">Status<select id="ht-status" class="admin-input mt-1">${Object.entries(HOTEL_STATUS).map(([k, v]) => `<option value="${k}" ${k === (i.status || 'offen') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        </div>
         <label class="block text-xs" style="color:var(--text-muted);">Notiz (öffentlich)<textarea id="ht-notiz" rows="2" maxlength="300" class="admin-input mt-1">${esc(i.notiz || '')}</textarea></label>
-        <p class="text-[11px]" style="color:var(--text-muted);">Preise nicht hier, sondern als Ausgabe (💰 Kosten, Kategorie Unterkunft): die bleiben verschlüsselt.</p>
+        <div class="text-xs font-semibold pt-2">Bilder</div>
+        <p class="text-[11px]" style="color:var(--text-muted);">Ohne Auswahl zeigt die Seite automatisch eure Fotos bis 150 m vom Hotel. Bilder von Booking oder der Hotel-Webseite nicht kopieren (Urheberrecht); dafür gibt es die Links.</p>
+        <div id="ht-pics" class="grid grid-cols-4 gap-1">
+          ${cand.map(({ p, d }) => `<label class="relative block cursor-pointer"><input type="checkbox" value="${esc(p.file)}" ${chosen.includes(p.file) ? 'checked' : ''} class="absolute top-1 left-1 z-10" /><img src="${esc(getThumbSrc(p.file))}" class="w-full h-16 object-cover rounded" loading="lazy" /><span class="absolute bottom-0 right-0 text-[9px] px-1 bg-black/70 text-white rounded-tl">${d < 1e8 ? (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km') : '–'}</span></label>`).join('') || '<span class="col-span-4 text-[11px]" style="color:var(--text-muted);">Keine Galerie-Fotos an diesen Tagen.</span>'}
+          ${chosen.filter(f => !cand.some(x => x.p.file === f)).map(f => `<label class="relative block"><input type="checkbox" value="${esc(f)}" checked class="absolute top-1 left-1 z-10" /><img src="${esc(getPhotoSrc(f))}" class="w-full h-16 object-cover rounded" /></label>`).join('')}
+        </div>
+        <label class="inline-block mt-1 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer" style="background:var(--pill-res-bg);">+ Eigene Bilder hochladen<input type="file" accept="image/*" multiple class="hidden" onchange="AdminApp.hotelUpload(this.files); this.value='';" /></label>
+        <span id="ht-up" class="text-[11px] ml-2" style="color:var(--text-muted);"></span>
       </div>
       <div class="flex justify-end gap-2 mt-4">
         <button onclick="closeModal('modal-lokal')" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Abbrechen</button>
         <button id="ht-save" onclick="AdminApp.saveHotel()" class="admin-btn">Speichern</button>
-      </div>`;
+      </div>
+      <p class="text-[11px] mt-3" style="color:var(--text-muted);">Preise nicht hier, sondern als Ausgabe (💰 Kosten): die bleiben verschlüsselt.</p>`;
     $('modal-lokal').classList.remove('hidden');
   }
+  async function hotelFromOsm() {
+    const st = hotelStays().find(x => x.id === hotelEditId);
+    const name = $('ht-name').value.trim();
+    const res = $('ht-osm-res');
+    if (!name) { res.textContent = 'Bitte zuerst den Namen eingeben.'; return; }
+    res.textContent = 'Suche in OpenStreetMap …';
+    try {
+      const c = st.coords;
+      const q = new URLSearchParams({ q: `${name}, ${st.ort}`, format: 'jsonv2', extratags: 1, addressdetails: 1, limit: 5, 'accept-language': 'de', viewbox: `${c[0] - 1},${c[1] + 1},${c[0] + 1},${c[1] - 1}` });
+      let r = await (await fetch('https://nominatim.openstreetmap.org/search?' + q)).json();
+      if (!r.length) { q.set('q', name); r = await (await fetch('https://nominatim.openstreetmap.org/search?' + q)).json(); }
+      const h = r.find(x => ['tourism', 'amenity', 'building'].includes(x.category)) || r[0];
+      if (!h) { res.textContent = 'Nicht gefunden. Angaben von Hand eintragen.'; return; }
+      const a = h.address || {}, e = h.extratags || {};
+      const street = [a.road, a.house_number].filter(Boolean).join(' ');
+      const city = a.city || a.town || a.village || a.hamlet || a.municipality || '';
+      const set = (id, v) => { if (v && !$(id).value) $(id).value = v; };
+      set('ht-adresse', [street, [a.postcode, city].filter(Boolean).join(' ')].filter(Boolean).join(', '));
+      let web = e.website || e['contact:website'] || '';
+      if (web && !/^https?:\/\//.test(web)) web = 'https://' + web;
+      set('ht-webseite', web);
+      set('ht-telefon', e.phone || e['contact:phone'] || '');
+      if (/^\d$/.test(e.stars || '') && !$('ht-sterne').value) $('ht-sterne').value = e.stars;
+      $('ht-coords').value = `${Number(h.lat).toFixed(5)}, ${Number(h.lon).toFixed(5)}`;
+      const aus = [];
+      if (['wlan', 'yes'].includes(e.internet_access)) aus.push('WLAN');
+      if (e.breakfast === 'yes') aus.push('Frühstück');
+      if (e.parking || e['parking:fee']) aus.push('Parkplatz');
+      set('ht-ausstattung', aus.join(', '));
+      hotelOsmRef = `${h.osm_type}/${h.osm_id}`;
+      res.textContent = 'Gefunden: ' + h.display_name;
+    } catch (e) { res.textContent = 'Suche fehlgeschlagen: ' + e.message; }
+  }
+  function hotelUpload(files) {
+    [...files].forEach(f => hotelUploads.push({ name: `hotels/${hotelEditId}-${uid()}.jpg`, file: f }));
+    $('ht-up').textContent = `${hotelUploads.length} ${hotelUploads.length === 1 ? 'Bild' : 'Bilder'} bereit (werden beim Speichern hochgeladen, ohne GPS-Daten).`;
+  }
   async function saveHotel() {
+    const st = hotelStays().find(x => x.id === hotelEditId);
     const coords = parseCoords($('ht-coords').value);
     if (coords === undefined) return showToast('Position nicht erkannt.');
-    const link = $('ht-link').value.trim();
-    if (link && !/^https?:\/\//.test(link)) return showToast('Der Link muss mit https:// beginnen.');
-    const info = { name: $('ht-name').value.trim(), link, status: $('ht-status').value, notiz: $('ht-notiz').value.trim(), coords };
-    Object.keys(info).forEach(k => { if (!info[k] || info[k] === 'offen') delete info[k]; });
+    const link = $('ht-link').value.trim(), web = $('ht-webseite').value.trim();
+    if (link && !/^https?:\/\//.test(link)) return showToast('Der Buchungslink muss mit https:// beginnen.');
+    if (web && !/^https?:\/\//.test(web)) return showToast('Die Webseite muss mit https:// beginnen.');
+    const bilder = [...document.querySelectorAll('#ht-pics input:checked')].map(x => x.value).concat(hotelUploads.map(u => u.name));
+    const old = HOTELS.aufenthalte[hotelEditId] || {};
+    const info = {
+      name: $('ht-name').value.trim(), typ: $('ht-typ').value, sterne: Number($('ht-sterne').value) || null,
+      adresse: $('ht-adresse').value.trim(), webseite: web, telefon: $('ht-telefon').value.trim(), link,
+      ausstattung: $('ht-ausstattung').value.split(',').map(x => x.trim()).filter(Boolean),
+      beschreibung: $('ht-beschreibung').value.trim(), status: $('ht-status').value, notiz: $('ht-notiz').value.trim(),
+      coords, bilder, osm: hotelOsmRef || old.osm, quelle: (hotelOsmRef || old.quelle === 'osm') ? 'osm' : null
+    };
+    Object.keys(info).forEach(k => { const v = info[k]; if (v === '' || v == null || (Array.isArray(v) && !v.length) || v === 'offen') delete info[k]; });
     const btn = $('ht-save'); btn.disabled = true; btn.textContent = 'Speichere …';
     try {
+      const extra = [];
+      for (const u of hotelUploads) {
+        extra.push({ path: `img/${u.name}`, base64: await resizeToJpegB64(u.file, MAX_EDGE, JPEG_Q) });
+        extra.push({ path: `img/thumb/${u.name}`, base64: await resizeToJpegB64(u.file, THUMB_EDGE, 0.74) });
+      }
       await commitHotels(h => { h.aufenthalte = h.aufenthalte || {}; if (Object.keys(info).length) h.aufenthalte[hotelEditId] = info; else delete h.aufenthalte[hotelEditId]; return h; },
-        `Hotels: ${info.name || 'Aufenthalt'} (${hotelEditId})`);
+        `Hotels: ${info.name || st.ort} (${hotelEditId})${extra.length ? `, ${extra.length / 2} Bilder` : ''}`, extra);
+      hotelUploads = []; hotelOsmRef = null;
       closeModal('modal-lokal');
       showToast('Gespeichert. Öffentlich sichtbar in etwa 1–2 Minuten.');
     } catch (e) { showToast('Speichern fehlgeschlagen: ' + e.message); btn.disabled = false; btn.textContent = 'Speichern'; }
@@ -1558,7 +1644,7 @@
       showToast('Rahmenbedingungen gespeichert.');
     } catch (e) { showToast('Speichern fehlgeschlagen: ' + e.message); }
   }
-  async function commitHotels(mutate, message) {
+  async function commitHotels(mutate, message, extraFiles = []) {
     if (!session.bundle.token) throw new Error('Noch kein GitHub-Token hinterlegt. Unter 🔐 «Token ersetzen» eintragen.');
     let cur = { kriterien: {}, aufenthalte: {} };
     try {
@@ -1566,7 +1652,7 @@
       cur = JSON.parse(dec.decode(b64ToBytes(r.content.replace(/\n/g, ''))));
     } catch (e) { if (!/GitHub 404/.test(e.message)) throw e; }
     const next = mutate(cur);
-    await commitFiles(session.bundle.token, [{ path: 'data/hotels.json', base64: utf8B64(JSON.stringify(next, null, 1) + '\n') }], message);
+    await commitFiles(session.bundle.token, [...extraFiles, { path: 'data/hotels.json', base64: utf8B64(JSON.stringify(next, null, 1) + '\n') }], message);
     HOTELS = { kriterien: { ...HOTEL_DEFAULT, ...(TRIP.hotelDefaults || {}), ...(next.kriterien || {}) }, aufenthalte: next.aufenthalte || {} };
     afterHotelsChange(true);
     refreshCostPins();
@@ -1619,7 +1705,7 @@
     requestDelete, submitDelete, withdrawDelete, rejectDelete, approveDelete, openDeleteRequests,
     editLokal, findLokal, saveLokal, deleteLokal,
     exportJson, fetchRates, newCost, costBadge, editAnreise, saveAnreise, deleteAnreise,
-    anbieterOptions: art => '<option value="">— später wählen</option>' + anbieterFor(art).map(([k, a]) => `<option value="${k}">${esc(a.name)}</option>`).join(''), stageCostsHtml, editHotel, saveHotel, saveHotelCriteria,
+    anbieterOptions: art => '<option value="">— später wählen</option>' + anbieterFor(art).map(([k, a]) => `<option value="${k}">${esc(a.name)}</option>`).join(''), stageCostsHtml, editHotel, saveHotel, saveHotelCriteria, hotelFromOsm, hotelUpload,
 settle(i) {
       const z = settlements(balances().bal)[i];
       if (!z) return;

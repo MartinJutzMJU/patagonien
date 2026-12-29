@@ -1,0 +1,228 @@
+{
+ "aufenthalte": {
+  "T1": {
+   "name": "Hotel Indómito",
+   "status": "gebucht",
+   "adresse": "Gerónimo de Alderete 192, 4920000 Pucón",
+   "webseite": "https://hotelpuconindomito.cl/",
+   "telefon": "+56 (45) 294 7482",
+   "coords": [
+    -71.97852,
+    -39.2748
+   ],
+   "osm": "node/8695284717",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T2": {
+   "name": "Hostería Las Cumbres",
+   "status": "gebucht",
+   "adresse": "Confluencia 950, Q8407 Villa La Angostura",
+   "webseite": "https://www.hosterialascumbres.com/",
+   "telefon": "+54 294 449-4409",
+   "ausstattung": [
+    "WLAN"
+   ],
+   "coords": [
+    -71.65746,
+    -40.75439
+   ],
+   "osm": "way/1420226451",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T3": {
+   "name": "Hotel Cumbres Blancas",
+   "status": "gebucht",
+   "adresse": "Urquiza, U9200 Municipio de Esquel",
+   "coords": [
+    -71.31097,
+    -42.91054
+   ],
+   "osm": "node/5107299365",
+   "quelle": "osm",
+   "typ": "Gästehaus"
+  },
+  "T4": {
+   "name": "Hotel Alto Melimoyu",
+   "status": "gebucht",
+   "adresse": "Carretera Austral, Cisnes",
+   "ausstattung": [
+    "WLAN",
+    "Rollstuhl eingeschränkt",
+    "Kartenzahlung"
+   ],
+   "coords": [
+    -72.40014,
+    -43.97096
+   ],
+   "osm": "way/663359517",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T5": {
+   "name": "Hotel Diego de Almagro",
+   "status": "gebucht",
+   "adresse": "Avenida Ogana 1320, 5952014 Coyhaique",
+   "coords": [
+    -72.07424,
+    -45.5849
+   ],
+   "osm": "way/223055881",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T6": {
+   "name": "Chelenko Lodge",
+   "status": "gebucht",
+   "adresse": "Carretera Austral, Río Ibáñez",
+   "webseite": "https://www.hotelchelenko.com/",
+   "telefon": "+56 9 7519 8393",
+   "coords": [
+    -72.78595,
+    -46.31737
+   ],
+   "osm": "way/1125444188",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T7": {
+   "name": "Patagonia Acres",
+   "status": "gebucht",
+   "adresse": "Ruta 265 CH, Chile Chico",
+   "coords": [
+    -72.44322,
+    -46.68925
+   ],
+   "osm": "node/12077676601",
+   "quelle": "osm",
+   "typ": "Gästehaus"
+  },
+  "T8": {
+   "name": "Hotel Mora",
+   "status": "gebucht",
+   "adresse": "Avenida Costanera 1064, 9041 Los Antiguos",
+   "coords": [
+    -71.60829,
+    -46.54306
+   ],
+   "osm": "node/4462233654",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T9": {
+   "name": "Parador Ruta 40",
+   "status": "gebucht",
+   "adresse": "Avenida Antártida Argentina, Z9311 Gobernador Gregores",
+   "ausstattung": [
+    "WLAN"
+   ],
+   "coords": [
+    -70.25945,
+    -48.74727
+   ],
+   "osm": "node/5399247221",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T10": {
+   "name": "Hotel Sent Calafate",
+   "status": "gebucht",
+   "adresse": "Avenida Jorge Newbery 367, Z9504 El Calafate",
+   "coords": [
+    -72.25014,
+    -50.33646
+   ],
+   "osm": "way/1189400572",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T12": {
+   "name": "Hostería Tunkelen",
+   "status": "gebucht",
+   "adresse": "Arturo Prat 101, Primavera",
+   "webseite": "https://www.hosteriatunkelen.cl/",
+   "ausstattung": [
+    "WLAN"
+   ],
+   "coords": [
+    -69.28644,
+    -52.77184
+   ],
+   "osm": "node/2050689889",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T13": {
+   "name": "Hotel Tolkeyen",
+   "status": "gebucht",
+   "adresse": "Costa de los pájaros, V9410 Ushuaia",
+   "webseite": "https://tolkeyen.com/",
+   "telefon": "+54 2901 44 5316",
+   "coords": [
+    -68.35111,
+    -54.83669
+   ],
+   "osm": "way/878353451",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T14": {
+   "name": "Grande Hotel",
+   "status": "gebucht",
+   "adresse": "Facundo Quiroga 251, V9420 Municipio de Río Grande",
+   "webseite": "https://www.grandehotel.com.ar",
+   "telefon": "+54 2964 436500",
+   "sterne": 5,
+   "coords": [
+    -67.73251,
+    -53.78827
+   ],
+   "osm": "way/311587737",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T15": {
+   "name": "Hotel Diego de Almagro",
+   "status": "gebucht",
+   "adresse": "Avenida Cristóbal Colón, 6201025 Punta Arenas",
+   "sterne": 4,
+   "ausstattung": [
+    "WLAN"
+   ],
+   "coords": [
+    -70.89646,
+    -53.16294
+   ],
+   "osm": "way/168447066",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T16": {
+   "name": "Hotel El Ovejero Patagónico",
+   "status": "gebucht",
+   "adresse": "El Pionero 305, Torres del Paine",
+   "webseite": "https://hotelovejeropatagonico.com",
+   "telefon": "+56 9 97435221",
+   "coords": [
+    -72.34312,
+    -51.25697
+   ],
+   "osm": "node/5994132088",
+   "quelle": "osm",
+   "typ": "Hotel"
+  },
+  "T17": {
+   "name": "Hotel Martin Gusinde",
+   "status": "gebucht",
+   "adresse": "Carlos Bories, 6160988 Puerto Natales",
+   "coords": [
+    -72.51122,
+    -51.72628
+   ],
+   "osm": "way/410283415",
+   "quelle": "osm",
+   "typ": "Hotel"
+  }
+ }
+}
