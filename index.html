@@ -2376,7 +2376,7 @@
         <div class="h-4"></div>
       `;
 
-      openDrawer(`${s.day} · ${s.date}${TRIP.year}`, html, `Etappe ${idx + 1} / ${STAGES.length}`);
+      openDrawer(`${s.day} · ${s.weekday ? s.weekday + ', ' : ''}${s.date}${TRIP.year}`, html, `Etappe ${idx + 1} / ${STAGES.length}`);
       const pill = document.getElementById(`tl-btn-${idx}`);
       if (pill) pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
