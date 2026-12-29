@@ -9,7 +9,9 @@
   "tags": [],
   "fav": false,
   "blur": false,
-  "coords": null
+  "coords": null,
+  "time": "09:11",
+  "place": ""
  },
  {
   "file": "IMG_1466.jpg",
@@ -24,7 +26,9 @@
   "coords": [
    -70.651,
    -33.441
-  ]
+  ],
+  "time": "13:54",
+  "place": "Santiago Centro"
  },
  {
   "file": "IMG_1467.jpg",
@@ -39,7 +43,9 @@
   "coords": [
    -70.651,
    -33.443
-  ]
+  ],
+  "time": "14:02",
+  "place": "Santiago Centro"
  },
  {
   "file": "IMG_1484.jpg",
@@ -54,7 +60,9 @@
   "coords": [
    -70.644,
    -33.441
-  ]
+  ],
+  "time": "18:50",
+  "place": "Barrio Lastarria"
  },
  {
   "file": "IMG_1485.jpg",
@@ -71,7 +79,9 @@
   "coords": [
    -70.644,
    -33.44
-  ]
+  ],
+  "time": "18:55",
+  "place": "Barrio Lastarria"
  },
  {
   "file": "IMG_1493.jpg",
@@ -86,7 +96,9 @@
   "coords": [
    -70.643,
    -33.437
-  ]
+  ],
+  "time": "19:26",
+  "place": "Barrio Lastarria"
  },
  {
   "file": "IMG_1500.jpg",
@@ -101,7 +113,9 @@
   "coords": [
    -70.641,
    -33.438
-  ]
+  ],
+  "time": "20:02",
+  "place": "Barrio Lastarria"
  },
  {
   "file": "IMG_1502.jpg",
@@ -118,7 +132,9 @@
   "coords": [
    -70.641,
    -33.437
-  ]
+  ],
+  "time": "20:18",
+  "place": "Barrio Lastarria"
  },
  {
   "file": "IMG_1503.jpg",
@@ -135,7 +151,9 @@
   "coords": [
    -70.641,
    -33.437
-  ]
+  ],
+  "time": "20:19",
+  "place": "Barrio Lastarria"
  },
  {
   "file": "IMG_1510.jpg",
@@ -150,7 +168,9 @@
   "coords": [
    -70.641,
    -33.437
-  ]
+  ],
+  "time": "21:51",
+  "place": "Santiago"
  },
  {
   "file": "IMG_1514.jpg",
@@ -165,7 +185,9 @@
   "coords": [
    -70.638,
    -33.431
-  ]
+  ],
+  "time": "10:29",
+  "place": "Bellavista & Cerro San Cristóbal"
  },
  {
   "file": "IMG_1527.jpg",
@@ -180,7 +202,9 @@
   "coords": [
    -70.632,
    -33.425
-  ]
+  ],
+  "time": "11:49",
+  "place": "Bellavista & Cerro San Cristóbal"
  },
  {
   "file": "IMG_1530.jpg",
@@ -195,7 +219,9 @@
   "coords": [
    -70.632,
    -33.425
-  ]
+  ],
+  "time": "11:49",
+  "place": "Bellavista & Cerro San Cristóbal"
  },
  {
   "file": "IMG_1537.jpg",
@@ -210,7 +236,9 @@
   "coords": [
    -70.614,
    -33.416
-  ]
+  ],
+  "time": "12:13",
+  "place": "Bellavista & Cerro San Cristóbal"
  },
  {
   "file": "IMG_1543.jpg",
@@ -225,7 +253,9 @@
   "coords": [
    -70.616,
    -33.499
-  ]
+  ],
+  "time": "13:53",
+  "place": "Campus San Joaquín"
  },
  {
   "file": "IMG_1545.jpg",
@@ -240,7 +270,9 @@
   "coords": [
    -70.616,
    -33.499
-  ]
+  ],
+  "time": "13:53",
+  "place": "Campus San Joaquín"
  },
  {
   "file": "IMG_1552.jpg",
@@ -255,7 +287,9 @@
   "coords": [
    -70.615,
    -33.498
-  ]
+  ],
+  "time": "13:56",
+  "place": "Campus San Joaquín"
  },
  {
   "file": "IMG_1572.jpg",
@@ -270,7 +304,9 @@
   "coords": [
    -70.615,
    -33.498
-  ]
+  ],
+  "time": "14:13",
+  "place": "Campus San Joaquín"
  },
  {
   "file": "IMG_1574.jpg",
@@ -285,7 +321,9 @@
   "coords": [
    -70.614,
    -33.498
-  ]
+  ],
+  "time": "14:18",
+  "place": "Campus San Joaquín"
  },
  {
   "file": "IMG_1612.jpg",
@@ -300,7 +338,9 @@
   "coords": [
    -70.616,
    -33.499
-  ]
+  ],
+  "time": "15:01",
+  "place": "Campus San Joaquín"
  },
  {
   "file": "IMG_1613.jpg",
@@ -317,7 +357,9 @@
   "coords": [
    -70.641,
    -33.438
-  ]
+  ],
+  "time": "21:29",
+  "place": "Santiago"
  },
  {
   "file": "IMG_1618.jpg",
@@ -332,7 +374,9 @@
   "coords": [
    -71.979,
    -39.274
-  ]
+  ],
+  "time": "19:19",
+  "place": "Pucón"
  },
  {
   "file": "IMG_1630.jpg",
@@ -347,7 +391,9 @@
   "coords": [
    -71.98,
    -39.272
-  ]
+  ],
+  "time": "19:23",
+  "place": "Pucón"
  },
  {
   "file": "IMG_1631.jpg",
@@ -364,7 +410,9 @@
   "coords": [
    -71.976,
    -39.273
-  ]
+  ],
+  "time": "19:41",
+  "place": "Pucón"
  },
  {
   "file": "IMG_1636.jpg",
@@ -379,7 +427,9 @@
   "coords": [
    -71.98,
    -39.272
-  ]
+  ],
+  "time": "07:27",
+  "place": "Pucón"
  },
  {
   "file": "IMG_1647.jpg",
@@ -396,7 +446,9 @@
   "coords": [
    -71.564,
    -39.552
-  ]
+  ],
+  "time": "10:13",
+  "place": "Curarrehue"
  },
  {
   "file": "IMG_1651.jpg",
@@ -413,7 +465,9 @@
   "coords": [
    -71.298,
    -39.637
-  ]
+  ],
+  "time": "11:50",
+  "place": "Junín de los Andes"
  },
  {
   "file": "IMG_1652.jpg",
@@ -431,7 +485,9 @@
   "coords": [
    -71.298,
    -39.637
-  ]
+  ],
+  "time": "11:51",
+  "place": "Junín de los Andes"
  },
  {
   "file": "IMG_1673.jpg",
@@ -446,7 +502,9 @@
   "coords": [
    -71.361,
    -40.16
-  ]
+  ],
+  "time": "14:45",
+  "place": "San Martín de los Andes"
  },
  {
   "file": "IMG_1674.jpg",
@@ -461,7 +519,9 @@
   "coords": [
    -71.361,
    -40.16
-  ]
+  ],
+  "time": "14:45",
+  "place": "San Martín de los Andes"
  },
  {
   "file": "IMG_1676.jpg",
@@ -476,7 +536,9 @@
   "coords": [
    -71.361,
    -40.16
-  ]
+  ],
+  "time": "14:45",
+  "place": "San Martín de los Andes"
  },
  {
   "file": "IMG_1685.jpg",
@@ -491,7 +553,9 @@
   "coords": [
    -71.389,
    -40.282
-  ]
+  ],
+  "time": "15:13",
+  "place": "Ruta de los Siete Lagos"
  },
  {
   "file": "IMG_1691.jpg",
@@ -508,7 +572,9 @@
   "coords": [
    -71.534,
    -40.439
-  ]
+  ],
+  "time": "15:37",
+  "place": "Ruta de los Siete Lagos"
  },
  {
   "file": "IMG_1702.jpg",
@@ -523,7 +589,9 @@
   "coords": [
    -71.533,
    -40.439
-  ]
+  ],
+  "time": "15:38",
+  "place": "Ruta de los Siete Lagos"
  },
  {
   "file": "IMG_1704.jpg",
@@ -540,7 +608,9 @@
   "coords": [
    -71.645,
    -40.608
-  ]
+  ],
+  "time": "16:10",
+  "place": "Lago Correntoso"
  },
  {
   "file": "IMG_1714.jpg",
@@ -555,7 +625,9 @@
   "coords": [
    -71.678,
    -40.611
-  ]
+  ],
+  "time": "16:19",
+  "place": "Lago Correntoso"
  },
  {
   "file": "IMG_1717.jpg",
@@ -572,7 +644,9 @@
   "coords": [
    -71.646,
    -40.762
-  ]
+  ],
+  "time": "18:23",
+  "place": "Villa La Angostura"
  },
  {
   "file": "IMG_1725.jpg",
@@ -590,7 +664,9 @@
   "coords": [
    -71.456,
    -41.723
-  ]
+  ],
+  "time": "12:33",
+  "place": "El Bolsón"
  },
  {
   "file": "IMG_1731.jpg",
@@ -605,7 +681,9 @@
   "coords": [
    -71.456,
    -41.723
-  ]
+  ],
+  "time": "12:33",
+  "place": "El Bolsón"
  },
  {
   "file": "IMG_1784.jpg",
@@ -620,7 +698,9 @@
   "coords": [
    -71.597,
    -42.883
-  ]
+  ],
+  "time": "17:50",
+  "place": "Parque Nacional Los Alerces"
  },
  {
   "file": "IMG_1786.jpg",
@@ -635,7 +715,9 @@
   "coords": [
    -71.597,
    -42.883
-  ]
+  ],
+  "time": "17:50",
+  "place": "Parque Nacional Los Alerces"
  },
  {
   "file": "IMG_1804.jpg",
@@ -652,7 +734,9 @@
   "coords": [
    -71.749,
    -43.174
-  ]
+  ],
+  "time": "10:23",
+  "place": "Paso Futaleufú"
  },
  {
   "file": "IMG_1830.jpg",
@@ -667,7 +751,9 @@
   "coords": [
    -72.407,
    -43.975
-  ]
+  ],
+  "time": "18:39",
+  "place": "La Junta"
  },
  {
   "file": "IMG_1832.jpg",
@@ -682,7 +768,9 @@
   "coords": [
    -72.407,
    -43.974
-  ]
+  ],
+  "time": "18:41",
+  "place": "La Junta"
  },
  {
   "file": "IMG_1835.jpg",
@@ -697,7 +785,9 @@
   "coords": [
    -72.406,
    -43.974
-  ]
+  ],
+  "time": "18:42",
+  "place": "La Junta"
  },
  {
   "file": "IMG_1836.jpg",
@@ -714,7 +804,9 @@
   "coords": [
    -72.401,
    -43.97
-  ]
+  ],
+  "time": "20:39",
+  "place": "La Junta"
  },
  {
   "file": "IMG_1851.jpg",
@@ -729,7 +821,9 @@
   "coords": [
    -72.569,
    -44.347
-  ]
+  ],
+  "time": "10:13",
+  "place": "Puyuhuapi"
  },
  {
   "file": "IMG_1865.jpg",
@@ -746,7 +840,9 @@
   "coords": [
    -72.425,
    -44.598
-  ]
+  ],
+  "time": "11:43",
+  "place": "Ventisquero Colgante (Queulat)"
  },
  {
   "file": "IMG_1881.jpg",
@@ -763,7 +859,9 @@
   "coords": [
    -72.441,
    -44.643
-  ]
+  ],
+  "time": "11:54",
+  "place": "Parque Nacional Queulat"
  },
  {
   "file": "IMG_1892.jpg",
@@ -778,7 +876,9 @@
   "coords": [
    -72.683,
    -44.732
-  ]
+  ],
+  "time": "13:49",
+  "place": "Puerto Cisnes"
  },
  {
   "file": "IMG_1898.jpg",
@@ -793,7 +893,9 @@
   "coords": [
    -72.446,
    -44.67
-  ]
+  ],
+  "time": "14:26",
+  "place": "Fjord bei Puerto Cisnes"
  },
  {
   "file": "IMG_1929.jpg",
@@ -808,7 +910,9 @@
   "coords": [
    -72.063,
    -46.109
-  ]
+  ],
+  "time": "10:04",
+  "place": "Carretera Austral"
  },
  {
   "file": "IMG_1937.jpg",
@@ -823,7 +927,9 @@
   "coords": [
    -72.214,
    -46.134
-  ]
+  ],
+  "time": "10:50",
+  "place": "Cerro Castillo"
  },
  {
   "file": "IMG_1939.jpg",
@@ -840,7 +946,9 @@
   "coords": [
    -72.214,
    -46.135
-  ]
+  ],
+  "time": "10:50",
+  "place": "Cerro Castillo"
  },
  {
   "file": "IMG_1940.jpg",
@@ -857,7 +965,9 @@
   "coords": [
    -72.214,
    -46.135
-  ]
+  ],
+  "time": "10:50",
+  "place": "Cerro Castillo"
  },
  {
   "file": "IMG_1945.jpg",
@@ -875,7 +985,9 @@
   "coords": [
    -72.214,
    -46.135
-  ]
+  ],
+  "time": "10:50",
+  "place": "Cerro Castillo"
  },
  {
   "file": "IMG_1958.jpg",
@@ -892,7 +1004,9 @@
   "coords": [
    -72.352,
    -46.159
-  ]
+  ],
+  "time": "11:09",
+  "place": "Cerro Castillo"
  },
  {
   "file": "IMG_1975.jpg",
@@ -907,7 +1021,9 @@
   "coords": [
    -72.645,
    -46.164
-  ]
+  ],
+  "time": "11:51",
+  "place": "Carretera Austral Richtung Bahía Murta"
  },
  {
   "file": "IMG_1986.jpg",
@@ -924,7 +1040,9 @@
   "coords": [
    -72.753,
    -46.185
-  ]
+  ],
+  "time": "12:08",
+  "place": "Carretera Austral Richtung Bahía Murta"
  },
  {
   "file": "IMG_1987.jpg",
@@ -941,7 +1059,9 @@
   "coords": [
    -72.753,
    -46.185
-  ]
+  ],
+  "time": "12:08",
+  "place": "Carretera Austral Richtung Bahía Murta"
  },
  {
   "file": "IMG_2006.jpg",
@@ -956,7 +1076,9 @@
   "coords": [
    -72.673,
    -46.623
-  ]
+  ],
+  "time": "15:52",
+  "place": "Puerto Río Tranquilo"
  },
  {
   "file": "IMG_2010.jpg",
@@ -971,7 +1093,9 @@
   "coords": [
    -72.713,
    -46.564
-  ]
+  ],
+  "time": "16:13",
+  "place": "Carretera Austral"
  },
  {
   "file": "IMG_2014.jpg",
@@ -986,7 +1110,9 @@
   "coords": [
    -72.72,
    -46.525
-  ]
+  ],
+  "time": "18:50",
+  "place": "Chelenko Lodge"
  },
  {
   "file": "IMG_2015.jpg",
@@ -1001,7 +1127,9 @@
   "coords": [
    -72.72,
    -46.525
-  ]
+  ],
+  "time": "18:50",
+  "place": "Chelenko Lodge"
  },
  {
   "file": "IMG_2023.jpg",
@@ -1016,7 +1144,9 @@
   "coords": [
    -72.72,
    -46.525
-  ]
+  ],
+  "time": "09:01",
+  "place": "Chelenko Lodge"
  },
  {
   "file": "IMG_2027.jpg",
@@ -1031,7 +1161,9 @@
   "coords": [
    -72.644,
    -46.665
-  ]
+  ],
+  "time": "11:17",
+  "place": "Lago General Carrera"
  },
  {
   "file": "IMG_2029.jpg",
@@ -1048,7 +1180,9 @@
   "coords": [
    -72.644,
    -46.665
-  ]
+  ],
+  "time": "11:20",
+  "place": "Lago General Carrera"
  },
  {
   "file": "IMG_2037.jpg",
@@ -1065,7 +1199,9 @@
   "coords": [
    -72.814,
    -46.792
-  ]
+  ],
+  "time": "12:01",
+  "place": "El Canal"
  },
  {
   "file": "IMG_2049.jpg",
@@ -1082,7 +1218,9 @@
   "coords": [
    -72.803,
    -46.846
-  ]
+  ],
+  "time": "12:12",
+  "place": "Hängebrücke am Río Baker"
  },
  {
   "file": "IMG_2059.jpg",
@@ -1097,7 +1235,9 @@
   "coords": [
    -72.803,
    -46.846
-  ]
+  ],
+  "time": "12:15",
+  "place": "Hängebrücke am Río Baker"
  },
  {
   "file": "IMG_2065.jpg",
@@ -1114,7 +1254,9 @@
   "coords": [
    -72.701,
    -46.84
-  ]
+  ],
+  "time": "12:48",
+  "place": "Puerto Guadal"
  },
  {
   "file": "IMG_2079.jpg",
@@ -1131,7 +1273,9 @@
   "coords": [
    -72.701,
    -46.84
-  ]
+  ],
+  "time": "12:49",
+  "place": "Puerto Guadal"
  },
  {
   "file": "IMG_2084.jpg",
@@ -1148,7 +1292,9 @@
   "coords": [
    -72.702,
    -46.839
-  ]
+  ],
+  "time": "12:55",
+  "place": "Puerto Guadal"
  },
  {
   "file": "IMG_2089.jpg",
@@ -1163,7 +1309,9 @@
   "coords": [
    -72.564,
    -46.766
-  ]
+  ],
+  "time": "14:11",
+  "place": "Ruta 265"
  },
  {
   "file": "IMG_2097.jpg",
@@ -1180,7 +1328,9 @@
   "coords": [
    -72.444,
    -46.689
-  ]
+  ],
+  "time": "16:29",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2098.jpg",
@@ -1195,7 +1345,9 @@
   "coords": [
    -72.444,
    -46.689
-  ]
+  ],
+  "time": "16:33",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2099.jpg",
@@ -1210,7 +1362,9 @@
   "coords": [
    -72.444,
    -46.685
-  ]
+  ],
+  "time": "16:50",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2104.jpg",
@@ -1225,7 +1379,9 @@
   "coords": [
    -72.445,
    -46.685
-  ]
+  ],
+  "time": "16:54",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2107.jpg",
@@ -1240,7 +1396,9 @@
   "coords": [
    -72.445,
    -46.685
-  ]
+  ],
+  "time": "16:55",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2109.jpg",
@@ -1255,7 +1413,9 @@
   "coords": [
    -72.444,
    -46.679
-  ]
+  ],
+  "time": "17:21",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2114.jpg",
@@ -1272,7 +1432,9 @@
   "coords": [
    -72.444,
    -46.679
-  ]
+  ],
+  "time": "17:21",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2115.jpg",
@@ -1287,7 +1449,9 @@
   "coords": [
    -72.443,
    -46.678
-  ]
+  ],
+  "time": "17:25",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2126.jpg",
@@ -1302,7 +1466,9 @@
   "coords": [
    -72.444,
    -46.678
-  ]
+  ],
+  "time": "17:38",
+  "place": "Patagonia Acres (El Vallecito)"
  },
  {
   "file": "IMG_2127.jpg",
@@ -1317,7 +1483,9 @@
   "coords": [
    -72.541,
    -46.657
-  ]
+  ],
+  "time": "08:18",
+  "place": "Ruta 265"
  },
  {
   "file": "IMG_2131.jpg",
@@ -1332,7 +1500,9 @@
   "coords": [
    -72.36,
    -46.633
-  ]
+  ],
+  "time": "12:34",
+  "place": "Ruta 265"
  },
  {
   "file": "IMG_2134.jpg",
@@ -1349,7 +1519,9 @@
   "coords": [
    -72.36,
    -46.633
-  ]
+  ],
+  "time": "12:35",
+  "place": "Ruta 265"
  },
  {
   "file": "IMG_2146.jpg",
@@ -1364,7 +1536,9 @@
   "coords": [
    -72.36,
    -46.633
-  ]
+  ],
+  "time": "12:35",
+  "place": "Ruta 265"
  },
  {
   "file": "IMG_2149.jpg",
@@ -1381,7 +1555,9 @@
   "coords": [
    -72.36,
    -46.633
-  ]
+  ],
+  "time": "12:37",
+  "place": "Ruta 265"
  },
  {
   "file": "IMG_2156.jpg",
@@ -1398,7 +1574,9 @@
   "coords": [
    -71.61,
    -46.537
-  ]
+  ],
+  "time": "17:29",
+  "place": "Los Antiguos"
  },
  {
   "file": "IMG_2158.jpg",
@@ -1413,7 +1591,9 @@
   "coords": [
    -71.61,
    -46.537
-  ]
+  ],
+  "time": "17:29",
+  "place": "Los Antiguos"
  },
  {
   "file": "IMG_2163.jpg",
@@ -1428,7 +1608,9 @@
   "coords": [
    -70.883,
    -46.682
-  ]
+  ],
+  "time": "09:07",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2174.jpg",
@@ -1445,7 +1627,9 @@
   "coords": [
    -70.883,
    -46.682
-  ]
+  ],
+  "time": "09:07",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2178.jpg",
@@ -1460,7 +1644,9 @@
   "coords": [
    -70.883,
    -46.682
-  ]
+  ],
+  "time": "09:07",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2185.jpg",
@@ -1477,7 +1663,9 @@
   "coords": [
    -70.775,
    -47.047
-  ]
+  ],
+  "time": "09:43",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2189.jpg",
@@ -1494,7 +1682,9 @@
   "coords": [
    -70.926,
    -47.444
-  ]
+  ],
+  "time": "10:38",
+  "place": "Bajo Caracoles"
  },
  {
   "file": "IMG_2190.jpg",
@@ -1511,7 +1701,9 @@
   "coords": [
    -70.926,
    -47.444
-  ]
+  ],
+  "time": "10:40",
+  "place": "Bajo Caracoles"
  },
  {
   "file": "IMG_2191.jpg",
@@ -1529,7 +1721,9 @@
   "coords": [
    -70.926,
    -47.444
-  ]
+  ],
+  "time": "11:17",
+  "place": "Bajo Caracoles"
  },
  {
   "file": "IMG_2193.jpg",
@@ -1544,7 +1738,9 @@
   "coords": [
    -70.926,
    -47.444
-  ]
+  ],
+  "time": "11:19",
+  "place": "Bajo Caracoles"
  },
  {
   "file": "IMG_2200.jpg",
@@ -1559,7 +1755,9 @@
   "coords": [
    -70.829,
    -47.589
-  ]
+  ],
+  "time": "11:37",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2205.jpg",
@@ -1577,7 +1775,9 @@
   "coords": [
    -70.83,
    -47.589
-  ]
+  ],
+  "time": "11:39",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2207.jpg",
@@ -1595,7 +1795,9 @@
   "coords": [
    -70.83,
    -47.589
-  ]
+  ],
+  "time": "11:39",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2216.jpg",
@@ -1612,7 +1814,9 @@
   "coords": [
    -70.557,
    -48.403
-  ]
+  ],
+  "time": "13:34",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2220.jpg",
@@ -1629,7 +1833,9 @@
   "coords": [
    -70.26,
    -48.747
-  ]
+  ],
+  "time": "15:06",
+  "place": "Gobernador Gregores"
  },
  {
   "file": "IMG_2222.jpg",
@@ -1646,7 +1852,9 @@
   "coords": [
    -70.26,
    -48.747
-  ]
+  ],
+  "time": "15:19",
+  "place": "Gobernador Gregores"
  },
  {
   "file": "IMG_2224.jpg",
@@ -1661,7 +1869,9 @@
   "coords": [
    -70.26,
    -48.747
-  ]
+  ],
+  "time": "16:12",
+  "place": "Gobernador Gregores"
  },
  {
   "file": "IMG_2227.jpg",
@@ -1676,7 +1886,9 @@
   "coords": [
    -70.255,
    -48.748
-  ]
+  ],
+  "time": "19:11",
+  "place": "Gobernador Gregores"
  },
  {
   "file": "IMG_2229.jpg",
@@ -1691,7 +1903,9 @@
   "coords": [
    -70.255,
    -48.749
-  ]
+  ],
+  "time": "19:11",
+  "place": "Gobernador Gregores"
  },
  {
   "file": "IMG_2246.jpg",
@@ -1706,7 +1920,9 @@
   "coords": [
    -70.256,
    -48.748
-  ]
+  ],
+  "time": "21:16",
+  "place": "Gobernador Gregores"
  },
  {
   "file": "IMG_2251.jpg",
@@ -1723,7 +1939,9 @@
   "coords": [
    -70.966,
    -48.887
-  ]
+  ],
+  "time": "09:34",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2259.jpg",
@@ -1740,7 +1958,9 @@
   "coords": [
    -71.398,
    -49.326
-  ]
+  ],
+  "time": "11:04",
+  "place": "Ruta 40 vor Tres Lagos"
  },
  {
   "file": "IMG_2260.jpg",
@@ -1755,7 +1975,9 @@
   "coords": [
    -71.479,
    -49.603
-  ]
+  ],
+  "time": "11:45",
+  "place": "Tres Lagos"
  },
  {
   "file": "IMG_2264.jpg",
@@ -1770,7 +1992,9 @@
   "coords": [
    -71.479,
    -49.603
-  ]
+  ],
+  "time": "12:16",
+  "place": "Tres Lagos"
  },
  {
   "file": "IMG_2278.jpg",
@@ -1787,7 +2011,9 @@
   "coords": [
    -71.966,
    -49.717
-  ]
+  ],
+  "time": "12:51",
+  "place": "La Leona am Lago Viedma"
  },
  {
   "file": "IMG_2282.jpg",
@@ -1804,7 +2030,9 @@
   "coords": [
    -71.966,
    -49.717
-  ]
+  ],
+  "time": "12:51",
+  "place": "La Leona am Lago Viedma"
  },
  {
   "file": "IMG_2289.jpg",
@@ -1822,7 +2050,9 @@
   "coords": [
    -71.966,
    -49.717
-  ]
+  ],
+  "time": "12:52",
+  "place": "La Leona am Lago Viedma"
  },
  {
   "file": "IMG_2291.jpg",
@@ -1837,7 +2067,9 @@
   "coords": [
    -72.09,
    -50.11
-  ]
+  ],
+  "time": "13:34",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2298.jpg",
@@ -1852,7 +2084,9 @@
   "coords": [
    -72.09,
    -50.11
-  ]
+  ],
+  "time": "13:39",
+  "place": "Ruta 40"
  },
  {
   "file": "IMG_2307.jpg",
@@ -1869,7 +2103,9 @@
   "coords": [
    -71.986,
    -50.16
-  ]
+  ],
+  "time": "13:49",
+  "place": "Río Santa Cruz"
  },
  {
   "file": "IMG_2309.jpg",
@@ -1886,7 +2122,9 @@
   "coords": [
    -71.986,
    -50.161
-  ]
+  ],
+  "time": "13:49",
+  "place": "Río Santa Cruz"
  },
  {
   "file": "IMG_2311.jpg",
@@ -1901,7 +2139,9 @@
   "coords": [
    -71.986,
    -50.161
-  ]
+  ],
+  "time": "13:50",
+  "place": "Río Santa Cruz"
  },
  {
   "file": "IMG_2324.jpg",
@@ -1916,7 +2156,9 @@
   "coords": [
    -71.888,
    -50.269
-  ]
+  ],
+  "time": "14:04",
+  "place": "vor El Calafate"
  },
  {
   "file": "IMG_2333.jpg",
@@ -1931,7 +2173,9 @@
   "coords": [
    -72.584,
    -50.321
-  ]
+  ],
+  "time": "09:54",
+  "place": "Lago Argentino"
  },
  {
   "file": "IMG_2338.jpg",
@@ -1946,7 +2190,9 @@
   "coords": [
    -72.584,
    -50.321
-  ]
+  ],
+  "time": "09:54",
+  "place": "Lago Argentino"
  },
  {
   "file": "IMG_2339.jpg",
@@ -1961,7 +2207,9 @@
   "coords": [
    -72.584,
    -50.321
-  ]
+  ],
+  "time": "09:55",
+  "place": "Lago Argentino"
  },
  {
   "file": "IMG_2342.jpg",
@@ -1978,7 +2226,9 @@
   "coords": [
    -72.585,
    -50.321
-  ]
+  ],
+  "time": "10:00",
+  "place": "Lago Argentino"
  },
  {
   "file": "IMG_2386.jpg",
@@ -1995,7 +2245,9 @@
   "coords": [
    -72.966,
    -50.486
-  ]
+  ],
+  "time": "11:11",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2400.jpg",
@@ -2010,7 +2262,9 @@
   "coords": [
    -73.032,
    -50.469
-  ]
+  ],
+  "time": "11:50",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2419.jpg",
@@ -2027,7 +2281,9 @@
   "coords": [
    -73.034,
    -50.466
-  ]
+  ],
+  "time": "12:49",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2420.jpg",
@@ -2044,7 +2300,9 @@
   "coords": [
    -73.034,
    -50.466
-  ]
+  ],
+  "time": "12:49",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2432.jpg",
@@ -2061,7 +2319,9 @@
   "coords": [
    -73.034,
    -50.466
-  ]
+  ],
+  "time": "12:50",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2441.jpg",
@@ -2076,7 +2336,9 @@
   "coords": [
    -73.033,
    -50.468
-  ]
+  ],
+  "time": "12:57",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2447.jpg",
@@ -2093,7 +2355,9 @@
   "coords": [
    -73.032,
    -50.469
-  ]
+  ],
+  "time": "12:59",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2457.jpg",
@@ -2110,7 +2374,9 @@
   "coords": [
    -73.028,
    -50.483
-  ]
+  ],
+  "time": "14:48",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2480.jpg",
@@ -2125,7 +2391,9 @@
   "coords": [
    -73.038,
    -50.478
-  ]
+  ],
+  "time": "14:55",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2486.jpg",
@@ -2140,7 +2408,9 @@
   "coords": [
    -73.04,
    -50.479
-  ]
+  ],
+  "time": "15:04",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2488.jpg",
@@ -2155,7 +2425,9 @@
   "coords": [
    -73.04,
    -50.479
-  ]
+  ],
+  "time": "15:04",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2489.jpg",
@@ -2170,7 +2442,9 @@
   "coords": [
    -73.04,
    -50.479
-  ]
+  ],
+  "time": "15:05",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2506.jpg",
@@ -2187,7 +2461,9 @@
   "coords": [
    -73.045,
    -50.482
-  ]
+  ],
+  "time": "15:13",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2508.jpg",
@@ -2204,7 +2480,9 @@
   "coords": [
    -73.045,
    -50.482
-  ]
+  ],
+  "time": "15:14",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2511.jpg",
@@ -2221,7 +2499,9 @@
   "coords": [
    -73.045,
    -50.483
-  ]
+  ],
+  "time": "15:14",
+  "place": "Perito-Moreno-Gletscher"
  },
  {
   "file": "IMG_2521.jpg",
@@ -2238,7 +2518,9 @@
   "coords": [
    -72.267,
    -50.338
-  ]
+  ],
+  "time": "19:06",
+  "place": "El Calafate"
  },
  {
   "file": "IMG_2529.jpg",
@@ -2255,7 +2537,9 @@
   "coords": [
    -70.778,
    -51.03
-  ]
+  ],
+  "time": "10:39",
+  "place": "Esperanza"
  },
  {
   "file": "IMG_2530.jpg",
@@ -2272,7 +2556,9 @@
   "coords": [
    -70.778,
    -51.03
-  ]
+  ],
+  "time": "10:39",
+  "place": "Esperanza"
  },
  {
   "file": "IMG_2531.jpg",
@@ -2290,7 +2576,9 @@
   "coords": [
    -69.576,
    -51.634
-  ]
+  ],
+  "time": "11:51",
+  "place": "Ruta 3 vor Río Gallegos"
  },
  {
   "file": "IMG_2535.jpg",
@@ -2305,7 +2593,9 @@
   "coords": [
    -69.576,
    -51.634
-  ]
+  ],
+  "time": "11:51",
+  "place": "Ruta 3 vor Río Gallegos"
  },
  {
   "file": "IMG_2540.jpg",
@@ -2320,7 +2610,9 @@
   "coords": [
    -69.576,
    -51.634
-  ]
+  ],
+  "time": "11:52",
+  "place": "Ruta 3 vor Río Gallegos"
  },
  {
   "file": "IMG_2541.jpg",
@@ -2337,7 +2629,9 @@
   "coords": [
    -69.576,
    -51.634
-  ]
+  ],
+  "time": "11:52",
+  "place": "Ruta 3 vor Río Gallegos"
  },
  {
   "file": "IMG_2549.jpg",
@@ -2355,7 +2649,9 @@
   "coords": [
    -69.26,
    -51.623
-  ]
+  ],
+  "time": "12:17",
+  "place": "Río Gallegos"
  },
  {
   "file": "IMG_2555.jpg",
@@ -2370,7 +2666,9 @@
   "coords": [
    -69.524,
    -51.973
-  ]
+  ],
+  "time": "14:05",
+  "place": "Ruta 3"
  },
  {
   "file": "IMG_2558.jpg",
@@ -2385,7 +2683,9 @@
   "coords": [
    -69.524,
    -51.973
-  ]
+  ],
+  "time": "14:06",
+  "place": "Ruta 3"
  },
  {
   "file": "IMG_2562.jpg",
@@ -2403,7 +2703,9 @@
   "coords": [
    -69.535,
    -52.066
-  ]
+  ],
+  "time": "14:15",
+  "place": "vor Monte Aymond"
  },
  {
   "file": "IMG_2563.jpg",
@@ -2420,7 +2722,9 @@
   "coords": [
    -69.535,
    -52.066
-  ]
+  ],
+  "time": "14:15",
+  "place": "vor Monte Aymond"
  },
  {
   "file": "IMG_2567.jpg",
@@ -2437,7 +2741,9 @@
   "coords": [
    -69.535,
    -52.066
-  ]
+  ],
+  "time": "14:16",
+  "place": "vor Monte Aymond"
  },
  {
   "file": "IMG_2575.jpg",
@@ -2454,7 +2760,9 @@
   "coords": [
    -69.493,
    -52.247
-  ]
+  ],
+  "time": "14:58",
+  "place": "bei San Gregorio"
  },
  {
   "file": "IMG_2578.jpg",
@@ -2471,7 +2779,9 @@
   "coords": [
    -69.493,
    -52.247
-  ]
+  ],
+  "time": "14:58",
+  "place": "bei San Gregorio"
  },
  {
   "file": "IMG_2581.jpg",
@@ -2488,7 +2798,9 @@
   "coords": [
    -69.756,
    -52.397
-  ]
+  ],
+  "time": "15:20",
+  "place": "Richtung Punta Delgada"
  },
  {
   "file": "IMG_2588.jpg",
@@ -2505,7 +2817,9 @@
   "coords": [
    -69.547,
    -52.456
-  ]
+  ],
+  "time": "15:39",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2589.jpg",
@@ -2520,7 +2834,9 @@
   "coords": [
    -69.547,
    -52.456
-  ]
+  ],
+  "time": "15:41",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2590.jpg",
@@ -2535,7 +2851,9 @@
   "coords": [
    -69.547,
    -52.456
-  ]
+  ],
+  "time": "15:41",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2591.jpg",
@@ -2550,7 +2868,9 @@
   "coords": [
    -69.547,
    -52.456
-  ]
+  ],
+  "time": "15:41",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2594.jpg",
@@ -2565,7 +2885,9 @@
   "coords": [
    -69.546,
    -52.457
-  ]
+  ],
+  "time": "15:42",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2599.jpg",
@@ -2582,7 +2904,9 @@
   "coords": [
    -69.547,
    -52.457
-  ]
+  ],
+  "time": "15:47",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2605.jpg",
@@ -2600,7 +2924,9 @@
   "coords": [
    -69.545,
    -52.457
-  ]
+  ],
+  "time": "16:17",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2606.jpg",
@@ -2615,7 +2941,9 @@
   "coords": [
    -69.545,
    -52.457
-  ]
+  ],
+  "time": "16:17",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2611.jpg",
@@ -2630,7 +2958,9 @@
   "coords": [
    -69.533,
    -52.473
-  ]
+  ],
+  "time": "16:26",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2612.jpg",
@@ -2645,7 +2975,9 @@
   "coords": [
    -69.533,
    -52.474
-  ]
+  ],
+  "time": "16:26",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2613.jpg",
@@ -2660,7 +2992,9 @@
   "coords": [
    -69.531,
    -52.477
-  ]
+  ],
+  "time": "16:27",
+  "place": "Punta Delgada (Fähre)"
  },
  {
   "file": "IMG_2615.jpg",
@@ -2675,7 +3009,9 @@
   "coords": [
    -69.288,
    -52.773
-  ]
+  ],
+  "time": "19:03",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2616.jpg",
@@ -2690,7 +3026,9 @@
   "coords": [
    -69.288,
    -52.774
-  ]
+  ],
+  "time": "19:06",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2623.jpg",
@@ -2705,7 +3043,9 @@
   "coords": [
    -69.291,
    -52.776
-  ]
+  ],
+  "time": "19:15",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2624.jpg",
@@ -2720,7 +3060,9 @@
   "coords": [
    -69.291,
    -52.776
-  ]
+  ],
+  "time": "19:16",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2627.jpg",
@@ -2735,7 +3077,9 @@
   "coords": [
    -69.292,
    -52.777
-  ]
+  ],
+  "time": "19:18",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2635.jpg",
@@ -2750,7 +3094,9 @@
   "coords": [
    -69.294,
    -52.777
-  ]
+  ],
+  "time": "19:23",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2638.jpg",
@@ -2765,7 +3111,9 @@
   "coords": [
    -69.295,
    -52.775
-  ]
+  ],
+  "time": "19:29",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2641.jpg",
@@ -2780,7 +3128,9 @@
   "coords": [
    -69.294,
    -52.774
-  ]
+  ],
+  "time": "19:30",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2645.jpg",
@@ -2795,7 +3145,9 @@
   "coords": [
    -69.292,
    -52.774
-  ]
+  ],
+  "time": "19:33",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2647.jpg",
@@ -2810,7 +3162,9 @@
   "coords": [
    -69.289,
    -52.774
-  ]
+  ],
+  "time": "19:36",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2649.jpg",
@@ -2825,7 +3179,9 @@
   "coords": [
    -69.289,
    -52.774
-  ]
+  ],
+  "time": "19:36",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2651.jpg",
@@ -2840,7 +3196,9 @@
   "coords": [
    -69.289,
    -52.774
-  ]
+  ],
+  "time": "19:37",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2653.jpg",
@@ -2855,7 +3213,9 @@
   "coords": [
    -69.288,
    -52.774
-  ]
+  ],
+  "time": "19:38",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2654.jpg",
@@ -2870,7 +3230,9 @@
   "coords": [
    -69.288,
    -52.774
-  ]
+  ],
+  "time": "19:39",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "Centolla_Ushuaia.jpg",
@@ -2887,7 +3249,9 @@
   "coords": [
    -68.303,
    -54.802
-  ]
+  ],
+  "time": "",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2655.jpg",
@@ -2902,7 +3266,9 @@
   "coords": [
    -69.286,
    -52.771
-  ]
+  ],
+  "time": "06:58",
+  "place": "Cerro Sombrero"
  },
  {
   "file": "IMG_2665.jpg",
@@ -2917,7 +3283,9 @@
   "coords": [
    -69.227,
    -53.351
-  ]
+  ],
+  "time": "09:00",
+  "place": "Porvenir"
  },
  {
   "file": "IMG_2669.jpg",
@@ -2932,7 +3300,9 @@
   "coords": [
    -69.227,
    -53.351
-  ]
+  ],
+  "time": "09:00",
+  "place": "Porvenir"
  },
  {
   "file": "IMG_2670.jpg",
@@ -2947,7 +3317,9 @@
   "coords": [
    -69.227,
    -53.351
-  ]
+  ],
+  "time": "09:00",
+  "place": "Porvenir"
  },
  {
   "file": "IMG_2673.jpg",
@@ -2964,7 +3336,9 @@
   "coords": [
    -68.654,
    -53.323
-  ]
+  ],
+  "time": "09:34",
+  "place": "Paso San Sebastián"
  },
  {
   "file": "IMG_2675.jpg",
@@ -2981,7 +3355,9 @@
   "coords": [
    -68.302,
    -54.807
-  ]
+  ],
+  "time": "17:30",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2677.jpg",
@@ -2999,7 +3375,9 @@
   "coords": [
    -68.302,
    -54.807
-  ]
+  ],
+  "time": "19:40",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2685.jpg",
@@ -3014,7 +3392,9 @@
   "coords": [
    -68.302,
    -54.806
-  ]
+  ],
+  "time": "20:27",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2687.jpg",
@@ -3031,7 +3411,9 @@
   "coords": [
    -68.302,
    -54.807
-  ]
+  ],
+  "time": "20:28",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2689.jpg",
@@ -3048,7 +3430,9 @@
   "coords": [
    -68.302,
    -54.807
-  ]
+  ],
+  "time": "20:28",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2693.jpg",
@@ -3063,7 +3447,9 @@
   "coords": [
    -68.302,
    -54.807
-  ]
+  ],
+  "time": "20:28",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2696.jpg",
@@ -3080,7 +3466,9 @@
   "coords": [
    -68.303,
    -54.802
-  ]
+  ],
+  "time": "21:08",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2706.jpg",
@@ -3095,7 +3483,9 @@
   "coords": [
    -68.35,
    -54.837
-  ]
+  ],
+  "time": "07:39",
+  "place": "Ushuaia"
  },
  {
   "file": "IMG_2778.jpg",
@@ -3110,7 +3500,9 @@
   "coords": [
    -67.841,
    -54.689
-  ]
+  ],
+  "time": "10:36",
+  "place": "Paso Garibaldi"
  },
  {
   "file": "IMG_2781.jpg",
@@ -3125,7 +3517,9 @@
   "coords": [
    -67.224,
    -54.552
-  ]
+  ],
+  "time": "11:24",
+  "place": "Tolhuin"
  },
  {
   "file": "IMG_2805.jpg",
@@ -3140,7 +3534,9 @@
   "coords": [
    -67.224,
    -54.521
-  ]
+  ],
+  "time": "12:21",
+  "place": "Tolhuin"
  },
  {
   "file": "IMG_2818.jpg",
@@ -3155,7 +3551,9 @@
   "coords": [
    -67.597,
    -53.919
-  ]
+  ],
+  "time": "13:22",
+  "place": "vor Río Grande"
  },
  {
   "file": "IMG_2824.jpg",
@@ -3172,7 +3570,9 @@
   "coords": [
    -67.78,
    -53.81
-  ]
+  ],
+  "time": "13:44",
+  "place": "Río Grande"
  },
  {
   "file": "IMG_2826.jpg",
@@ -3189,7 +3589,9 @@
   "coords": [
    -67.692,
    -53.79
-  ]
+  ],
+  "time": "15:00",
+  "place": "Río Grande"
  },
  {
   "file": "IMG_2832.jpg",
@@ -3206,7 +3608,9 @@
   "coords": [
    -67.695,
    -53.79
-  ]
+  ],
+  "time": "19:19",
+  "place": "Río Grande"
  },
  {
   "file": "IMG_2836.jpg",
@@ -3221,7 +3625,9 @@
   "coords": [
    -68.455,
    -53.299
-  ]
+  ],
+  "time": "08:02",
+  "place": "San Sebastián"
  },
  {
   "file": "IMG_2837.jpg",
@@ -3239,7 +3645,9 @@
   "coords": [
    -68.455,
    -53.299
-  ]
+  ],
+  "time": "08:02",
+  "place": "San Sebastián"
  },
  {
   "file": "IMG_2838.jpg",
@@ -3256,7 +3664,9 @@
   "coords": [
    -69.982,
    -53.406
-  ]
+  ],
+  "time": "10:49",
+  "place": "Porvenir"
  },
  {
   "file": "IMG_2851.jpg",
@@ -3273,7 +3683,9 @@
   "coords": [
    -69.983,
    -53.406
-  ]
+  ],
+  "time": "10:51",
+  "place": "Porvenir"
  },
  {
   "file": "IMG_2869.jpg",
@@ -3288,7 +3700,9 @@
   "coords": [
    -70.864,
    -53.113
-  ]
+  ],
+  "time": "17:18",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2875.jpg",
@@ -3303,7 +3717,9 @@
   "coords": [
    -70.863,
    -53.113
-  ]
+  ],
+  "time": "17:18",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2879.jpg",
@@ -3318,7 +3734,9 @@
   "coords": [
    -70.862,
    -53.114
-  ]
+  ],
+  "time": "17:19",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2881.jpg",
@@ -3333,7 +3751,9 @@
   "coords": [
    -70.862,
    -53.114
-  ]
+  ],
+  "time": "17:20",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2885.jpg",
@@ -3350,7 +3770,9 @@
   "coords": [
    -70.873,
    -53.133
-  ]
+  ],
+  "time": "17:56",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2898.jpg",
@@ -3367,7 +3789,9 @@
   "coords": [
    -70.908,
    -53.163
-  ]
+  ],
+  "time": "20:27",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2901.jpg",
@@ -3382,7 +3806,9 @@
   "coords": [
    -70.908,
    -53.163
-  ]
+  ],
+  "time": "21:29",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2903.jpg",
@@ -3399,7 +3825,9 @@
   "coords": [
    -70.904,
    -53.163
-  ]
+  ],
+  "time": "22:03",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2912.jpg",
@@ -3414,7 +3842,9 @@
   "coords": [
    -70.899,
    -53.163
-  ]
+  ],
+  "time": "23:15",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2916.jpg",
@@ -3429,7 +3859,9 @@
   "coords": [
    -70.896,
    -53.163
-  ]
+  ],
+  "time": "07:55",
+  "place": "Punta Arenas"
  },
  {
   "file": "IMG_2917.jpg",
@@ -3444,7 +3876,9 @@
   "coords": [
    -71.244,
    -52.536
-  ]
+  ],
+  "time": "10:54",
+  "place": "Ruta 9 bei Laguna Blanca"
  },
  {
   "file": "IMG_2918.jpg",
@@ -3459,7 +3893,9 @@
   "coords": [
    -71.244,
    -52.536
-  ]
+  ],
+  "time": "10:54",
+  "place": "Ruta 9 bei Laguna Blanca"
  },
  {
   "file": "IMG_2921.jpg",
@@ -3476,7 +3912,9 @@
   "coords": [
    -71.244,
    -52.536
-  ]
+  ],
+  "time": "10:54",
+  "place": "Ruta 9 bei Laguna Blanca"
  },
  {
   "file": "IMG_2926.jpg",
@@ -3493,7 +3931,9 @@
   "coords": [
    -71.414,
    -52.426
-  ]
+  ],
+  "time": "11:36",
+  "place": "Villa Tehuelches"
  },
  {
   "file": "IMG_2928.jpg",
@@ -3508,7 +3948,9 @@
   "coords": [
    -71.414,
    -52.426
-  ]
+  ],
+  "time": "11:37",
+  "place": "Villa Tehuelches"
  },
  {
   "file": "IMG_2930.jpg",
@@ -3523,7 +3965,9 @@
   "coords": [
    -71.414,
    -52.426
-  ]
+  ],
+  "time": "11:37",
+  "place": "Villa Tehuelches"
  },
  {
   "file": "IMG_2967.jpg",
@@ -3538,7 +3982,9 @@
   "coords": [
    -72.436,
    -51.329
-  ]
+  ],
+  "time": "16:46",
+  "place": "bei Cerro Castillo"
  },
  {
   "file": "IMG_2968.jpg",
@@ -3553,7 +3999,9 @@
   "coords": [
    -72.436,
    -51.329
-  ]
+  ],
+  "time": "16:46",
+  "place": "bei Cerro Castillo"
  },
  {
   "file": "IMG_2977.jpg",
@@ -3568,7 +4016,9 @@
   "coords": [
    -72.436,
    -51.329
-  ]
+  ],
+  "time": "16:51",
+  "place": "bei Cerro Castillo"
  },
  {
   "file": "IMG_2979.jpg",
@@ -3583,7 +4033,9 @@
   "coords": [
    -72.436,
    -51.329
-  ]
+  ],
+  "time": "16:52",
+  "place": "bei Cerro Castillo"
  },
  {
   "file": "IMG_2994.jpg",
@@ -3600,7 +4052,9 @@
   "coords": [
    -72.591,
    -51.009
-  ]
+  ],
+  "time": "09:17",
+  "place": "Lago Sarmiento"
  },
  {
   "file": "IMG_2995.jpg",
@@ -3617,7 +4071,9 @@
   "coords": [
    -72.591,
    -51.009
-  ]
+  ],
+  "time": "09:17",
+  "place": "Lago Sarmiento"
  },
  {
   "file": "IMG_3004.jpg",
@@ -3634,7 +4090,9 @@
   "coords": [
    -72.69,
    -50.993
-  ]
+  ],
+  "time": "09:33",
+  "place": "Laguna Amarga"
  },
  {
   "file": "IMG_3013.jpg",
@@ -3649,7 +4107,9 @@
   "coords": [
    -72.869,
    -51.031
-  ]
+  ],
+  "time": "10:09",
+  "place": "Cuernos del Paine"
  },
  {
   "file": "IMG_3019.jpg",
@@ -3666,7 +4126,9 @@
   "coords": [
    -72.799,
    -50.988
-  ]
+  ],
+  "time": "10:30",
+  "place": "Laguna Amarga"
  },
  {
   "file": "IMG_3042.jpg",
@@ -3683,7 +4145,9 @@
   "coords": [
    -72.803,
    -50.981
-  ]
+  ],
+  "time": "10:38",
+  "place": "Laguna Amarga"
  },
  {
   "file": "IMG_3056.jpg",
@@ -3700,7 +4164,9 @@
   "coords": [
    -72.955,
    -51.06
-  ]
+  ],
+  "time": "11:17",
+  "place": "Torres del Paine"
  },
  {
   "file": "IMG_3099.jpg",
@@ -3715,7 +4181,9 @@
   "coords": [
    -72.985,
    -51.094
-  ]
+  ],
+  "time": "11:53",
+  "place": "Lago Pehoé"
  },
  {
   "file": "IMG_3135.jpg",
@@ -3730,7 +4198,9 @@
   "coords": [
    -72.907,
    -51.234
-  ]
+  ],
+  "time": "15:16",
+  "place": "Lago del Toro"
  },
  {
   "file": "IMG_3176.jpg",
@@ -3748,7 +4218,9 @@
   "coords": [
    -72.51,
    -51.727
-  ]
+  ],
+  "time": "20:37",
+  "place": "Puerto Natales"
  },
  {
   "file": "IMG_3177.jpg",
@@ -3766,7 +4238,9 @@
   "coords": [
    -72.51,
    -51.727
-  ]
+  ],
+  "time": "20:37",
+  "place": "Puerto Natales"
  },
  {
   "file": "Haengebruecke_Regen.jpg",
@@ -3780,7 +4254,9 @@
   ],
   "fav": false,
   "blur": false,
-  "coords": null
+  "coords": null,
+  "time": "",
+  "place": ""
  },
  {
   "file": "Zollformular_Seite1.jpg",
@@ -3792,7 +4268,9 @@
   "tags": [],
   "fav": false,
   "blur": false,
-  "coords": null
+  "coords": null,
+  "time": "",
+  "place": ""
  },
  {
   "file": "Zollformular_Seite2.jpg",
@@ -3804,7 +4282,9 @@
   "tags": [],
   "fav": false,
   "blur": false,
-  "coords": null
+  "coords": null,
+  "time": "",
+  "place": ""
  },
  {
   "file": "Fahrzeugausweis_RVM.jpg",
@@ -3816,6 +4296,8 @@
   "tags": [],
   "fav": false,
   "blur": false,
-  "coords": null
+  "coords": null,
+  "time": "",
+  "place": ""
  }
 ]
