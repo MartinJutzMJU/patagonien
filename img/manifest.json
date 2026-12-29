@@ -3781,5 +3781,41 @@
   "fav": false,
   "blur": false,
   "coords": null
+ },
+ {
+  "file": "Zollformular_Seite1.jpg",
+  "title": "Zollformular Seite 1",
+  "cap": "«Salida / Admisión Temporal Vehículos de Alquiler»: Stempel von Mamuil Malal, San Martín de los Andes und Futaleufú. Personendaten geschwärzt.",
+  "region": "Seen & Vulkane",
+  "stage": "T1",
+  "date": "2026-11-19",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": null
+ },
+ {
+  "file": "Zollformular_Seite2.jpg",
+  "title": "Zollformular Seite 2",
+  "cap": "Weitere Ein- und Ausreisestempel Chile ↔ Argentinien bis Feuerland. Personendaten geschwärzt.",
+  "region": "Seen & Vulkane",
+  "stage": "T1",
+  "date": "2026-11-19",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": null
+ },
+ {
+  "file": "Fahrzeugausweis_RVM.jpg",
+  "title": "Fahrzeugausweis (R.V.M.)",
+  "cap": "Certificado de Inscripción des chilenischen Fahrzeugregisters, an jeder Aduana vorzuweisen. Nummern geschwärzt.",
+  "region": "Seen & Vulkane",
+  "stage": "T1",
+  "date": "2026-11-19",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": null
  }
 ]
