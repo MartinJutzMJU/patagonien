@@ -14,7 +14,7 @@ const TRIP = {
   repo: { owner: 'MartinJutzMJU', repo: 'patagonien', branch: 'main' },
   persons: ['Martin', 'Amos', 'Walti', 'Gemeinsam'],
   totalKm: 4626,
-  totalDays: 18,
+  totalDays: 20,
   map: { center: [-70.4, -46.8], zoom: 4.1 },
   features: { arcade: true, pass: true, hotels: true, anreise: true },
   // Rahmenbedingungen für die Hotelsuche auf Booking.com (nur im Admin; im Reiter Hotels anpassbar)
@@ -31,9 +31,11 @@ const TRIP = {
 };
 
 /* =======================================================================
-   2. DATENMODELL: 18 ETAPPEN, 11 STORYLINES, 12 RESTAURANTS, 6 GRENZEN
+   2. DATENMODELL: 2 TAGE SANTIAGO + 18 ETAPPEN, 11 STORYLINES, 12 RESTAURANTS, 6 GRENZEN
    ======================================================================= */
 const STAGES = [
+  { id: 'S1',  label: 'S1',  day: 'Santiago 1', date: '17.11.', title: 'Santiago de Chile — Ankunft, Centro & Cerro Santa Lucía', km: 0, kmLabel: 'Stadttag', totalKm: 0, surface: 'asphalt', ripioPct: 0, ripioKm: 0, status: 'done', hotel: 'Almacruz Hotel y Centro de Convenciones, Santiago de Chile', coords: [-70.64765, -33.44188], photos: ['IMG_1466.jpg', 'IMG_1484.jpg', 'IMG_1502.jpg'], theme: 'stone', storyLink: 'optiker', text: 'Nach dem Nachtflug über Madrid Ankunft in Santiago und Bezug des Hotels in Santiago Centro. Am Nachmittag durch die Altstadt mit der Optiker-Meile an der Calle Mac-Iver, am Abend über die Steintreppen auf den Cerro Santa Lucía mit Blick über die Stadt und hinüber ins Barrio Lastarria: Auftakt mit Pisco Sour in der Bar Liguria.' },
+  { id: 'S2',  label: 'S2',  day: 'Santiago 2', date: '18.11.', title: 'Santiago — Bellavista, Cerro San Cristóbal & Campus San Joaquín', km: 0, kmLabel: 'Stadttag', totalKm: 0, surface: 'asphalt', ripioPct: 0, ripioKm: 0, status: 'done', hotel: 'Almacruz Hotel y Centro de Convenciones, Santiago de Chile', coords: [-70.6320, -33.4250], photos: ['IMG_1527.jpg', 'IMG_1543.jpg', 'IMG_1613.jpg'], theme: 'stone', text: 'Am Morgen durch die bunten Gassen von Bellavista und hinauf auf den Cerro San Cristóbal mit Blick über die Stadt bis zur Andenkette, danach durch Providencia. Am Mittag mit der Metro zum Campus San Joaquín der Universidad Católica mit dem Betonturm des Centro de Innovación von Alejandro Aravena. Letzter Abend in Santiago im Barrio Lastarria, am nächsten Morgen Flug nach Temuco.' },
   { id: 'T1',  label: 'T1',  day: 'Tag 1',  date: '19.11.', title: 'Pucón — Übernahme der 3 BMW GS', km: 110, totalKm: 110, surface: 'asphalt', ripioPct: 5, ripioKm: 6,  status: 'done', hotel: 'Hotel Indómito, Pucón', coords: [-71.9543, -39.2822], photos: ['IMG_1630.jpg',  'IMG_1618.jpg',  'IMG_1631.jpg'], theme: 'green', storyLink: 'bikes', text: 'Ankunft am Vulkan Villarrica und Übernahme unserer drei Maschinen: Martin auf der BMW F 900 GS, Amos und Walti auf je einer BMW R 1300 GS. Erste Einrollrunde rund um den Lago Villarrica.' },
   { id: 'T2',  label: 'T2',  day: 'Tag 2',  date: '20.11.', title: 'Pucón → San Martín / Villa La Angostura', km: 302, totalKm: 412, surface: 'asphalt', ripioPct: 9, ripioKm: 27, status: 'done', hotel: 'Hostería Las Cumbres, Villa La Angostura', coords: [-71.6463, -40.7617], photos: ['IMG_1636.jpg',  'IMG_1673.jpg',  'IMG_1691.jpg'], theme: 'green', storyLink: 'regeln', text: 'Erster Grenzübertritt über den Paso Mamuil Malal (1.253 m) am Fuss des Vulkans Lanín, auf der Ruta 60 und Ruta 23 nach Junín de los Andes und durch die Kurven der Ruta de los 7 Lagos nach Villa La Angostura.' },
   { id: 'T3',  label: 'T3',  day: 'Tag 3',  date: '21.11.', title: 'Villa La Angostura → Esquel (Los Alerces)', km: 415, totalKm: 827, surface: 'asphalt', ripioPct: 15, ripioKm: 62, status: 'done', hotel: 'Hotel Cumbres Blancas, Esquel', coords: [-71.3195, -42.9115], photos: ['IMG_1725.jpg',  'IMG_1784.jpg',  'IMG_1731.jpg'], theme: 'green', text: 'Vorbei an Bariloche und El Bolsón, ab Cholila die Alternativroute durch den Parque Nacional Los Alerces: rund 70 km Ripio auf der RP 71 entlang glasklarer Seen, hinaus nach Trevelin und auf der Ruta 40 nach Esquel.' },

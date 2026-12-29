@@ -3598,7 +3598,8 @@
         st.checkout = next ? stageIso(next) : stageIso(STAGES[st.lastIdx], 1);
         st.nights = Math.round((Date.parse(st.checkout) - Date.parse(st.checkin)) / 864e5);
         st.info = { ...(st.name ? { name: st.name, status: 'gebucht' } : {}), ...(HOTELS.aufenthalte[st.id] || {}) };
-        st.label = st.stages.length > 1 ? `${first.day}–${STAGES[st.lastIdx].day.replace(/^Tag\s*/, '')}` : first.day;
+        const pre = first.day.replace(/\d+\s*$/, ''), lastDay = STAGES[st.lastIdx].day;
+        st.label = st.stages.length > 1 ? `${first.day}–${pre && lastDay.startsWith(pre) ? lastDay.slice(pre.length) : lastDay}` : first.day;
       });
       return stays;
     }

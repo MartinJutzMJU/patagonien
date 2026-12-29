@@ -223,6 +223,20 @@
    "osm": "way/410283415",
    "quelle": "osm",
    "typ": "Hotel"
+  },
+  "S1": {
+   "name": "Almacruz Hotel y Centro de Convenciones",
+   "status": "gebucht",
+   "adresse": "San Antonio 65, 8320263 Santiago",
+   "telefon": "+56 22 470 7400",
+   "coords": [
+    -70.64765,
+    -33.44188
+   ],
+   "osm": "node/470355001",
+   "quelle": "osm",
+   "typ": "Hotel",
+   "notiz": "Früher Hotel Galerías."
   }
  }
 }
