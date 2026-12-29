@@ -37,3 +37,11 @@ Passwort vergessen: Die Kosten sind dann nicht mehr lesbar. `data/admin.enc.json
 ## Route
 
 Der Strassenverlauf je Etappe ist in `index.html` (`ROUTE_GEOMETRY`) fest gespeichert, einmal berechnet mit OSRM auf OpenStreetMap-Daten. Jede Etappe ist in Abschnitte nach Belag geteilt (Asphalt, Ripio, Fähre), der Belag stammt aus dem OSM-Tag `surface` der befahrenen Wege (Stand 12.2026). Der Ripio-Anteil je Etappe (`ripioPct`) ist daraus gerechnet. Die Etappen laufen von Hotel zu Hotel nach dem Roadbook, ergänzt um die Foto-GPS-Punkte (Los Alerces an Tag 3, Puerto Cisnes an Tag 5, Tag 7 statt Ruhetag bis Patagonia Acres). Tag 17 ist der Big Loop Cerro Castillo – Y-150 – Lago Pehoé – Y-290 – Puerto Natales. Kartenkacheln: Esri Canvas, ohne API-Key.
+
+## Fremde Bilder und Daten
+
+- `img/signs/CL_*.svg`, `img/signs/AR_*.svg`: offizielle Warnzeichen Chiles und Argentiniens, gemeinfrei, von Wikimedia Commons.
+- `img/signs/Guanako_Payunia_Matito.jpg`: Foto von Matito, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), [Quelle](https://commons.wikimedia.org/wiki/File:This_be_guanaco_country.jpg).
+- `img/signs/Guanako_Payunia_marssipa.jpg`: Foto von marssipa, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/), [Quelle](https://commons.wikimedia.org/wiki/File:Payunia_-_IMG_1584.jpg).
+- Eisausdehnung in Storyline 14: PATICE (Davies et al. 2020), [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/), [Datensatz](https://data.mendeley.com/datasets/rjnw46vbdw/2), vereinfacht.
+- Umrisse von Seen, Parks und Gletschern: © OpenStreetMap-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/).

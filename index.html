@@ -1250,6 +1250,11 @@
           </div>`;
     }
 
+    /* Abweichungen von der Hauptroute, auf der Etappe hervorgehoben: Ausschnitt der Etappenlinie. */
+    const ALT_ROUTES = {
+      T3: { name: 'Alternativroute RP 71 durch Los Alerces', km: 96, text: 'Statt auf der Ruta 40 direkt von Epuyén nach Esquel bogen wir in Cholila auf die RP 71 ab: Ripio am Lago Rivadavia und Lago Verde vorbei, durch den Parque Nacional Los Alerces bis Villa Futalaufquen, dann Asphalt bis zur Ruta 259 bei Trevelin.', coords: [[-71.4497,-42.5072],[-71.4598,-42.505],[-71.4649,-42.5073],[-71.4714,-42.5059],[-71.4714,-42.5059],[-71.4783,-42.5045],[-71.5089,-42.514],[-71.5122,-42.5166],[-71.5136,-42.5192],[-71.517,-42.5215],[-71.5234,-42.5255],[-71.5281,-42.5268],[-71.5299,-42.5302],[-71.5349,-42.5329],[-71.5418,-42.5338],[-71.5472,-42.5396],[-71.5494,-42.5438],[-71.5538,-42.5467],[-71.5607,-42.5487],[-71.5679,-42.5485],[-71.5716,-42.5509],[-71.5729,-42.5539],[-71.5821,-42.559],[-71.5875,-42.5587],[-71.6022,-42.5655],[-71.6091,-42.5655],[-71.6103,-42.5632],[-71.6147,-42.5625],[-71.6207,-42.5638],[-71.6224,-42.5624],[-71.6216,-42.5608],[-71.6222,-42.5596],[-71.625,-42.5603],[-71.6329,-42.5723],[-71.6362,-42.575],[-71.637,-42.5763],[-71.6362,-42.5782],[-71.6423,-42.5843],[-71.6411,-42.5881],[-71.6429,-42.6008],[-71.6447,-42.6074],[-71.6487,-42.6142],[-71.6541,-42.6142],[-71.6553,-42.6189],[-71.66,-42.6238],[-71.6605,-42.6263],[-71.6638,-42.627],[-71.6652,-42.6283],[-71.6635,-42.6327],[-71.6688,-42.6377],[-71.6697,-42.6399],[-71.6688,-42.6447],[-71.67,-42.6463],[-71.6702,-42.6557],[-71.6726,-42.6654],[-71.6788,-42.6673],[-71.6818,-42.6707],[-71.6811,-42.6754],[-71.693,-42.6833],[-71.6974,-42.6911],[-71.6999,-42.6927],[-71.7054,-42.704],[-71.7071,-42.7043],[-71.7098,-42.7016],[-71.7093,-42.7041],[-71.7071,-42.7072],[-71.707,-42.7095],[-71.7079,-42.7109],[-71.7101,-42.7116],[-71.7114,-42.7147],[-71.7184,-42.7181],[-71.7197,-42.7196],[-71.7227,-42.719],[-71.7232,-42.7215],[-71.7249,-42.7226],[-71.7273,-42.7232],[-71.7283,-42.7222],[-71.7319,-42.7232],[-71.7391,-42.726],[-71.7406,-42.7276],[-71.7417,-42.7328],[-71.7381,-42.7369],[-71.7373,-42.7406],[-71.7379,-42.7433],[-71.7412,-42.7461],[-71.7495,-42.7481],[-71.7517,-42.7501],[-71.7518,-42.753],[-71.7493,-42.7559],[-71.7399,-42.7625],[-71.731,-42.7727],[-71.7314,-42.7771],[-71.7259,-42.7809],[-71.7251,-42.7875],[-71.7256,-42.7905],[-71.7219,-42.7933],[-71.7199,-42.7988],[-71.7204,-42.8003],[-71.7172,-42.8048],[-71.7163,-42.8161],[-71.7035,-42.8157],[-71.6987,-42.8128],[-71.6911,-42.8108],[-71.6859,-42.8105],[-71.6818,-42.807],[-71.6721,-42.8034],[-71.6629,-42.8048],[-71.6592,-42.808],[-71.657,-42.8079],[-71.657,-42.8079],[-71.6383,-42.8089],[-71.6312,-42.808],[-71.6276,-42.8092],[-71.626,-42.8146],[-71.6121,-42.8251],[-71.6086,-42.8287],[-71.6016,-42.8418],[-71.6028,-42.8446],[-71.6025,-42.8471],[-71.6039,-42.8486],[-71.6031,-42.8507],[-71.6041,-42.853],[-71.6031,-42.8549],[-71.6027,-42.8609],[-71.6006,-42.864],[-71.6005,-42.8673],[-71.5982,-42.8714],[-71.5981,-42.8738],[-71.595,-42.877],[-71.594,-42.882],[-71.6028,-42.886],[-71.6043,-42.8878],[-71.6012,-42.8942],[-71.6003,-42.8972],[-71.6008,-42.8995],[-71.5984,-42.9065],[-71.5921,-42.9123],[-71.5887,-42.9175],[-71.5912,-42.9251],[-71.5908,-42.9282],[-71.5919,-42.9298],[-71.5881,-42.9358],[-71.5844,-42.9388],[-71.5815,-42.9445],[-71.5825,-42.9466],[-71.585,-42.9486],[-71.5862,-42.9516],[-71.5914,-42.9538],[-71.5969,-42.9582],[-71.5951,-42.9622],[-71.5952,-42.9651],[-71.5853,-42.9685],[-71.574,-42.9752],[-71.5698,-42.9865],[-71.5668,-42.9894],[-71.5625,-42.9893],[-71.5577,-42.9921],[-71.5511,-42.9901],[-71.5397,-42.9965],[-71.5214,-42.9977],[-71.5167,-42.9973],[-71.5069,-42.9995],[-71.4997,-43.0027],[-71.4931,-43.0024],[-71.4879,-43.005],[-71.4852,-43.0041],[-71.4802,-43.0043],[-71.4789,-43.0069],[-71.4722,-43.01],[-71.4718,-43.0133],[-71.4677,-43.0166],[-71.4606,-43.0184],[-71.4587,-43.0197],[-71.4591,-43.0214],[-71.4644,-43.0252]] }
+    };
+
     const BORDERS = [
       { id: 'b1', num: 1, title: 'Paso Mamuil Malal (1.253 m)', dir: 'Chile → Argentinien', day: 'Tag 2 (20.11.)', coords: [-71.4830, -39.5810], note: 'Höchster Grenzpass der Route: PDI-Zettel vorweisen, notarielle Vollmacht und Rahmennummer der drei BMW GS bei der Aduana prüfen lassen.' },
       { id: 'b2', num: 2, title: 'Paso Futaleufú', dir: 'Argentinien → Chile', day: 'Tag 4 (22.11.)', coords: [-71.7320, -43.1840], note: 'Einstieg in die Carretera Austral: Erste strenge SAG-Kontrolle mit Koffer-Scan – letztes Obst und Sandwiches vorher verspeisen.' },
@@ -1345,16 +1350,29 @@
       { n: 10, title: 'Ripio-Ehrenkodex (Schotter-Etikette)', sa: 'Bei Gegenverkehr auf Schotter gehen beide Seiten deutlich vom Gas und weit nach aussen, um Steinschlag an Visier & Scheinwerfer zu verhindern.', ch: 'Schweiz: Auf durchgehendem Asphalt kaum ein Thema.' }
     ];
 
+    /* Offizielle Warnschilder als Vektorgrafik (Wikimedia Commons, gemeinfrei: Chile, Manual de Señalización de Tránsito;
+       Argentinien, Vialidad Nacional, Manual de Señalización Vertical 2017). Fotos echter Tafeln mit Lizenz und Urheber. */
+    const SIGN_IMG = {
+      'CL_PO-6': { file: 'signs/CL_PO-6.svg', label: 'Chile PO-6 · Animales salvajes' },
+      'CL_PO-5': { file: 'signs/CL_PO-5.svg', label: 'Chile PO-5 · Animales en la vía' },
+      'AR_P-27b': { file: 'signs/AR_P-27b.svg', label: 'Argentinien P-27 (b) · Animales salvajes' },
+      'AR_P-27a': { file: 'signs/AR_P-27a.svg', label: 'Argentinien P-27 (a) · Ganado' },
+      'AR_P-30': { file: 'signs/AR_P-30.svg', label: 'Argentinien P-30 · Viento' }
+    };
+    const SIGN_SRC = 'Wikimedia Commons, gemeinfrei (Ministerio de Transportes Chile; Vialidad Nacional Argentinien)';
     const ANIMAL_SIGNS = [
-      { icon: '🦙', name: 'Guanako', zone: 'Ruta 40, Feuerland & Torres del Paine – springen überraschend über Zäune.' },
-      { icon: '🦌', name: 'Huemul', zone: 'Carretera Austral / Cerro Castillo – stark gefährdetes chilenisches Wappentier.' },
-      { icon: '🐆', name: 'Puma', zone: 'Torres del Paine & Patagonia Park – Warntafeln in Dämmerungszonen.' },
-      { icon: '🐦', name: 'Ñandú / Choique', zone: 'Steppenstrassen – flugunfähige Sprinter schlagen plötzlich Haken.' },
-      { icon: '🐧', name: 'Magellan-Pinguin', zone: 'Küstennähe an der Magellanstrasse & Feuerland (Cruce de Pingüinos).' },
-      { icon: '🦌', name: 'Pudú', zone: 'Pucón bis nördliche Carretera Austral – kleinster Hirsch der Welt.' },
-      { icon: '🦊', name: 'Fuchs & Kondor', zone: 'Nationalparks – meist mit Zusatz „No alimentar“ (nicht füttern).' },
-      { icon: '🦫', name: 'Biber (Castor)', zone: 'Kuriosität auf Feuerland – stauen Bäche bis über den Strassenrand.' },
-      { icon: '🐄', name: 'Animales Sueltos', zone: 'Freilaufende Rinder, Pferde & Schafe auf offenen Estancia-Abschnitten.' }
+      { icon: '🦙', name: 'Guanako', signs: ['AR_P-27b', 'CL_PO-6'], zone: 'Ruta 40, Feuerland & Torres del Paine – springen überraschend über Zäune. Viele Provinzen stellen eigene Tafeln mit dem Guanako auf.', fotos: [
+        { file: 'signs/Guanako_Payunia_Matito.jpg', credit: 'Matito, CC BY-SA 2.0', page: 'https://commons.wikimedia.org/wiki/File:This_be_guanaco_country.jpg', text: 'Guanako-Tafel in der Payunia (Argentinien)' },
+        { file: 'signs/Guanako_Payunia_marssipa.jpg', credit: 'marssipa, CC BY-SA 2.0', page: 'https://commons.wikimedia.org/wiki/File:Payunia_-_IMG_1584.jpg', text: 'Dieselbe Tafel aus dem Auto' } ] },
+      { icon: '🦌', name: 'Huemul', signs: ['CL_PO-6'], zone: 'Carretera Austral / Cerro Castillo – stark gefährdetes chilenisches Wappentier; lokal eigene Huemul-Tafeln.' },
+      { icon: '🐆', name: 'Puma', signs: ['CL_PO-6'], zone: 'Torres del Paine & Patagonia Park – Warntafeln in Dämmerungszonen.' },
+      { icon: '🐦', name: 'Ñandú / Choique', signs: ['AR_P-27b'], zone: 'Steppenstrassen – flugunfähige Sprinter schlagen plötzlich Haken.' },
+      { icon: '🐧', name: 'Magellan-Pinguin', signs: ['AR_P-27b', 'CL_PO-6'], zone: 'Küstennähe an der Magellanstrasse & Feuerland (Cruce de Pingüinos, meist lokale Tafeln).' },
+      { icon: '🦌', name: 'Pudú', signs: ['CL_PO-6'], zone: 'Pucón bis nördliche Carretera Austral – kleinster Hirsch der Welt.' },
+      { icon: '🦊', name: 'Fuchs & Kondor', signs: ['CL_PO-6'], zone: 'Nationalparks – meist mit Zusatz „No alimentar“ (nicht füttern).' },
+      { icon: '🦫', name: 'Biber (Castor)', signs: ['AR_P-27b'], zone: 'Kuriosität auf Feuerland – stauen Bäche bis über den Strassenrand.' },
+      { icon: '🐄', name: 'Animales Sueltos', signs: ['CL_PO-5', 'AR_P-27a'], zone: 'Freilaufende Rinder, Pferde & Schafe auf offenen Estancia-Abschnitten.' },
+      { icon: '💨', name: 'Viento (Seitenwind)', signs: ['AR_P-30'], zone: 'Kein Tier, aber auf der Ruta 40 und in Feuerland der häufigste Grund zum Bremsen: Böen über 100 km/h.' }
     ];
 
     /* =======================================================================
@@ -2344,6 +2362,9 @@
       if (!s) return;
       drawerCtx = { type: 'stage', index: idx };
       MapEngine.setActivePin('stage', s.id);
+      const alt = ALT_ROUTES[s.id];
+      if (alt) { MapEngine.section = { coords: alt.coords, color: '#FF375F', multi: false }; MapEngine.drawSection(); }
+      else MapEngine.clearSection();
       MapEngine.flyTo(s.coords, 7.4, true);
 
       const sp = stagePhotos(s);
@@ -2357,6 +2378,12 @@
         ${files.length > 9 ? `<button onclick="openStageLightbox(${idx}, '${esc(files[9])}')" class="w-full py-2.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800">Alle ${files.length} Fotos dieser Etappe ansehen →</button>` : ''}
       ` : '';
 
+      const altHtml = alt ? `
+        <div class="p-3 rounded-xl space-y-1.5" style="background:var(--surface-elevated); border:2px solid #FF375F;">
+          <div class="text-xs font-semibold" style="color:#FF375F;">🔀 ${alt.name} · rund ${alt.km} km</div>
+          <div class="text-[11px] leading-snug" style="color:var(--text-muted);">${alt.text}</div>
+          <button onclick="MapEngine.showSection(ALT_ROUTES['${s.id}'].coords, '#FF375F')" class="text-[11px] font-semibold hover:underline" style="color:#FF375F;">🗺️ Auf der Karte zeigen</button>
+        </div>` : '';
       const linkedStory = s.storyLink ? STORYLINES.findIndex(st => st.id === s.storyLink) : -1;
       const storyBtn = linkedStory >= 0 ? `
         <button onclick="openStory(${linkedStory})" class="w-full py-3 px-4 rounded-xl text-left flex items-center justify-between text-xs font-medium" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
@@ -2400,6 +2427,7 @@
           </div>
 
           <p class="text-sm leading-relaxed" style="color:var(--text-muted);">${s.text}</p>
+          ${altHtml}
           ${storyBtn}
         </div>
       `;
@@ -2703,12 +2731,22 @@
         `).join('');
 
         const signsHtml = ANIMAL_SIGNS.map(a => `
-          <div class="p-2.5 rounded-xl flex items-center gap-3" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
-            <div class="sign-diamond"><span class="sign-diamond-inner">${a.icon}</span></div>
-            <div class="min-w-0">
-              <div class="text-xs font-semibold">${a.name}</div>
-              <div class="text-[11px] leading-snug" style="color:var(--text-muted);">${a.zone}</div>
+          <div class="p-2.5 rounded-xl space-y-2" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+            <div class="flex items-start gap-3">
+              <div class="flex gap-1.5 shrink-0">
+                ${a.signs.map(k => `<a href="img/${SIGN_IMG[k].file}" target="_blank" rel="noopener" title="${SIGN_IMG[k].label}"><img src="img/${SIGN_IMG[k].file}" alt="${SIGN_IMG[k].label}" class="w-14 h-14" loading="lazy" /></a>`).join('')}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold">${a.icon} ${a.name}</div>
+                <div class="text-[11px] leading-snug" style="color:var(--text-muted);">${a.zone}</div>
+                <div class="text-[10px] mt-0.5" style="color:var(--text-muted);">${a.signs.map(k => SIGN_IMG[k].label).join(' · ')}</div>
+              </div>
             </div>
+            ${a.fotos ? `<div class="grid grid-cols-2 gap-1.5">${a.fotos.map(p => `
+              <a href="img/${p.file}" target="_blank" rel="noopener" class="block rounded-lg overflow-hidden" style="border:1px solid var(--hairline);">
+                <img src="img/${p.file}" alt="${p.text}" loading="lazy" class="w-full h-28 object-cover" />
+                <div class="px-1.5 py-1 text-[10px] leading-tight" style="color:var(--text-muted);">${p.text} · Foto: ${p.credit}</div>
+              </a>`).join('')}</div>` : ''}
           </div>
         `).join('');
 
@@ -2776,6 +2814,7 @@
           <div class="space-y-2.5 pt-4" style="border-top:1px solid var(--hairline);">
             <span class="pill-res">◎ Recherchiert · Señales Preventivas (Gelbe Rauten)</span>
             <h3 class="text-base font-semibold">Tier-Verkehrsschilder entlang eurer Route</h3>
+            <p class="text-[11px]" style="color:var(--text-muted);">Die gelben Rauten sind die offiziellen Warnzeichen beider Länder (antippen öffnet sie gross). Für Guanako-, Pinguin- oder Huemul-Tafeln stellen Provinzen und Parks eigene Varianten auf; frei lizenzierte Fotos fanden wir nur von einer Guanako-Tafel. Quelle der Zeichen: ${SIGN_SRC}.</p>
             <div class="space-y-2">${signsHtml}</div>
           </div>
 
