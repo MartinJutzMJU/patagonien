@@ -1,6 +1,6 @@
 # patagonien
 
-Interaktive Karte «Im Wilden Süden 2026»: 4.473 km Patagonien und Feuerland auf drei BMW GS.
+Interaktive Karte «Im Wilden Süden 2026»: 4.626 km Patagonien und Feuerland auf drei BMW GS.
 
 - Freier Zugang: https://martinjutzmju.github.io/patagonien/ (nur ansehen)
 - Admin: https://martinjutzmju.github.io/patagonien/admin.html (Passwort)
@@ -36,4 +36,4 @@ Passwort vergessen: Die Kosten sind dann nicht mehr lesbar. `data/admin.enc.json
 
 ## Route
 
-Der Strassenverlauf je Etappe ist in `index.html` (`ROUTE_GEOMETRY`) fest gespeichert, einmal berechnet mit OSRM auf OpenStreetMap-Daten. Jede Etappe ist in Abschnitte nach Belag geteilt (Asphalt, Ripio, Fähre), der Belag stammt aus dem OSM-Tag `surface` der befahrenen Wege (Stand 12.2026). Der Ripio-Anteil je Etappe (`ripioPct`) ist daraus gerechnet. Tag 17 ist die Runde Puerto Natales – Cerro Castillo – Y-150 – Lago Pehoé – Y-290 – Puerto Natales. Kartenkacheln: Esri Canvas, ohne API-Key.
+Der Strassenverlauf je Etappe ist in `index.html` (`ROUTE_GEOMETRY`) fest gespeichert, einmal berechnet mit OSRM auf OpenStreetMap-Daten. Jede Etappe ist in Abschnitte nach Belag geteilt (Asphalt, Ripio, Fähre), der Belag stammt aus dem OSM-Tag `surface` der befahrenen Wege (Stand 12.2026). Der Ripio-Anteil je Etappe (`ripioPct`) ist daraus gerechnet. Die Etappen laufen von Hotel zu Hotel nach dem Roadbook, ergänzt um die Foto-GPS-Punkte (Los Alerces an Tag 3, Puerto Cisnes an Tag 5, Tag 7 statt Ruhetag bis Patagonia Acres). Tag 17 ist der Big Loop Cerro Castillo – Y-150 – Lago Pehoé – Y-290 – Puerto Natales. Kartenkacheln: Esri Canvas, ohne API-Key.
