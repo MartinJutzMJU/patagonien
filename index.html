@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Wilder Süden" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Im Wilden Süden 2026 — Patagonien Map-as-the-OS (Variante A)</title>
-  <meta name="description" content="4.626 km Patagonien & Feuerland auf drei BMW GS: Martin (BMW F 900 GS), Amos & Walti (2× BMW R 1300 GS). 19.11.–06.12.2026." />
+  <title>Im Wilden Süden 2026 - Patagonien</title>
+  <meta name="description" content="Im Wilden Süden 2026 - Patagonien" />
 
   <!-- Modus: freier Zugang (Standard) oder Admin (?admin, admin.html). Der Admin-Modus
        zeigt nur die Bedienelemente; Schreiben und Kosten brauchen das Passwort (admin/admin.js). -->
@@ -383,8 +383,17 @@
     /* Sichere Bereiche (Notch, Home-Balken, Querformat) */
     body > header { top: calc(12px + env(safe-area-inset-top)) !important; left: calc(12px + env(safe-area-inset-left)) !important; right: calc(12px + env(safe-area-inset-right)) !important; }
     body > footer { bottom: calc(12px + env(safe-area-inset-bottom)) !important; left: calc(12px + env(safe-area-inset-left)) !important; right: calc(12px + env(safe-area-inset-right)) !important; }
+    @media (max-width: 639px) {
+      .hdr-year { display: block; font-size: 10px; font-weight: 600; opacity: .65; letter-spacing: 0; }
+      .hdr-sep { display: none; }
+    }
+    @media (max-width: 380px) {
+      .pass-par { display: none; }
+      body > header .gap-1\.5 { gap: 3px !important; }
+      body > header button.px-2\.5 { padding-left: 6px !important; padding-right: 6px !important; }
+      body > header > div { padding-left: 10px; padding-right: 6px; }
+    }
     @media (max-width: 420px) {
-      .hdr-year { display: none; }
       body > header .gap-1\.5 { gap: 4px; }
       body > header button.px-2\.5 { padding-left: 8px; padding-right: 8px; }
     }
@@ -733,8 +742,7 @@
       <!-- Links: Titel -->
       <button onclick="resetOverview()" class="text-left shrink-0 flex items-center gap-2.5" title="Gesamtübersicht Patagonien">
         <div class="leading-tight">
-          <div class="text-xs sm:text-[13px] font-bold tracking-tight whitespace-nowrap">IM WILDEN SÜDEN<span class="hdr-year"> · 2026</span></div>
-          <div class="text-[10px] hidden sm:block" style="color:var(--text-muted);">4.626 km · 18 Tage · 19.11.–06.12.2026 · 3× BMW GS</div>
+          <div class="text-xs sm:text-[13px] font-bold tracking-tight whitespace-nowrap">Im Wilden Süden 2026<span class="hdr-year"><span class="hdr-sep"> - </span>Patagonien</span></div>
         </div>
       </button>
 
@@ -753,7 +761,7 @@
           💰 <span class="hidden sm:inline">Kosten</span>
         </button>
         <button onclick="openPassModal()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#0A84FF] text-white hover:opacity-95" title="Patagonien-Reisepass">
-          🛂 <span class="hidden sm:inline">Reisepass </span>(<span id="nav-pass-count">0/14</span>)
+          🛂 <span class="hidden sm:inline">Reisepass </span><span class="pass-par">(</span><span id="nav-pass-count">0/14</span><span class="pass-par">)</span>
         </button>
         <button onclick="toggleTheme()" id="btn-theme" class="w-8 h-8 rounded-full flex items-center justify-center text-xs" style="background:var(--pill-res-bg); color:var(--text);" title="Hell / Dunkel umschalten">
           ☀
