@@ -133,23 +133,8 @@
         </div>
       </div>
 
-      <div id="modal-costs" class="fixed inset-0 z-[75] hidden bg-black/85 p-0 sm:p-4 flex items-center justify-center">
-        <div class="w-full h-full max-w-6xl apple-surface sm:rounded-2xl flex flex-col overflow-hidden" style="background:var(--surface-solid);">
-          <div class="px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0" style="border-bottom:1px solid var(--hairline);">
-            <div>
-              <h2 class="text-lg sm:text-2xl font-semibold tracking-tight">💰 Kosten der Reise</h2>
-              <p class="text-xs mt-0.5" style="color:var(--text-muted);">Nur im Admin-Bereich sichtbar · verschlüsselt im Repo gespeichert</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span id="costs-dirty" class="hidden text-[11px] text-[#ff9f0a]">● nicht gespeichert</span>
-              <button onclick="AdminApp.exportCsv()" class="px-3.5 py-2 rounded-full text-xs font-medium" style="background:var(--pill-res-bg);">↓ CSV</button>
-              <button onclick="AdminApp.exportJson()" class="px-3.5 py-2 rounded-full text-xs font-medium" style="background:var(--pill-res-bg);">↓ JSON</button>
-              <button onclick="AdminApp.saveCosts()" id="btn-costs-save" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#30D158] text-black">🔒 Speichern</button>
-              <button onclick="AdminApp.closeCosts()" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
-            </div>
-          </div>
-          <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6" id="costs-body"></div>
-        </div>
+      <div id="modal-costs" class="fixed inset-0 z-[75] hidden bg-black/70 flex items-stretch sm:items-center justify-center sm:p-4">
+        <div id="costs-app" class="sp-app w-full sm:max-w-md h-full sm:h-[92vh] sm:rounded-[28px] overflow-hidden relative flex flex-col"></div>
       </div>
 
       <div id="modal-lokal" class="fixed inset-0 z-[120] hidden bg-black/80 p-4 flex items-center justify-center">
@@ -220,7 +205,46 @@
       .cost-table td, .cost-table th { padding:7px 8px; border-bottom:1px solid var(--hairline); text-align:left; white-space:nowrap; }
       .cost-table th { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; }
       .cost-table td.num, .cost-table th.num { text-align:right; font-variant-numeric:tabular-nums; }
-      .cost-bar { height:8px; border-radius:9999px; background:#30d158; }`;
+      .cost-bar { height:8px; border-radius:9999px; background:#30d158; }
+      .sp-app { background:var(--surface-solid); color:var(--text); font-size:15px; }
+      .sp-top { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 16px 8px; }
+      .sp-top-title { font-weight:600; font-size:15px; text-align:center; }
+      .sp-scroll { flex:1; overflow-y:auto; padding:6px 16px 16px; -webkit-overflow-scrolling:touch; }
+      .sp-h1 { font-size:30px; font-weight:700; letter-spacing:-.02em; margin:4px 4px 14px; }
+      .sp-card { background:var(--surface-elevated); border-radius:20px; overflow:hidden; }
+      .sp-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 18px; min-height:52px; }
+      .sp-row + .sp-row, .sp-card > * + .sp-row { border-top:1px solid var(--hairline); }
+      .sp-link { justify-content:center; color:#0A84FF; font-weight:500; }
+      .sp-chev { color:var(--text-muted); font-weight:400; font-size:20px; line-height:1; }
+      .sp-head { font-size:13px; font-weight:600; margin:22px 6px 7px; }
+      .sp-pill { padding:8px 16px; border-radius:9999px; background:var(--surface-elevated); font-weight:500; font-size:14px; }
+      .sp-circle { width:42px; height:42px; border-radius:9999px; background:var(--surface-elevated); display:flex; align-items:center; justify-content:center; font-size:20px; }
+      .sp-ok { background:#30D158; color:#000; font-weight:700; }
+      .sp-ok-pill { background:#30D158; color:#000; font-weight:600; }
+      .sp-chip { padding:7px 18px; border-radius:9999px; background:var(--surface-elevated); color:#0A84FF; font-weight:600; font-size:13px; }
+      .sp-title-in { width:100%; background:transparent; text-align:center; font-size:20px; padding:16px; outline:none; color:var(--text); }
+      .sp-input { background:transparent; outline:none; color:var(--text); border:0; padding:2px 0; }
+      .sp-input::placeholder, .sp-title-in::placeholder { color:var(--text-muted); }
+      .sp-select { background:transparent; color:var(--text); font-weight:600; text-align:right; outline:none; max-width:60%; }
+      .sp-switch { appearance:none; width:50px; height:30px; border-radius:9999px; background:rgba(120,120,128,.4); position:relative; transition:background .2s; cursor:pointer; }
+      .sp-switch::after { content:''; position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:9999px; background:#fff; transition:left .2s; }
+      .sp-switch:checked { background:#30D158; } .sp-switch:checked::after { left:22px; }
+      .sp-bottom { position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:space-between; align-items:center; padding:10px 18px calc(14px + env(safe-area-inset-bottom)); pointer-events:none; }
+      .sp-tabs { display:flex; gap:4px; padding:5px; border-radius:9999px; background:var(--surface-elevated); box-shadow:0 6px 24px rgba(0,0,0,.35); pointer-events:auto; }
+      .sp-tabs button { display:flex; flex-direction:column; align-items:center; font-size:11px; font-weight:600; padding:6px 16px; border-radius:9999px; color:var(--text-muted); }
+      .sp-tabs button span { font-size:17px; line-height:1.2; }
+      .sp-tabs button.on { background:rgba(10,132,255,.18); color:#0A84FF; }
+      .sp-plus { width:60px; height:60px; border-radius:9999px; background:var(--surface-elevated); font-size:30px; font-weight:300; box-shadow:0 6px 24px rgba(0,0,0,.35); pointer-events:auto; }
+      .sp-dim { position:absolute; inset:0; background:rgba(0,0,0,.45); }
+      .sp-sheet { position:absolute; left:14px; right:14px; bottom:calc(18px + env(safe-area-inset-bottom)); background:var(--surface-elevated); border-radius:24px; padding:8px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+      .sp-sheet-row { display:flex; align-items:center; gap:12px; width:100%; padding:12px 12px; border-radius:16px; }
+      .sp-sheet-row:hover { background:rgba(127,127,127,.12); }
+      .sp-avatar { width:40px; height:40px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; background:rgba(127,127,127,.18); flex-shrink:0; }
+      .sp-avatar.on { background:#0A84FF; color:#fff; }
+      .sp-step { width:30px; height:30px; border-radius:9999px; background:rgba(127,127,127,.18); font-weight:700; }
+      .sp-seg { display:flex; padding:3px; border-radius:12px; background:var(--surface-elevated); margin-bottom:12px; }
+      .sp-seg button { flex:1; padding:7px 0; border-radius:9px; font-size:13px; font-weight:600; color:var(--text-muted); }
+      .sp-seg button.on { background:#0A84FF; color:#fff; }`;
     document.head.appendChild(st);
   }
 
@@ -658,10 +682,9 @@
     return p.filter(x => x && x !== 'Gemeinsam');
   }
   function payers() { return [...members(), 'Gemeinsam']; }
-  function toChf(k) {
-    const rate = Number(session.bundle.kurse[k.waehrung] ?? 0);
-    return Number(k.betrag || 0) * rate;
-  }
+  // Kurs pro Ausgabe (z. B. aus dem Splid-Import), sonst der Kurs der Währung
+  function rateOf(k) { return k.waehrung === 'CHF' ? 1 : Number(k.kurs ?? session.bundle.kurse[k.waehrung] ?? 0); }
+  function toChf(k) { return Number(k.betrag || 0) * rateOf(k); }
   function isTransfer(k) { return k.typ === 'ausgleich'; }
   // Anteile einer Ausgabe in CHF je Person
   function sharesOf(k) {
@@ -671,7 +694,7 @@
     const ps = Array.isArray(t.personen) && t.personen.length ? t.personen : members();
     const out = {};
     if (t.modus === 'betraege') {
-      const rate = Number(session.bundle.kurse[k.waehrung] ?? 0);
+      const rate = rateOf(k);
       ps.forEach(p => { out[p] = Number((t.werte || {})[p] || 0) * rate; });
       return out;
     }
@@ -707,7 +730,7 @@
   // Ausgleich mit möglichst wenigen Zahlungen (grösster Schuldner an grössten Gläubiger)
   function settlements(bal) {
     const cr = [], db = [];
-    Object.entries(bal).forEach(([p, v]) => { const c = Math.round(v * 100); if (c > 0) cr.push([p, c]); else if (c < 0) db.push([p, -c]); });
+    Object.entries(bal).forEach(([p, v]) => { const c = Math.sign(v) * Math.round(Math.abs(v) * 100 + 1e-6); if (c > 0) cr.push([p, c]); else if (c < 0) db.push([p, -c]); });
     const out = [];
     while (cr.length && db.length) {
       cr.sort((a, b) => b[1] - a[1]); db.sort((a, b) => b[1] - a[1]);
@@ -752,7 +775,7 @@
         badge: `${esc(k.kategorie)} · ${esc(stageLabel(k.etappe))}`,
         title: `${Number(k.betrag).toLocaleString('de-CH')} ${k.waehrung} · ${k.beschreibung || k.kategorie}`,
         sub: `${k.bezahltVon} bezahlt · ${teilenText(k)}${c.wo ? ' · ' + c.wo : ''}`,
-        onclick: () => { editId = k.id; draft = null; openCosts(true); }
+        onclick: () => { ui.view = 'detail'; ui.id = k.id; openCosts(); }
       };
     }).filter(Boolean));
   }
@@ -787,218 +810,383 @@
       </div>`;
   }
 
+  /* ---------------- Oberfläche Kosten: einfach wie eine Kostenteilungs-App ----------------
+     Übersicht (Salden, Abrechnen, mehr) · Ausgaben (nach Datum) · «+» (Ausgabe, Zahlung, Person).
+     Jede Änderung wird nach kurzer Pause automatisch verschlüsselt gespeichert. */
+  let ui = { tab: 'uebersicht', view: null, id: null, picker: null, sheet: false, more: false, formMore: false };
+  let form = null;
+  let changeSeq = 0, savedSeq = 0, saveTimer = null, saving = false;
+  const CUR_SYM = { CHF: 'CHF', EUR: '€', USD: '$', GBP: '£', CLP: 'CLP', ARS: 'ARS' };
+  const todayIso = () => new Date().toISOString().slice(0, 10);
+  function money(v, cur = 'CHF') {
+    const dec = ['CLP', 'ARS'].includes(cur) ? 0 : 2;
+    const n = Number(v) || 0;
+    return `${n < 0 ? '−' : ''}${CUR_SYM[cur] || cur} ${Math.abs(n).toLocaleString('de-CH', { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
+  }
+  function initials(p) { const w = String(p).trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : String(p).slice(0, 2)).toUpperCase(); }
+  function catIcon(c) {
+    const m = [[/Ausgleich/, '➡️'], [/Essen/, '🍽️'], [/Bar|Café/, '☕'], [/Unterkunft/, '🛏️'], [/Anreise|Bahn/, '🚄'], [/Flug|Flüge/, '✈️'], [/Treibstoff/, '⛽'],
+      [/Maut|Parkier/, '🛣️'], [/Fähre/, '⛴️'], [/Motorrad/, '🏍️'], [/Mietauto/, '🚗'], [/Eintritt|Park|Führung/, '🎟️'], [/Einkäufe/, '🛍️'], [/Service|Ausrüstung/, '🔧'], [/Versicherung/, '🛡️']];
+    const f = m.find(([re]) => re.test(c || ''));
+    return f ? f[1] : '🧺';
+  }
+  function guessCategory(title) {
+    const t = String(title || '').toLowerCase();
+    const rules = [
+      [/bar\b|café|cafe|kaffee|absacker|apéro|apero|drink/, ['Bar & Café', 'Essen & Trinken']],
+      [/bier|essen|mittag|abend|frühst|snack|wein|restaurant|pizza|asado|glace|nacht|zmittag|einkauf|super|lebensmittel|saufen|cerveza|empanada/, ['Essen & Trinken']],
+      [/benzin|tank|nafta|combustible|sprit|fuel|ypf|copec|petrobras|axion/, ['Treibstoff']],
+      [/hotel|hostal|hoster|lodge|unterkunft|camping|übernacht|zimmer|cabaña|cabana|refugio|airbnb/, ['Unterkunft']],
+      [/fähre|faehre|ferry|barcaza|transbordador|peaje|maut|vignette|parkier|parking/, ['Fähren & Maut', 'Maut & Parkieren']],
+      [/flug(?!hafen)|sitzpl|sitzreserv|gepäck|airline|latam|iberia|swiss/, ['Flüge', 'Anreise & Bahn']],
+      [/tgv|zug|bahn|sbb|sncf/, ['Anreise & Bahn']],
+      [/eintritt|ticket|entrada|museum|tour|park|führung/, ['Parks & Eintritte', 'Eintritte & Führungen']],
+      [/reifen|service|werkstatt|kette|öl\b|ersatzteil|mechanik/, ['Service & Ausrüstung']],
+      [/versicher|seguro/, ['Versicherung']],
+      [/miete|rent|alquiler/, ['Motorradmiete', 'Mietauto']],
+    ];
+    for (const [re, cats] of rules) if (re.test(t)) { const c = cats.find(x => CATEGORIES.includes(x)); if (c) return c; }
+    return CATEGORIES.includes('Sonstiges') ? 'Sonstiges' : CATEGORIES[CATEGORIES.length - 1];
+  }
+  function fmtDateLong(iso) {
+    if (!iso) return 'Ohne Datum';
+    const d = new Date(iso + 'T12:00:00');
+    return d.toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
   function setDirty(v) {
     costsDirty = v;
     const d = $('costs-dirty');
-    if (d) d.classList.toggle('hidden', !v);
+    if (!d) return;
+    d.textContent = saving ? 'speichert …' : v ? (session && session.bundle.token ? '● wird gespeichert' : '● nicht gespeichert (Token fehlt)') : '✓ gespeichert';
+    d.style.color = v ? '#ff9f0a' : 'var(--text-muted)';
   }
-
-  function renderCosts() {
-    const b = session.bundle;
-    const list = [...b.kosten].sort((x, y) => String(x.datum).localeCompare(String(y.datum)));
-    const ausg = list.filter(k => !isTransfer(k));
-    const total = ausg.reduce((s, k) => s + toChf(k), 0);
-    const byCat = {};
-    ausg.forEach(k => { byCat[k.kategorie] = (byCat[k.kategorie] || 0) + toChf(k); });
-    const { bal, paid, owed } = balances();
-    Object.keys(bal).forEach(p => { if (Math.abs(bal[p]) < 0.005) bal[p] = 0; });
-    const plan = settlements(bal);
-    const mem = members();
-    const catMax = Math.max(1, ...Object.values(byCat));
-    const tile = (label, val, sub = '') => `
-      <div class="rounded-2xl p-4" style="background:var(--surface-elevated);">
-        <div class="text-[11px] uppercase tracking-wide" style="color:var(--text-muted);">${label}</div>
-        <div class="text-xl font-semibold mt-1" style="font-variant-numeric:tabular-nums;">${val}</div>
-        ${sub ? `<div class="text-[11px] mt-0.5" style="color:var(--text-muted);">${sub}</div>` : ''}
-      </div>`;
-    const opt = (arr, sel) => arr.map(v => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
-    const ed = editId ? b.kosten.find(k => k.id === editId) : null;
-    const d0 = ed || draft || {};
-    const curs = Object.keys(b.kurse);
-    const t = d0.teilen || {};
-    const tp = Array.isArray(t.personen) && t.personen.length ? t.personen : mem;
-    const modus = t.modus || 'gleich';
-    const lokOpts = LOKALE.map(l => `<option value="${esc(l.id)}" ${d0.lokal === l.id ? 'selected' : ''}>${esc((STAGES.find(s => s.id === l.stage) || {}).day || '')} · ${esc((LOKAL_ARTEN[l.art] || {}).label || '')} · ${esc(l.name)}</option>`).join('');
-    const stays = typeof hotelStays === 'function' ? hotelStays() : [];
-    const hotOpts = stays.map(s => `<option value="${s.id}" ${d0.hotel === s.id ? 'selected' : ''}>${esc(s.label)} · ${esc(s.info.name || s.ort)}</option>`).join('');
-
-    $('costs-body').innerHTML = `
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        ${tile('Total', chf(total), `${ausg.length} Ausgaben`)}
-        ${tile('Pro Person', chf(total / Math.max(1, mem.length)), `${mem.length} ${mem.length === 1 ? 'Person' : 'Personen'}`)}
-        ${tile('Pro km', chf(total / TOTAL_KM), `${TOTAL_KM.toLocaleString('de-CH')} km`)}
-        ${tile('Pro Tag', chf(total / TOTAL_DAYS), `${TOTAL_DAYS} Tage`)}
-      </div>
-
-      <div class="grid md:grid-cols-2 gap-6">
-        <div>
-          <h3 class="text-sm font-semibold mb-2">⚖️ Ausgleich</h3>
-          <div class="text-[11px] mb-2" style="color:var(--text-muted);">Bezahlt minus Anteil. Positiv: bekommt Geld zurück.</div>
-          ${mem.map(p => `
-            <div class="flex items-center justify-between py-1.5 text-xs gap-2" style="border-bottom:1px solid var(--hairline);">
-              <span class="font-medium">${esc(p)}</span>
-              <span style="color:var(--text-muted); font-variant-numeric:tabular-nums;">bezahlt ${chf(paid[p] || 0)} · Anteil ${chf(owed[p] || 0)}</span>
-              <span class="font-semibold" style="font-variant-numeric:tabular-nums; color:${(bal[p] || 0) >= 0.005 ? '#30D158' : (bal[p] || 0) <= -0.005 ? '#ff453a' : 'var(--text)'};">${(bal[p] || 0) >= 0 ? '+' : ''}${chf(bal[p] || 0)}</span>
-            </div>`).join('')}
-          <div class="mt-3 space-y-1.5">
-            ${plan.length ? plan.map((z, i) => `
-              <div class="flex items-center justify-between gap-2 text-xs p-2 rounded-xl" style="background:var(--surface-elevated);">
-                <span><b>${esc(z.von)}</b> → <b>${esc(z.an)}</b> · ${chf(z.chf)}</span>
-                <button onclick="AdminApp.settle(${i})" class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-black bg-[#30D158]">✓ Bezahlt</button>
-              </div>`).join('') : `<div class="text-xs" style="color:var(--text-muted);">${ausg.length ? '✓ Alles ausgeglichen.' : 'Noch keine Ausgaben.'}</div>`}
-          </div>
-          <h3 class="text-sm font-semibold mt-5 mb-2">Mitreisende</h3>
-          <div class="flex gap-2">
-            <input id="cost-members" value="${esc(mem.join(', '))}" class="admin-input" placeholder="Namen, mit Komma getrennt" />
-            <button onclick="AdminApp.setMembers()" class="admin-btn shrink-0">OK</button>
-          </div>
-          <div class="text-[10px] mt-1" style="color:var(--text-muted);">Namen bleiben verschlüsselt. «Gemeinsam» ist die gemeinsame Kasse.</div>
-        </div>
-        <div>
-          <h3 class="text-sm font-semibold mb-2">Nach Kategorie</h3>
-          ${Object.keys(byCat).length ? Object.entries(byCat).sort((a, c) => c[1] - a[1]).map(([c, v]) => `
-            <div class="flex items-center gap-3 py-1 text-xs">
-              <div class="w-36 shrink-0 truncate">${esc(c)}</div>
-              <div class="flex-1"><div class="cost-bar" style="width:${Math.max(2, v / catMax * 100)}%;"></div></div>
-              <div class="w-28 text-right" style="font-variant-numeric:tabular-nums;">${chf(v)}</div>
-            </div>`).join('') : '<div class="text-xs" style="color:var(--text-muted);">Noch keine Einträge.</div>'}
-          <h3 class="text-sm font-semibold mt-5 mb-2 flex items-center gap-2">Wechselkurse <span class="font-normal" style="color:var(--text-muted);">(CHF pro Einheit${b.kurseStand ? ', EZB ' + esc(b.kurseStand) : ''})</span>
-            <button onclick="AdminApp.fetchRates()" class="ml-auto px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">↻ EZB-Kurse</button></h3>
-          <div class="flex flex-wrap gap-2">
-            ${curs.filter(c => c !== 'CHF').map(c => `
-              <label class="text-xs flex items-center gap-1.5">${c}
-                <input type="number" step="any" min="0" value="${b.kurse[c]}" onchange="AdminApp.setRate('${c}', this.value)" class="admin-input" style="width:110px; padding:6px 8px;" />
-              </label>`).join('')}
-          </div>
-        </div>
-      </div>
-
-      <div id="cost-form-wrap">
-        <h3 class="text-sm font-semibold mb-2">${ed ? (isTransfer(ed) ? 'Ausgleichszahlung bearbeiten' : 'Ausgabe bearbeiten') : 'Neue Ausgabe'}</h3>
-        <form id="cost-form" class="grid grid-cols-2 md:grid-cols-8 gap-2 items-end">
-          <input name="datum" type="date" value="${esc(d0.datum || stageDate(d0.etappe) || new Date().toISOString().slice(0, 10))}" class="admin-input md:col-span-1" required />
-          <select name="etappe" class="admin-input md:col-span-1"><option value="">Etappe —</option>${STAGES.map(s => `<option value="${s.id}" ${d0.etappe === s.id ? 'selected' : ''}>${s.label} · ${s.date}</option>`).join('')}</select>
-          <select name="kategorie" class="admin-input md:col-span-1">${opt(isTransfer(d0) ? ['Ausgleich'] : CATEGORIES, d0.kategorie || CATEGORIES[0])}</select>
-          <input name="beschreibung" value="${esc(d0.beschreibung || '')}" placeholder="Beschreibung (z. B. TGV Zürich–Paris)" class="admin-input col-span-2 md:col-span-2" />
-          <input name="betrag" type="number" step="any" min="0" value="${d0.betrag ?? ''}" placeholder="Betrag" class="admin-input" required />
-          <select name="waehrung" class="admin-input">${opt(curs, d0.waehrung || DEFAULT_CUR)}</select>
-          <label class="text-[10px]" style="color:var(--text-muted);">Bezahlt von<select name="bezahltVon" class="admin-input">${opt(payers(), d0.bezahltVon || mem[0] || 'Gemeinsam')}</select></label>
-          ${isTransfer(d0) ? `<label class="col-span-2 text-[10px]" style="color:var(--text-muted);">an<select name="an" class="admin-input">${opt(mem, d0.an)}</select></label>` : `
-          <div class="col-span-2 md:col-span-8 p-3 rounded-xl space-y-2" style="background:var(--surface-elevated);">
-            <div class="flex flex-wrap items-center gap-3 text-xs">
-              <span class="font-semibold">Aufteilen</span>
-              ${[['gleich', 'gleich'], ['anteile', 'nach Anteilen'], ['betraege', 'nach Beträgen']].map(([v, l]) => `<label class="flex items-center gap-1"><input type="radio" name="modus" value="${v}" ${modus === v ? 'checked' : ''} onchange="AdminApp.modusChanged()" /> ${l}</label>`).join('')}
-            </div>
-            <div class="flex flex-wrap gap-2">
-              ${mem.map(p => `
-                <label class="flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg" style="border:1px solid var(--hairline);">
-                  <input type="checkbox" name="teil" value="${esc(p)}" ${tp.includes(p) ? 'checked' : ''} /> ${esc(p)}
-                  <input type="number" step="any" min="0" name="wert_${esc(p)}" value="${(t.werte || {})[p] ?? (modus === 'betraege' ? '' : 1)}" class="admin-input cost-wert" style="width:74px; padding:4px 6px; ${modus === 'gleich' ? 'display:none;' : ''}" />
-                </label>`).join('')}
-            </div>
-          </div>
-          <label class="col-span-2 md:col-span-3 text-[10px]" style="color:var(--text-muted);">Lokal (Kulinarik)
-            <select name="lokal" onchange="AdminApp.lokalChanged(this.value)" class="admin-input"><option value="">—</option>${lokOpts}</select></label>
-          ${d0.anreise ? `<input type="hidden" name="anreise" value="${esc(d0.anreise)}" />` : ''}
-          ${stays.length ? `<label class="col-span-2 md:col-span-2 text-[10px]" style="color:var(--text-muted);">Hotel
-            <select name="hotel" class="admin-input"><option value="">—</option>${hotOpts}</select></label>` : ''}`}
-          <label class="col-span-2 md:col-span-${stays.length ? 3 : 5} text-[10px]" style="color:var(--text-muted);">Ort und Position (Breite, Länge oder Karten-Link)
-            <span class="flex gap-1">
-              <input name="ort" value="${esc(d0.ort || '')}" placeholder="Ort" class="admin-input" />
-              <input name="coords" value="${Array.isArray(d0.coords) ? d0.coords[1] + ', ' + d0.coords[0] : ''}" placeholder="48.85, 2.35" class="admin-input" />
-              <button type="button" onclick="AdminApp.hereCoords()" title="Aktuelle Position" class="shrink-0 px-2.5 rounded-full text-xs" style="background:var(--pill-res-bg);">📍</button>
-            </span></label>
-          <div class="col-span-2 md:col-span-8 flex flex-wrap gap-2">
-            <button class="admin-btn">${ed ? 'Übernehmen' : '+ Hinzufügen'}</button>
-            ${ed || draft ? '<button type="button" onclick="AdminApp.cancelEdit()" class="admin-btn" style="background:var(--pill-res-bg); color:var(--text);">Abbrechen</button>' : ''}
-          </div>
-        </form>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="cost-table w-full text-xs">
-          <thead><tr><th>Datum</th><th>Etappe</th><th>Kategorie</th><th>Beschreibung</th><th class="num">Betrag</th><th class="num">CHF</th><th>Bezahlt von</th><th>Aufteilung</th><th>Ort</th><th></th></tr></thead>
-          <tbody>
-            ${list.map(k => {
-              const c = costCoords(k);
-              return `
-              <tr style="${isTransfer(k) ? 'opacity:.7;' : ''}">
-                <td>${esc(k.datum)}</td>
-                <td>${esc(stageLabel(k.etappe))}</td>
-                <td>${esc(k.kategorie)}</td>
-                <td class="max-w-[220px] truncate">${k.lokal ? '🍽️ ' : ''}${k.hotel ? '🛏️ ' : ''}${k.anreise ? '🚄 ' : ''}${esc(k.beschreibung || '')}</td>
-                <td class="num">${Number(k.betrag).toLocaleString('de-CH')} ${esc(k.waehrung)}</td>
-                <td class="num">${chf(toChf(k))}</td>
-                <td>${esc(k.bezahltVon)}</td>
-                <td class="max-w-[160px] truncate">${esc(teilenText(k))}</td>
-                <td>${c && !isTransfer(k) ? `<button onclick="AdminApp.showCostOnMap('${k.id}')" title="${esc(c.wo)}">📍</button>` : ''}</td>
-                <td class="num">
-                  <button onclick="AdminApp.editCost('${k.id}')" title="Bearbeiten">✎</button>
-                  <button onclick="AdminApp.deleteCost('${k.id}')" title="Löschen" class="ml-2 text-[#ff453a]">✕</button>
-                </td>
-              </tr>`; }).join('') || '<tr><td colspan="10" style="color:var(--text-muted);">Noch keine Kosten erfasst.</td></tr>'}
-          </tbody>
-        </table>
-      </div>`;
-
-    $('cost-form').addEventListener('submit', ev => {
-      ev.preventDefault();
-      const f = new FormData(ev.target);
-      const coords = parseCoords(f.get('coords'));
-      if (coords === undefined) return showToast('Position nicht erkannt: «Breite, Länge» oder einen Karten-Link eintragen.');
-      const entry = {
-        id: editId || uid(),
-        datum: f.get('datum'),
-        etappe: f.get('etappe'),
-        kategorie: f.get('kategorie'),
-        beschreibung: String(f.get('beschreibung') || '').trim(),
-        betrag: Number(f.get('betrag')),
-        waehrung: f.get('waehrung'),
-        bezahltVon: f.get('bezahltVon')
-      };
-      if (!(entry.betrag >= 0)) return showToast('Bitte einen gültigen Betrag eingeben.');
-      if (isTransfer(d0)) { entry.typ = 'ausgleich'; entry.an = f.get('an'); }
-      else {
-        const m = f.get('modus') || 'gleich';
-        const personen = f.getAll('teil');
-        if (!personen.length) return showToast('Mindestens eine Person zum Aufteilen wählen.');
-        const teilen = { modus: m, personen };
-        if (m !== 'gleich') {
-          teilen.werte = {};
-          personen.forEach(p => { teilen.werte[p] = Number(f.get('wert_' + p)) || 0; });
-          if (m === 'betraege') {
-            const sum = Object.values(teilen.werte).reduce((a, v) => a + v, 0);
-            if (Math.abs(sum - entry.betrag) > 0.011) return showToast(`Die Beträge ergeben ${sum.toLocaleString('de-CH')}, die Ausgabe ${entry.betrag.toLocaleString('de-CH')}.`);
-          }
-        }
-        const allEqual = m === 'gleich' && personen.length === members().length;
-        if (!allEqual) entry.teilen = teilen;
-        if (f.get('lokal')) entry.lokal = f.get('lokal');
-        if (f.get('hotel')) entry.hotel = f.get('hotel');
-        if (f.get('anreise')) entry.anreise = f.get('anreise');
-      }
-      const ort = String(f.get('ort') || '').trim();
-      if (ort) entry.ort = ort;
-      if (coords) entry.coords = coords;
-      if (editId) b.kosten = b.kosten.map(k => (k.id === editId ? entry : k));
-      else b.kosten.push(entry);
-      editId = null; draft = null;
-      setDirty(true);
-      afterCostChange();
-    });
-    setDirty(costsDirty);
-  }
-  function afterCostChange() {
-    renderCosts();
+  function markChanged() {
+    changeSeq++;
+    setDirty(true);
     refreshCostPins();
     if (typeof afterLokaleChange === 'function') afterLokaleChange(true);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(autoSave, 1500);
+  }
+  const afterCostChange = () => { markChanged(); renderCosts(); };
+  async function autoSave() {
+    if (!session || !costsDirty) return;
+    if (saving) { saveTimer = setTimeout(autoSave, 1500); return; }
+    if (!session.bundle.token) { setDirty(true); return; }
+    saving = true; setDirty(true);
+    const seq = changeSeq;
+    try {
+      await saveBundle(`Kosten: ${session.bundle.kosten.length} Einträge (verschlüsselt)`);
+      savedSeq = seq;
+      saving = false;
+      setDirty(changeSeq !== savedSeq);
+      if (changeSeq !== savedSeq) saveTimer = setTimeout(autoSave, 1500);
+    } catch (e) {
+      saving = false; setDirty(true);
+      showToast('Speichern fehlgeschlagen: ' + e.message);
+    }
+  }
+  async function saveCosts() { clearTimeout(saveTimer); await autoSave(); }
+
+  function go(patch) { Object.assign(ui, patch); renderCosts(); const sc = $('sp-scroll'); if (sc && patch.view !== undefined) sc.scrollTop = 0; }
+
+  /* ---- Bausteine ---- */
+  const row = (left, right = '', onclick = '', chevron = !!onclick) => `
+    <${onclick ? 'button type="button"' : 'div'} ${onclick ? `onclick="${onclick}"` : ''} class="sp-row w-full text-left">
+      <span class="min-w-0 truncate">${left}</span>
+      <span class="flex items-center gap-2 shrink-0 font-semibold" style="font-variant-numeric:tabular-nums;">${right}${chevron ? '<span class="sp-chev">›</span>' : ''}</span>
+    </${onclick ? 'button' : 'div'}>`;
+  const card = inner => `<div class="sp-card">${inner}</div>`;
+  const head = t => `<div class="sp-head">${t}</div>`;
+  function topBar(left, right = '', title = '') {
+    return `<div class="sp-top"><div>${left}</div><div class="sp-top-title">${title}</div><div class="flex justify-end">${right}</div></div>`;
+  }
+  const btnClose = `<button onclick="AdminApp.closeCosts()" class="sp-pill">Schliessen</button>`;
+  const btnBack = (to = '{view:null,picker:null}') => `<button onclick='AdminApp.sp(${to})' class="sp-circle" aria-label="Zurück">‹</button>`;
+
+  function renderCosts() {
+    if (!session) return;
+    const app = $('costs-app');
+    if (!app) return;
+    let html;
+    if (ui.view === 'edit' && ui.picker) html = viewPicker();
+    else if (ui.view === 'edit') html = viewEdit();
+    else if (ui.view === 'detail') html = viewDetail();
+    else if (ui.view === 'abrechnen') html = viewSettle();
+    else if (ui.view === 'zusammenfassung') html = viewSummary();
+    else if (ui.view === 'gesamt') html = viewTotals();
+    else if (ui.view === 'person') html = viewPerson();
+    else html = viewMain();
+    app.innerHTML = html;
+    setDirty(costsDirty);
   }
 
-  function openCosts(toForm) {
+  function viewMain() {
+    const { bal } = balances();
+    const mem = members();
+    const list = [...session.bundle.kosten].sort((a, b) => String(b.datum).localeCompare(String(a.datum)) || 0);
+    let body;
+    if (ui.tab === 'ausgaben') {
+      const groups = {};
+      list.forEach(k => { (groups[k.datum || ''] = groups[k.datum || ''] || []).push(k); });
+      body = Object.keys(groups).length ? Object.entries(groups).map(([d, ks]) => `
+        ${head(fmtDateLong(d))}
+        ${card(ks.map(k => `
+          <button type="button" onclick="AdminApp.sp({view:'detail', id:'${k.id}'})" class="sp-row w-full text-left">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="text-lg">${catIcon(k.kategorie)}</span>
+              <span class="min-w-0">
+                <span class="block truncate">${esc(k.beschreibung || k.kategorie)}</span>
+                <span class="block text-[13px] font-semibold truncate">${isTransfer(k) ? `${esc(k.bezahltVon)} → ${esc(k.an)}` : esc(k.bezahltVon === 'Gemeinsam' ? 'Gemeinsame Kasse' : k.bezahltVon)}</span>
+              </span>
+            </span>
+            <span class="flex items-center gap-2 shrink-0 font-semibold" style="font-variant-numeric:tabular-nums;">${money(k.betrag, k.waehrung)}<span class="sp-chev">›</span></span>
+          </button>`).join(''))}`).join('') : `<p class="text-center text-sm mt-16" style="color:var(--text-muted);">Noch keine Ausgaben.<br>Mit «+» die erste erfassen.</p>`;
+    } else {
+      const ausg = session.bundle.kosten.filter(k => !isTransfer(k));
+      const total = ausg.reduce((s, k) => s + toChf(k), 0);
+      body = `
+        <h1 class="sp-h1">${esc(TRIP.title)}</h1>
+        ${card(mem.map(p => row(esc(p), `<span style="color:${(bal[p] || 0) > 0.004 ? '#30D158' : (bal[p] || 0) < -0.004 ? '#ff453a' : 'inherit'};">${money(Math.abs(bal[p]) < 0.005 ? 0 : bal[p])}</span>`)).join('') || row('Noch keine Personen', '', "AdminApp.sp({view:'person'})"))}
+        <div class="sp-card mt-3">
+          <button type="button" onclick="AdminApp.sp({view:'abrechnen'})" class="sp-row sp-link w-full">Abrechnen</button>
+          ${ui.more ? `<button type="button" onclick="AdminApp.sp({view:'zusammenfassung'})" class="sp-row sp-link w-full">Zusammenfassung</button>
+            <button type="button" onclick="AdminApp.sp({view:'gesamt'})" class="sp-row sp-link w-full">Gesamtkosten · ${money(total)}</button>` : ''}
+        </div>
+        ${ui.more ? `
+          ${head('Personen')}
+          ${card(mem.map(p => row(esc(p), '', `AdminApp.sp({view:'person', id:${esc(JSON.stringify(p))}})`)).join('') + `<button type="button" onclick="AdminApp.sp({view:'person', id:null})" class="sp-row sp-link w-full">Person hinzufügen</button>`)}
+          ${head('Wechselkurse (CHF pro Einheit)' + (session.bundle.kurseStand ? ` · EZB ${esc(session.bundle.kurseStand)}` : ''))}
+          ${card(Object.keys(session.bundle.kurse).filter(c => c !== 'CHF').map(c => `
+            <label class="sp-row"><span>${c}</span><input type="number" step="any" min="0" value="${session.bundle.kurse[c]}" onchange="AdminApp.setRate('${c}', this.value)" class="sp-input text-right" style="width:120px;" /></label>`).join('') +
+            `<button type="button" onclick="AdminApp.fetchRates()" class="sp-row sp-link w-full">Kurse der EZB holen</button>`)}
+          ${head('Daten')}
+          ${card(`
+            <button type="button" onclick="AdminApp.exportCsv()" class="sp-row sp-link w-full">Export als CSV</button>
+            <button type="button" onclick="AdminApp.exportJson()" class="sp-row sp-link w-full">Export als JSON</button>
+            <label class="sp-row sp-link w-full justify-center cursor-pointer">Import aus Splid (Excel-Zusammenfassung)<input type="file" accept=".xls,.xlsx" class="hidden" onchange="AdminApp.importSplid(this.files[0]); this.value='';" /></label>`)}
+          <p class="text-[11px] text-center mt-3" style="color:var(--text-muted);">Alles nur im Admin sichtbar und verschlüsselt im Repo gespeichert.</p>
+        ` : `<div class="flex justify-center mt-5"><button type="button" onclick="AdminApp.sp({more:true})" class="sp-chip">mehr</button></div>`}`;
+    }
+    return `
+      ${topBar(btnClose, `<button onclick="AdminApp.exportCsv()" class="sp-circle" title="Export CSV" aria-label="Export">⇪</button>`, `<span id="costs-dirty" class="text-[11px]"></span>`)}
+      <div id="sp-scroll" class="sp-scroll">${body}<div style="height:110px;"></div></div>
+      <div class="sp-bottom">
+        <div class="sp-tabs">
+          <button onclick="AdminApp.sp({tab:'uebersicht'})" class="${ui.tab !== 'ausgaben' ? 'on' : ''}"><span>📈</span>Übersicht</button>
+          <button onclick="AdminApp.sp({tab:'ausgaben'})" class="${ui.tab === 'ausgaben' ? 'on' : ''}"><span>🧾</span>Ausgaben</button>
+        </div>
+        <button onclick="AdminApp.sp({sheet:true})" class="sp-plus" aria-label="Neu">+</button>
+      </div>
+      ${ui.sheet ? `
+        <div class="sp-dim" onclick="AdminApp.sp({sheet:false})"></div>
+        <div class="sp-sheet">
+          ${[['🧺', 'Neue Ausgabe', 'Jemand hat etwas bezahlt', "AdminApp.newCost({})"],
+             ['➡️', 'Neue Zahlung', 'Jemand hat Geld erhalten', "AdminApp.newPayment()"],
+             ['👤', 'Neue Person', 'Jemand, der sich beteiligt', "AdminApp.sp({sheet:false, view:'person', id:null})"]].map(([i, t, s, f]) => `
+            <button type="button" onclick="${f}" class="sp-sheet-row"><span class="text-xl w-8 text-center">${i}</span><span class="text-left"><span class="block">${t}</span><span class="block text-[12px]" style="color:var(--text-muted);">${s}</span></span></button>`).join('')}
+        </div>` : ''}`;
+  }
+
+  function personsLabel(f) {
+    const n = (f.personen || []).length;
+    return n === members().length ? `${n} ${n === 1 ? 'Person' : 'Personen'}` : (f.personen || []).join(', ') || 'niemand';
+  }
+  function viewEdit() {
+    const f = form;
+    const pay = f.typ === 'ausgleich';
+    const curs = Object.keys(session.bundle.kurse);
+    const stays = typeof hotelStays === 'function' ? hotelStays() : [];
+    const sel = (key, opts, val) => `<select onchange="AdminApp.setForm('${key}', this.value)" class="sp-select">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === (val ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    const each = !pay && f.modus === 'gleich' && f.personen.length ? (Number(f.betrag) || 0) / f.personen.length : null;
+    return `
+      ${topBar(`<button onclick="AdminApp.cancelEdit()" class="sp-circle" aria-label="Abbrechen">✕</button>`, `<button onclick="AdminApp.saveForm()" class="sp-circle sp-ok" aria-label="Speichern">✓</button>`)}
+      <div id="sp-scroll" class="sp-scroll">
+        <div class="sp-card"><input id="sp-title" value="${esc(f.beschreibung || '')}" oninput="AdminApp.setForm('beschreibung', this.value, true)" placeholder="${pay ? 'Zahlung' : 'Titel'}" class="sp-title-in" /></div>
+        <div class="sp-card mt-3">
+          <label class="sp-row"><span>Betrag</span><span class="flex items-center gap-1 font-semibold"><span>${CUR_SYM[f.waehrung] || f.waehrung}</span><input id="sp-amount" inputmode="decimal" value="${f.betrag ?? ''}" oninput="AdminApp.setForm('betrag', this.value.replace(',', '.'), true)" onchange="AdminApp.sp({})" placeholder="0.00" class="sp-input text-right font-semibold" style="width:130px;" /></span></label>
+          <label class="sp-row"><span>Währung</span>${sel('waehrung', curs.map(c => [c, c]), f.waehrung)}</label>
+          ${!pay ? `<label class="sp-row"><span>Mehrere Beträge</span><input type="checkbox" class="sp-switch" ${f.modus === 'betraege' ? 'checked' : ''} onchange="AdminApp.setForm('modus', this.checked ? 'betraege' : 'gleich')" /></label>` : ''}
+        </div>
+        <div class="sp-card mt-3">
+          ${row('Von', esc(f.bezahltVon === 'Gemeinsam' ? 'Gemeinsame Kasse' : f.bezahltVon || 'wählen'), "AdminApp.sp({picker:'von'})")}
+          ${pay ? row('An', esc(f.an || 'wählen'), "AdminApp.sp({picker:'an'})") : row('Für', esc(personsLabel(f)), "AdminApp.sp({picker:'fuer'})")}
+        </div>
+        ${each !== null && f.betrag ? `<p class="text-center text-[12px] mt-2" style="color:var(--text-muted);">Für jeden ${money(each, f.waehrung)}</p>` : ''}
+        <div class="sp-card mt-3"><label class="sp-row"><span>Datum</span><input type="date" value="${esc(f.datum || '')}" onchange="AdminApp.setForm('datum', this.value)" class="sp-input text-right" style="width:160px;" /></label></div>
+        ${!pay ? (ui.formMore ? `
+          ${head('Mehr')}
+          <div class="sp-card">
+            <label class="sp-row"><span>Kategorie</span>${sel('kategorie', CATEGORIES.map(c => [c, c]), f.kategorie)}</label>
+            <label class="sp-row"><span>Tag</span>${sel('etappe', [['', '—'], ...STAGES.map(s => [s.id, `${s.day} · ${s.date}`])], f.etappe)}</label>
+            ${LOKALE.length ? `<label class="sp-row"><span>Lokal</span>${sel('lokal', [['', '—'], ...LOKALE.map(l => [l.id, l.name])], f.lokal)}</label>` : ''}
+            ${stays.length ? `<label class="sp-row"><span>Hotel</span>${sel('hotel', [['', '—'], ...stays.map(s => [s.id, `${s.label} · ${s.info.name || s.ort}`])], f.hotel)}</label>` : ''}
+            ${typeof ANREISE !== 'undefined' && ANREISE.length ? `<label class="sp-row"><span>Anreise</span>${sel('anreise', [['', '—'], ...ANREISE.map(a => [a.id, `${a.von} – ${a.nach || ''}`])], f.anreise)}</label>` : ''}
+            <label class="sp-row"><span>Ort</span><input value="${esc(f.ort || '')}" oninput="AdminApp.setForm('ort', this.value, true)" placeholder="z. B. Saint-Malo" class="sp-input text-right" style="width:170px;" /></label>
+            <label class="sp-row"><span>Position</span><span class="flex items-center gap-1"><input id="sp-coords" value="${esc(f.coordsText || '')}" oninput="AdminApp.setForm('coordsText', this.value, true)" placeholder="Breite, Länge" class="sp-input text-right" style="width:150px;" /><button type="button" onclick="AdminApp.hereCoords()" title="Aktueller Standort">📍</button></span></label>
+          </div>` : `<div class="flex justify-center mt-5"><button type="button" onclick="AdminApp.sp({formMore:true})" class="sp-chip">mehr</button></div>`) : ''}
+        ${f.id ? `<button type="button" onclick="AdminApp.deleteCost('${f.id}')" class="sp-card sp-row w-full justify-center mt-6" style="color:#ff453a;">Löschen</button>` : ''}
+        <div style="height:40px;"></div>
+      </div>`;
+  }
+
+  function viewPicker() {
+    const f = form;
+    const p = ui.picker;
+    if (p === 'von' || p === 'an') {
+      const opts = p === 'von' ? payers() : members().filter(x => x !== f.bezahltVon);
+      return `
+        ${topBar(btnBack("{picker:null}"), '', p === 'von' ? 'Von' : 'An')}
+        <div id="sp-scroll" class="sp-scroll">${card(opts.map(x => `
+          <button type="button" onclick="AdminApp.setForm('${p === 'von' ? 'bezahltVon' : 'an'}', ${esc(JSON.stringify(x))}); AdminApp.sp({picker:null})" class="sp-row w-full text-left">
+            <span class="flex items-center gap-3"><span class="sp-avatar">${x === 'Gemeinsam' ? '∑' : esc(initials(x))}</span>${esc(x === 'Gemeinsam' ? 'Gemeinsame Kasse' : x)}</span>
+            ${(p === 'von' ? f.bezahltVon : f.an) === x ? '<span class="text-[#30D158] font-bold">✓</span>' : ''}
+          </button>`).join(''))}</div>`;
+    }
+    // Für: Personen antippen; Anteile oder Beträge
+    const mem = members();
+    const tot = Number(f.betrag) || 0;
+    const sumW = f.personen.reduce((a, x) => a + (f.modus === 'anteile' ? Number(f.werte[x] ?? 1) : 1), 0) || 1;
+    const sumB = f.personen.reduce((a, x) => a + (Number(f.werte[x]) || 0), 0);
+    const line = x => {
+      const on = f.personen.includes(x);
+      const amt = !on ? 0 : f.modus === 'betraege' ? Number(f.werte[x]) || 0 : tot * (f.modus === 'anteile' ? Number(f.werte[x] ?? 1) : 1) / sumW;
+      return `
+        <div class="sp-row">
+          <button type="button" onclick="AdminApp.togglePerson(${esc(JSON.stringify(x))})" class="flex items-center gap-3 min-w-0 text-left">
+            <span class="sp-avatar ${on ? 'on' : ''}">${esc(initials(x))}</span><span class="truncate">${esc(x)}</span>
+          </button>
+          <span class="flex items-center gap-2 shrink-0">
+            ${on && f.modus === 'anteile' ? `<button type="button" onclick="AdminApp.stepShare(${esc(JSON.stringify(x))}, -1)" class="sp-step">−</button><span class="w-6 text-center font-semibold">${f.werte[x] ?? 1}</span><button type="button" onclick="AdminApp.stepShare(${esc(JSON.stringify(x))}, 1)" class="sp-step">+</button>` : ''}
+            ${on && f.modus === 'betraege' ? `<input inputmode="decimal" value="${f.werte[x] ?? ''}" placeholder="0.00" onchange="AdminApp.setShare(${esc(JSON.stringify(x))}, this.value)" class="sp-input text-right" style="width:100px;" />` : `<span class="text-[13px]" style="color:var(--text-muted); font-variant-numeric:tabular-nums;">${on ? money(amt, f.waehrung) : ''}</span>`}
+          </span>
+        </div>`;
+    };
+    return `
+      ${topBar(btnBack("{picker:null}"), '', 'Für')}
+      <div id="sp-scroll" class="sp-scroll">
+        <div class="sp-seg">
+          ${[['gleich', 'Gleich'], ['anteile', 'Anteile'], ['betraege', 'Beträge']].map(([m, l]) => `<button type="button" onclick="AdminApp.setForm('modus', '${m}')" class="${f.modus === m ? 'on' : ''}">${l}</button>`).join('')}
+        </div>
+        ${card(mem.map(line).join(''))}
+        <div class="flex justify-center gap-2 mt-3">
+          <button type="button" onclick="AdminApp.setForm('personen', ${esc(JSON.stringify(mem))})" class="sp-chip">Alle</button>
+        </div>
+        ${f.modus === 'betraege' ? `<p class="text-center text-[12px] mt-3" style="color:${Math.abs(sumB - tot) > 0.011 ? '#ff9f0a' : 'var(--text-muted)'};">Verteilt ${money(sumB, f.waehrung)} von ${money(tot, f.waehrung)}</p>` : ''}
+        ${f.modus === 'gleich' && f.personen.length ? `<p class="text-center text-[12px] mt-3" style="color:var(--text-muted);">Für jeden ${money(tot / f.personen.length, f.waehrung)}</p>` : ''}
+      </div>`;
+  }
+
+  function viewDetail() {
+    const k = session.bundle.kosten.find(x => x.id === ui.id);
+    if (!k) { ui.view = null; return viewMain(); }
+    const sh = sharesOf(k);
+    const st = STAGES.find(s => s.id === k.etappe);
+    const l = k.lokal && LOKALE.find(x => x.id === k.lokal);
+    const ho = k.hotel && typeof hotelStays === 'function' && hotelStays().find(x => x.id === k.hotel);
+    const ar = k.anreise && typeof ANREISE !== 'undefined' && ANREISE.find(x => x.id === k.anreise);
+    const c = costCoords(k);
+    const rate = k.kurs ?? session.bundle.kurse[k.waehrung];
+    return `
+      ${topBar(btnBack(), `<button onclick="AdminApp.editCost('${k.id}')" class="sp-pill">Bearbeiten</button>`)}
+      <div id="sp-scroll" class="sp-scroll">
+        <div class="sp-card"><div class="sp-title-in">${esc(k.beschreibung || k.kategorie)}</div></div>
+        <div class="sp-card mt-3">
+          ${row('Betrag', money(k.betrag, k.waehrung))}
+          ${k.waehrung !== 'CHF' ? row('In CHF', money(toChf(k)) + `<span class="text-[11px] font-normal" style="color:var(--text-muted);"> · Kurs ${Number(rate).toLocaleString('de-CH', { maximumSignificantDigits: 5 })}</span>`) : ''}
+        </div>
+        <div class="sp-card mt-3">
+          ${row('Von', esc(k.bezahltVon === 'Gemeinsam' ? 'Gemeinsame Kasse' : k.bezahltVon))}
+          ${isTransfer(k) ? row('An', esc(k.an)) : Object.entries(sh).map(([p, v]) => row(`<span style="color:var(--text-muted);">Für</span> ${esc(p)}`, money(v))).join('')}
+        </div>
+        ${head('Info')}
+        <div class="sp-card">
+          ${row('Datum', esc(k.datum ? k.datum.split('-').reverse().join('.') : '—'))}
+          ${row('Kategorie', `${catIcon(k.kategorie)} ${esc(k.kategorie)}`)}
+          ${st ? row('Tag', esc(`${st.day} · ${st.title}`)) : ''}
+          ${l ? row('Lokal', esc(l.name)) : ''}
+          ${ho ? row('Hotel', esc(ho.info.name || ho.ort)) : ''}
+          ${ar ? row('Anreise', esc(`${ar.von} – ${ar.nach || ''}`)) : ''}
+          ${c ? row('Ort', esc(k.ort || c.wo || 'Karte'), `AdminApp.showCostOnMap('${k.id}')`) : ''}
+          ${k.quelle === 'splid' ? row('Quelle', 'Import aus Splid') : ''}
+        </div>
+      </div>`;
+  }
+
+  function viewSettle() {
+    const plan = settlements(balances().bal);
+    return `
+      ${topBar(btnBack(), '', 'Abrechnen')}
+      <div id="sp-scroll" class="sp-scroll">
+        ${plan.length ? card(plan.map((z, i) => `
+          <div class="sp-row">
+            <span class="min-w-0"><span class="block font-semibold truncate">${esc(z.von)} → ${esc(z.an)}</span><span class="block text-[13px]" style="color:var(--text-muted);">${money(z.chf)}</span></span>
+            <button type="button" onclick="AdminApp.settle(${i})" class="sp-pill sp-ok-pill">Bezahlt</button>
+          </div>`).join('')) + `<p class="text-center text-[12px] mt-3" style="color:var(--text-muted);">So wenige Zahlungen wie möglich. «Bezahlt» bucht die Zahlung.</p>`
+          : `<p class="text-center text-sm mt-16" style="color:var(--text-muted);">✓ Alles ausgeglichen.</p>`}
+      </div>`;
+  }
+
+  function viewSummary() {
+    const { bal, paid, owed } = balances();
+    const byCat = {};
+    session.bundle.kosten.filter(k => !isTransfer(k)).forEach(k => { byCat[k.kategorie] = (byCat[k.kategorie] || 0) + toChf(k); });
+    return `
+      ${topBar(btnBack(), '', 'Zusammenfassung')}
+      <div id="sp-scroll" class="sp-scroll">
+        ${members().map(p => `${head(esc(p))}${card(row('Bezahlt', money(paid[p] || 0)) + row('Anteil', money(owed[p] || 0)) + row('Saldo', `<span style="color:${(bal[p] || 0) > 0.004 ? '#30D158' : (bal[p] || 0) < -0.004 ? '#ff453a' : 'inherit'};">${money(Math.abs(bal[p]) < 0.005 ? 0 : bal[p])}</span>`))}`).join('')}
+        ${head('Nach Kategorie')}
+        ${card(Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(`${catIcon(c)} ${esc(c)}`, money(v))).join('') || row('Noch keine Ausgaben'))}
+      </div>`;
+  }
+
+  function viewTotals() {
+    const ausg = session.bundle.kosten.filter(k => !isTransfer(k));
+    const total = ausg.reduce((s, k) => s + toChf(k), 0);
+    const mem = members();
+    const byStage = {};
+    ausg.forEach(k => { const key = k.etappe || ''; byStage[key] = (byStage[key] || 0) + toChf(k); });
+    const { owed } = balances();
+    return `
+      ${topBar(btnBack(), '', 'Gesamtkosten')}
+      <div id="sp-scroll" class="sp-scroll">
+        ${card(row('Summe', money(total)) + row('Pro Person', money(total / Math.max(1, mem.length))) + row('Pro km', money(total / TOTAL_KM)) + row('Pro Tag', money(total / TOTAL_DAYS)))}
+        ${head('Kosten je Person')}
+        ${card(mem.map(p => row(esc(p), money(owed[p] || 0))).join(''))}
+        ${head('Nach Tag')}
+        ${card(STAGES.filter(s => byStage[s.id]).map(s => row(esc(`${s.day} · ${s.title}`), money(byStage[s.id]), `AdminApp.closeCosts(); openStage(${STAGES.indexOf(s)})`)).join('') + (byStage[''] ? row('Ohne Tag (vor oder nach der Reise)', money(byStage[''])) : ''))}
+      </div>`;
+  }
+
+  function viewPerson() {
+    const name = ui.id;
+    const used = name && session.bundle.kosten.some(k => k.bezahltVon === name || k.an === name || (k.teilen && (k.teilen.personen || []).includes(name)) || (!k.teilen && !isTransfer(k)));
+    return `
+      ${topBar(btnBack(), `<button onclick="AdminApp.savePerson()" class="sp-circle sp-ok" aria-label="Speichern">✓</button>`, name ? 'Person' : 'Neue Person')}
+      <div id="sp-scroll" class="sp-scroll">
+        <div class="sp-card"><input id="sp-person" value="${esc(name || '')}" placeholder="Name" class="sp-title-in" /></div>
+        <p class="text-center text-[12px] mt-3" style="color:var(--text-muted);">Namen bleiben verschlüsselt. Umbenennen ändert alle Ausgaben dieser Person.</p>
+        ${name ? `<button type="button" onclick="AdminApp.removePerson()" class="sp-card sp-row w-full justify-center mt-6" style="color:${used ? 'var(--text-muted)' : '#ff453a'};" ${used ? 'disabled' : ''}>${used ? 'Entfernen nicht möglich (an Ausgaben beteiligt)' : 'Entfernen'}</button>` : ''}
+      </div>`;
+  }
+
+  /* ---- Formular ---- */
+  function formFrom(k) {
+    const t = k.teilen || {};
+    return {
+      ...k,
+      typ: k.typ === 'ausgleich' ? 'ausgleich' : 'ausgabe',
+      personen: Array.isArray(t.personen) && t.personen.length ? [...t.personen] : members(),
+      modus: t.modus || 'gleich',
+      werte: { ...(t.werte || {}) },
+      coordsText: Array.isArray(k.coords) ? `${k.coords[1]}, ${k.coords[0]}` : ''
+    };
+  }
+  function openCosts() {
     if (!requireSession()) return;
     $('modal-costs').classList.remove('hidden');
     renderCosts();
-    if (toForm) setTimeout(() => { const w = $('cost-form-wrap'); if (w) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
   }
   function newCost(pre = {}) {
     if (!requireSession()) return;
@@ -1012,7 +1200,7 @@
         d.ort = d.ort || l.ort || '';
       }
     }
-    if (d.anreise) {
+    if (d.anreise && typeof ANREISE !== 'undefined') {
       const l = ANREISE.find(x => x.id === d.anreise);
       if (l) {
         d.etappe = d.etappe || l.stage || '';
@@ -1022,28 +1210,156 @@
       }
     }
     if (d.kategorie && !CATEGORIES.includes(d.kategorie)) d.kategorie = CATEGORIES.find(c => c.startsWith(d.kategorie.slice(0, 4))) || CATEGORIES[0];
-    editId = null;
-    draft = d;
-    openCosts(true);
+    const anyPre = Object.keys(pre).length > 0;
+    form = formFrom({ waehrung: DEFAULT_CUR, bezahltVon: members()[0] || 'Gemeinsam', datum: d.datum || stageDate(d.etappe) || todayIso(), kategorie: CATEGORIES[0], ...d });
+    form.id = null;
+    $('modal-costs').classList.remove('hidden');
+    go({ sheet: false, view: 'edit', picker: null, formMore: anyPre });
+    setTimeout(() => { if (!form) return; const el = $(form.beschreibung ? 'sp-amount' : 'sp-title'); if (el) el.focus(); }, 80);
+  }
+  function newPayment() {
+    const plan = settlements(balances().bal);
+    const z = plan[0];
+    form = formFrom({ typ: 'ausgleich', kategorie: 'Ausgleich', waehrung: 'CHF', datum: todayIso(),
+      bezahltVon: z ? z.von : members()[0], an: z ? z.an : members()[1], betrag: z ? z.chf : '' });
+    form.id = null;
+    go({ sheet: false, view: 'edit', picker: null });
+  }
+  function saveForm() {
+    const f = form;
+    const betrag = Number(String(f.betrag ?? '').replace(',', '.'));
+    if (!(betrag > 0)) return showToast('Bitte einen Betrag eingeben.');
+    if (!f.bezahltVon) return showToast('Bitte wählen, wer bezahlt hat.');
+    const coords = parseCoords(f.coordsText);
+    if (coords === undefined) return showToast('Position nicht erkannt: «Breite, Länge» oder einen Karten-Link eintragen.');
+    const entry = {
+      id: f.id || uid(), datum: f.datum || todayIso(), etappe: f.etappe || '', kategorie: f.kategorie || CATEGORIES[0],
+      beschreibung: String(f.beschreibung || '').trim(), betrag, waehrung: f.waehrung, bezahltVon: f.bezahltVon
+    };
+    const old = f.id && session.bundle.kosten.find(x => x.id === f.id);
+    if (old && old.kurs != null && old.waehrung === f.waehrung) entry.kurs = old.kurs;
+    if (old && old.quelle) entry.quelle = old.quelle;
+    if (f.typ === 'ausgleich') {
+      if (!f.an || f.an === f.bezahltVon) return showToast('Bitte wählen, wer das Geld erhalten hat.');
+      Object.assign(entry, { typ: 'ausgleich', an: f.an, kategorie: 'Ausgleich', beschreibung: entry.beschreibung || `Zahlung ${f.bezahltVon} an ${f.an}` });
+    } else {
+      if (!f.personen.length) return showToast('Mindestens eine Person bei «Für» wählen.');
+      const teilen = { modus: f.modus, personen: [...f.personen] };
+      if (f.modus !== 'gleich') {
+        teilen.werte = {};
+        f.personen.forEach(p => { teilen.werte[p] = Number(f.werte[p] ?? (f.modus === 'anteile' ? 1 : 0)) || 0; });
+        if (f.modus === 'betraege') {
+          const sum = Object.values(teilen.werte).reduce((a, v) => a + v, 0);
+          if (Math.abs(sum - betrag) > 0.011) return showToast(`Die Beträge ergeben ${money(sum, f.waehrung)}, die Ausgabe ${money(betrag, f.waehrung)}.`);
+        }
+      }
+      if (!(f.modus === 'gleich' && f.personen.length === members().length)) entry.teilen = teilen;
+      if (!entry.beschreibung) entry.beschreibung = entry.kategorie;
+      ['lokal', 'hotel', 'anreise'].forEach(x => { if (f[x]) entry[x] = f[x]; });
+      if (String(f.ort || '').trim()) entry.ort = String(f.ort).trim();
+      if (coords) entry.coords = coords;
+    }
+    const b = session.bundle;
+    if (f.id) b.kosten = b.kosten.map(k => (k.id === f.id ? entry : k)); else b.kosten.push(entry);
+    form = null;
+    markChanged();
+    go({ view: f.id ? 'detail' : null, id: entry.id, picker: null, tab: f.id ? ui.tab : (entry.typ === 'ausgleich' ? 'uebersicht' : 'ausgaben') });
   }
   function closeCosts() {
-    if (costsDirty && !confirm('Es gibt ungespeicherte Änderungen. Trotzdem schliessen?')) return;
     $('modal-costs').classList.add('hidden');
+    ui.view = null; ui.picker = null; ui.sheet = false; form = null;
+    if (costsDirty) { clearTimeout(saveTimer); autoSave(); }
   }
-  async function saveCosts() {
-    if (!requireSession()) return;
-    const btn = $('btn-costs-save');
-    btn.disabled = true; btn.textContent = 'Speichere …';
+
+  /* ---- Import der Excel-Zusammenfassung aus Splid ----
+     Blatt «Zusammenfassung»: Titel, Betrag, Währung, Von, Datum, Erstellt am, je Person zwei Spalten in CHF
+     (bezahlt, Anteil negativ). Der Kurs pro Ausgabe wird aus der CHF-Spalte übernommen, damit die Salden genau stimmen. */
+  function loadSheetJs() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+      s.onload = res; s.onerror = () => rej(new Error('Excel-Leser nicht ladbar'));
+      document.head.appendChild(s);
+    });
+  }
+  function parseSplidDate(v) {
+    if (v instanceof Date) return v.toISOString().slice(0, 10);
+    const m = String(v || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
+    if (!m) return '';
+    const y = m[3].length === 2 ? '20' + m[3] : m[3];
+    return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  }
+  async function importSplid(file) {
+    if (!file || !requireSession()) return;
     try {
-      await saveBundle(`Kosten: ${session.bundle.kosten.length} Einträge (verschlüsselt)`);
-      setDirty(false);
-      showToast('Kosten verschlüsselt gespeichert.');
-    } catch (e) {
-      showToast('Speichern fehlgeschlagen: ' + e.message);
-    } finally {
-      btn.disabled = false; btn.textContent = '🔒 Speichern';
-    }
+      await loadSheetJs();
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const ws = wb.Sheets['Zusammenfassung'] || wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      const hi = rows.findIndex(r => r[0] === 'Titel' && r[1] === 'Betrag');
+      if (hi < 0) throw new Error('Kein Splid-Export: Spalte «Titel» nicht gefunden.');
+      const hdr = rows[hi];
+      const names = [];
+      for (let c = 6; c < hdr.length; c += 2) if (hdr[c]) names.push(hdr[c]);
+      // Namen auf vorhandene Mitreisende abbilden (gleicher Vorname), sonst ganzer Name
+      const mem = members();
+      const map = {};
+      names.forEach(n => { const first = String(n).split(/\s+/)[0]; map[n] = mem.find(m => m === n) || mem.find(m => m.toLowerCase() === first.toLowerCase()) || n; });
+      const list = [];
+      const isNum = v => typeof v === 'number' && isFinite(v);
+      for (let r = hi + 1; r < rows.length; r++) {
+        const v = rows[r];
+        if (!isNum(v[1]) || !v[3]) continue;
+        const chfPaid = names.map((n, i) => v[6 + 2 * i]).find(isNum);
+        const shares = {};
+        names.forEach((n, i) => { const s = v[7 + 2 * i]; if (isNum(s) && Math.abs(s) > 1e-9) shares[map[n]] = -s; });
+        const ps = Object.keys(shares);
+        if (!ps.length) continue;
+        const tot = isNum(chfPaid) ? chfPaid : ps.reduce((a, p) => a + shares[p], 0);
+        const datum = parseSplidDate(v[4]) || parseSplidDate(v[5]);
+        const st = STAGES.find(s => typeof stageIso === 'function' && stageIso(s) === datum);
+        const title = v[0] && v[0] !== '–' ? String(v[0]) : '';
+        const cur = String(v[2] || 'CHF');
+        const entry = { id: uid(), quelle: 'splid', datum, etappe: st ? st.id : '', kategorie: guessCategory(title), beschreibung: title || 'Ausgabe',
+          betrag: Number(v[1]), waehrung: cur, bezahltVon: map[v[3]] || v[3] };
+        if (cur !== 'CHF') entry.kurs = tot / Number(v[1]);
+        const vals = ps.map(p => shares[p]);
+        const equal = vals.every(x => Math.abs(x - vals[0]) < 0.01);
+        const allMem = names.length === ps.length;
+        if (!equal) entry.teilen = { modus: 'betraege', personen: ps, werte: Object.fromEntries(ps.map(p => [p, Math.round(shares[p] / (entry.kurs || 1) * 100) / 100])) };
+        else if (!allMem) entry.teilen = { modus: 'gleich', personen: ps };
+        list.push(entry);
+      }
+      if (!list.length) throw new Error('Keine Ausgaben gefunden.');
+      // Vorschau mit Salden aus der Datei
+      const bal = {};
+      list.forEach(k => { const t = k.waehrung === 'CHF' ? k.betrag : k.betrag * k.kurs; bal[k.bezahltVon] = (bal[k.bezahltVon] || 0) + t; });
+      for (let r = hi + 1; r < rows.length; r++) {
+        const v = rows[r];
+        if (!isNum(v[1])) continue;
+        names.forEach((n, i) => { const s = v[7 + 2 * i]; if (isNum(s)) bal[map[n]] = (bal[map[n]] || 0) + s; });
+      }
+      const total = list.reduce((a, k) => a + (k.waehrung === 'CHF' ? k.betrag : k.betrag * k.kurs), 0);
+      const prev = session.bundle.kosten.filter(k => k.quelle === 'splid').length;
+      const msg = `${list.length} Ausgaben aus Splid, Summe ${money(total)}.\n\nSalden:\n${Object.entries(bal).map(([p, x]) => `${p}: ${money(x)}`).join('\n')}\n\n` +
+        `Personen: ${names.map(n => map[n] === n ? n : `${n} → ${map[n]}`).join(', ')}` + (prev ? `\n\nDie ${prev} Ausgaben des letzten Splid-Imports werden ersetzt.` : '') + '\n\nÜbernehmen?';
+      if (!confirm(msg)) return;
+      const newMem = [...new Set([...mem, ...names.map(n => map[n])])];
+      session.bundle.personen = newMem;
+      session.bundle.kosten = [...session.bundle.kosten.filter(k => k.quelle !== 'splid'), ...list];
+      // Kurse aus dem Blatt «Währungen» als Standard für neue Ausgaben
+      const wsC = wb.Sheets['Währungen'];
+      if (wsC) XLSX.utils.sheet_to_json(wsC, { header: 1, defval: '' }).forEach(r => {
+        const code = String(r[1] || '').replace(/[()]/g, ''), m = String(r[4] || '').match(/([\d.]+)/);
+        if (/^[A-Z]{3}$/.test(code) && m && code !== 'CHF') session.bundle.kurse[code] = Number(m[1]);
+      });
+      markChanged();
+      go({ view: null, tab: 'uebersicht', more: false });
+      showToast(`${list.length} Ausgaben übernommen.`);
+    } catch (e) { showToast('Import fehlgeschlagen: ' + e.message); }
   }
+
   function exportCsv() {
     if (!requireSession()) return;
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -1075,7 +1391,7 @@
         return {
           title: k.beschreibung || k.kategorie, expenseDate: k.datum, category: k.kategorie,
           isReimbursement: isTransfer(k), paidBy: k.bezahltVon,
-          originalAmount: Number(k.betrag), originalCurrency: k.waehrung, conversionRate: Number(session.bundle.kurse[k.waehrung] ?? 0),
+          originalAmount: Number(k.betrag), originalCurrency: k.waehrung, conversionRate: rateOf(k),
           amountChf: Math.round(toChf(k) * 100) / 100,
           splitMode: isTransfer(k) ? 'BY_AMOUNT' : (mode[t.modus] || 'EVENLY'),
           paidFor: Object.entries(sh).map(([p, v]) => ({ participant: p, amountChf: Math.round(v * 100) / 100, ...(t.werte && t.werte[p] != null ? { shares: t.werte[p] } : {}) })),
@@ -1304,54 +1620,97 @@
     editLokal, findLokal, saveLokal, deleteLokal,
     exportJson, fetchRates, newCost, costBadge, editAnreise, saveAnreise, deleteAnreise,
     anbieterOptions: art => '<option value="">— später wählen</option>' + anbieterFor(art).map(([k, a]) => `<option value="${k}">${esc(a.name)}</option>`).join(''), stageCostsHtml, editHotel, saveHotel, saveHotelCriteria,
-    settle(i) {
+settle(i) {
       const z = settlements(balances().bal)[i];
       if (!z) return;
-      session.bundle.kosten.push({ id: uid(), typ: 'ausgleich', datum: new Date().toISOString().slice(0, 10), etappe: '', kategorie: 'Ausgleich',
-        beschreibung: `Ausgleich ${z.von} an ${z.an}`, betrag: z.chf, waehrung: 'CHF', bezahltVon: z.von, an: z.an });
-      setDirty(true); afterCostChange();
+      session.bundle.kosten.push({ id: uid(), typ: 'ausgleich', datum: todayIso(), etappe: '', kategorie: 'Ausgleich',
+        beschreibung: `Zahlung ${z.von} an ${z.an}`, betrag: Math.round(z.chf * 100) / 100, waehrung: 'CHF', bezahltVon: z.von, an: z.an });
+      markChanged(); renderCosts();
     },
-    setMembers() {
-      const list = [...new Set($('cost-members').value.split(',').map(x => x.trim()).filter(x => x && x !== 'Gemeinsam'))];
-      if (!list.length) return showToast('Mindestens eine Person eintragen.');
-      session.bundle.personen = list; setDirty(true); afterCostChange();
+    sp(patch) { go(patch || {}); },
+    setForm(key, val, silent) {
+      if (!form) return;
+      form[key] = val;
+      if (key === 'lokal' && val) {
+        const l = LOKALE.find(x => x.id === val);
+        if (l) { form.etappe = l.stage || form.etappe; form.kategorie = catForArt(l.art); if (!form.beschreibung) form.beschreibung = l.name; if (!form.ort) form.ort = l.ort || ''; }
+      }
+      if (key === 'modus' && val === 'betraege') form.personen.forEach(p => { if (form.werte[p] == null || form.modus !== 'betraege') form.werte[p] = ''; });
+      if (key === 'modus' && val === 'anteile') form.personen.forEach(p => { if (!(Number(form.werte[p]) >= 1)) form.werte[p] = 1; });
+      if (key === 'beschreibung' && !form.id && !form.kategorieSet) form.kategorie = guessCategory(val);
+      if (key === 'kategorie') form.kategorieSet = true;
+      if (!silent) renderCosts();
     },
-    modusChanged() {
-      const m = (document.querySelector('#cost-form input[name=modus]:checked') || {}).value;
-      document.querySelectorAll('#cost-form .cost-wert').forEach(el => { el.style.display = m === 'gleich' ? 'none' : ''; if (m === 'betraege' && el.value === '1') el.value = ''; if (m === 'anteile' && el.value === '') el.value = '1'; });
+    togglePerson(p) {
+      const on = form.personen.includes(p);
+      form.personen = on ? form.personen.filter(x => x !== p) : members().filter(x => x === p || form.personen.includes(x));
+      renderCosts();
     },
-    lokalChanged(id) {
-      const l = LOKALE.find(x => x.id === id);
-      const f = $('cost-form');
-      if (!l || !f) return;
-      if (!f.beschreibung.value) f.beschreibung.value = `${(LOKAL_ARTEN[l.art] || {}).label || ''} ${l.name}`.trim();
-      if (l.stage) f.etappe.value = l.stage;
-      if (!f.ort.value) f.ort.value = l.ort || '';
-      f.kategorie.value = catForArt(l.art);
-      if (!f.datum.value || f.datum.value === new Date().toISOString().slice(0, 10)) f.datum.value = stageDate(l.stage) || f.datum.value;
+    stepShare(p, d) { form.werte[p] = Math.max(1, (Number(form.werte[p]) || 1) + d); renderCosts(); },
+    setShare(p, v) { form.werte[p] = v.replace(',', '.'); renderCosts(); },
+    saveForm, newPayment, importSplid,
+    savePerson() {
+      const name = $('sp-person').value.trim();
+      if (!name || name === 'Gemeinsam') return showToast('Bitte einen Namen eingeben.');
+      const b = session.bundle, old = ui.id;
+      const mem = members();
+      if (name !== old && mem.includes(name)) return showToast('Diesen Namen gibt es schon.');
+      if (old) {
+        b.personen = mem.map(p => (p === old ? name : p));
+        b.kosten.forEach(k => {
+          if (k.bezahltVon === old) k.bezahltVon = name;
+          if (k.an === old) k.an = name;
+          if (k.teilen) {
+            k.teilen.personen = (k.teilen.personen || []).map(p => (p === old ? name : p));
+            if (k.teilen.werte && old in k.teilen.werte) { k.teilen.werte[name] = k.teilen.werte[old]; delete k.teilen.werte[old]; }
+          }
+        });
+      } else {
+        // Neue Person: bisherige Ausgaben «für alle» bleiben bei den bisherigen Personen
+        b.kosten.forEach(k => { if (!k.teilen && !isTransfer(k)) k.teilen = { modus: 'gleich', personen: [...mem] }; });
+        b.personen = [...mem, name];
+      }
+      markChanged();
+      go({ view: null, id: null, more: true });
+    },
+    removePerson() {
+      const b = session.bundle;
+      b.personen = members().filter(p => p !== ui.id);
+      markChanged();
+      go({ view: null, id: null });
     },
     hereCoords() {
       if (!navigator.geolocation) return showToast('Standort wird nicht unterstützt.');
       navigator.geolocation.getCurrentPosition(p => {
-        $('cost-form').coords.value = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;
+        form.coordsText = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;
+        renderCosts();
       }, e => showToast('Standort nicht verfügbar: ' + e.message), { enableHighAccuracy: true, timeout: 10000 });
     },
     showCostOnMap(id) {
       const k = session.bundle.kosten.find(x => x.id === id), c = k && costCoords(k);
       if (!c) return;
-      $('modal-costs').classList.add('hidden');
+      closeCosts();
       selectFilter('costs');
       MapEngine.flyTo(c.coords, 15, true);
     },
-    setRate(c, v) { session.bundle.kurse[c] = Number(v) || 0; setDirty(true); renderCosts(); },
-    editCost(id, open) { editId = id; draft = null; if (open) openCosts(true); else renderCosts(); },
-    cancelEdit() { editId = null; draft = null; renderCosts(); },
+    setRate(c, v) { session.bundle.kurse[c] = Number(v) || 0; markChanged(); renderCosts(); },
+    // aus der Karte oder dem Tag: Detail; aus dem Detail: bearbeiten
+    editCost(id, fromOutside) {
+      const k = session.bundle.kosten.find(x => x.id === id);
+      if (!k) return;
+      if (fromOutside) { ui.view = 'detail'; ui.id = id; openCosts(); return; }
+      form = formFrom(k);
+      form.kategorieSet = true;
+      go({ view: 'edit', picker: null, formMore: true });
+    },
+    cancelEdit() { const id = form && form.id; form = null; go({ view: id ? 'detail' : null, id, picker: null }); },
     deleteCost(id) {
       const k = session.bundle.kosten.find(x => x.id === id);
-      if (!k || !confirm(`Eintrag «${k.beschreibung || k.kategorie}» löschen?`)) return;
+      if (!k || !confirm(`«${k.beschreibung || k.kategorie}» löschen?`)) return;
       session.bundle.kosten = session.bundle.kosten.filter(x => x.id !== id);
-      setDirty(true);
-      afterCostChange();
+      form = null;
+      markChanged();
+      go({ view: null, picker: null });
     }
   };
 
