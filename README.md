@@ -9,11 +9,23 @@ Interaktive Karte «Im Wilden Süden 2026»: 4.626 km Patagonien und Feuerland a
 
 | Datei | Inhalt |
 |---|---|
-| `index.html` | die ganze Seite (Karte, Etappen, Storys, Galerie, Spiel, Reisepass) |
+| `index.html` | Motor: Karte, Etappen, Storys, Galerie, Spiel, Reisepass (ohne Reiseinhalte) |
+| `trip/trip.js` | Reise: Konfiguration `TRIP` (Titel, Repo, Personen, Kartenausschnitt, Funktionen) und alle Inhalte (Etappen, Route, Storys, Seen, Gletscher …) |
+| `engine.txt` | Liste der Motor-Dateien, die andere Reisen übernehmen |
 | `admin.html` | Einstieg in den Admin-Bereich, leitet auf `./?admin` |
-| `admin/admin.js` | Admin: Anmeldung, Fotos hochladen, Kosten; nur im Admin-Modus geladen |
+| `admin/admin.js` | Admin: Anmeldung, Fotos hochladen, Löschanträge, Kosten; nur im Admin-Modus geladen |
 | `img/` | Fotos und `img/manifest.json` (Titel, Region, Standort, Favorit, verdeckt) |
 | `data/admin.enc.json` | Kosten und GitHub-Token, verschlüsselt |
+
+## Motor und weitere Reisen
+
+Dieses Repo ist der Motor für alle Reise-Seiten. `index.html`, `admin.html` und `admin/admin.js` (Liste in `engine.txt`) enthalten keine Reiseinhalte; alles, was zu Patagonien gehört, steht in `trip/trip.js`, `img/` und `data/`.
+
+Weitere Reisen nutzen denselben Motor:
+
+- **frankreich** (https://martinjutzmju.github.io/frankreich/): eigenes `trip/trip.js`, eigene Fotos, eigener Admin. Eine GitHub Action dort (`.github/workflows/motor-sync.yml`) holt alle 15 Minuten die Motor-Dateien aus diesem Repo und veröffentlicht sie.
+
+Verbesserungen am Motor daher immer hier machen; in den anderen Repos werden die Motor-Dateien überschrieben. Neue Funktionen, die nur eine Reise braucht, über `TRIP.features` oder über Daten in `trip/trip.js` schalten, damit die anderen Reisen weiterlaufen. Fehlt einer Reise eine Datenart (z. B. Gletscher), definiert ihr `trip/trip.js` die Konstante leer.
 
 ## Admin-Bereich
 

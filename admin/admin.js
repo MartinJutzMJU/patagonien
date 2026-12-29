@@ -1,5 +1,5 @@
 /* =========================================================================
-   Admin-Bereich «Im Wilden Süden 2026»
+   Admin-Bereich (gemeinsamer Motor, Reise aus trip/trip.js)
    Wird nur im Admin-Modus (index.html?admin, admin.html) geladen.
 
    Sicherheitsmodell (GitHub Pages ist statisch, das Repo öffentlich):
@@ -15,7 +15,7 @@
 (() => {
   'use strict';
 
-  const REPO = { owner: 'MartinJutzMJU', repo: 'patagonien', branch: 'main' };
+  const REPO = TRIP.repo;          // aus trip/trip.js
   const ENC_PATH = 'data/admin.enc.json';
   const ITER = 600000;
   const MIN_PW = 12;
@@ -23,13 +23,13 @@
   const THUMB_EDGE = 360;      // Vorschaubild für Karten-Pins (img/thumb/)
   const JPEG_Q = 0.85;
 
-  const PERSONS = ['Martin', 'Amos', 'Walti', 'Gemeinsam'];
+  const PERSONS = TRIP.persons;
   const CATEGORIES = ['Motorradmiete', 'Treibstoff', 'Unterkunft', 'Essen & Trinken', 'Fähren & Maut',
     'Flüge', 'Parks & Eintritte', 'Service & Ausrüstung', 'Versicherung', 'Sonstiges'];
   // CHF pro 1 Einheit. Platzhalter, im Kostenbereich anpassen.
   const DEFAULT_RATES = { CHF: 1, CLP: 0.00085, ARS: 0.0007, USD: 0.80, EUR: 0.94 };
-  const TOTAL_KM = 4230;
-  const TOTAL_DAYS = 18;
+  const TOTAL_KM = TRIP.totalKm;
+  const TOTAL_DAYS = TRIP.totalDays;
 
   let session = null;          // { password, bundle: { token, kosten, kurse } }
   let costsDirty = false;
@@ -124,7 +124,7 @@
     wrap.innerHTML = `
       <div id="admin-gate" class="fixed inset-0 z-[200] flex items-center justify-center p-4" style="background:rgba(7,7,10,0.96);">
         <div class="w-full max-w-md apple-surface rounded-2xl p-6" style="background:var(--surface-solid);">
-          <div class="text-[11px] uppercase tracking-widest" style="color:var(--text-muted);">Im Wilden Süden · 2026</div>
+          <div class="text-[11px] uppercase tracking-widest" style="color:var(--text-muted);">${esc(TRIP.title)}</div>
           <h2 class="text-xl font-semibold mt-1">🔐 Admin-Bereich</h2>
           <div id="admin-gate-body" class="mt-4 text-sm">Lade …</div>
           <div id="admin-gate-err" class="mt-3 text-xs text-[#ff453a] hidden"></div>
