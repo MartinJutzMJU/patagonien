@@ -3424,19 +3424,23 @@
       const stays = [];
       STAGES.forEach((s, i) => {
         const info = HOTELS.aufenthalte[s.id] || {};
-        const m = String(s.hotel || '').match(/^Übernachtung in\s+(.+)$/);
-        const ort = info.ort || (m ? m[1] : '');
+        // «Übernachtung in Ort» (Hotel noch offen) oder «Hotelname, Ort» (Hotel steht fest)
+        const raw = String(s.hotel || '').trim();
+        const m = raw.match(/^Übernachtung in\s+(.+)$/);
+        let ort = info.ort || '', name = '';
+        if (m) ort = ort || m[1];
+        else if (raw.includes(',') && !/^Abreise/i.test(raw)) { const k = raw.lastIndexOf(','); name = raw.slice(0, k).trim(); ort = ort || raw.slice(k + 1).trim(); }
         if (!ort) return;
         const last = stays[stays.length - 1];
-        if (last && last.ort === ort && last.lastIdx === i - 1 && !info.ort) { last.stages.push(s.id); last.lastIdx = i; return; }
-        stays.push({ id: s.id, ort, stages: [s.id], firstIdx: i, lastIdx: i, coords: s.coords });
+        if (last && last.ort === ort && last.name === name && last.lastIdx === i - 1 && !info.ort) { last.stages.push(s.id); last.lastIdx = i; return; }
+        stays.push({ id: s.id, ort, name, stages: [s.id], firstIdx: i, lastIdx: i, coords: s.coords });
       });
       stays.forEach(st => {
         const first = STAGES[st.firstIdx], next = STAGES[st.lastIdx + 1];
         st.checkin = stageIso(first);
         st.checkout = next ? stageIso(next) : stageIso(STAGES[st.lastIdx], 1);
         st.nights = Math.round((Date.parse(st.checkout) - Date.parse(st.checkin)) / 864e5);
-        st.info = HOTELS.aufenthalte[st.id] || {};
+        st.info = { ...(st.name ? { name: st.name, status: 'gebucht' } : {}), ...(HOTELS.aufenthalte[st.id] || {}) };
         st.label = st.stages.length > 1 ? `${first.day}–${STAGES[st.lastIdx].day.replace(/^Tag\s*/, '')}` : first.day;
       });
       return stays;
