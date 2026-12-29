@@ -3551,8 +3551,8 @@
     }
     // Öffentlich nur Aufenthalte mit festgelegtem Hotel; Suche und Rahmenbedingungen nur im Admin
     function visibleStays() {
-      const all = hotelStays();
-      return IS_ADMIN ? all : all.filter(st => st.info.name);
+      // Alle Übernachtungen, auch öffentlich: ohne festgelegtes Hotel mit Ort und «Nicht gebucht»
+      return hotelStays();
     }
     function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}.${m}.`; }
     // Booking.com übernimmt Filter über die Such-URL (nflt). Die Codes sind nicht offiziell dokumentiert.
@@ -3594,8 +3594,8 @@
       MapEngine.mountLayer('hotels', visibleStays().map(st => ({
         id: st.id, coords: hotelCoords(st), icon: st.info.status === 'gebucht' ? '🏨' : '🛏️', cls: 'pin-food',
         badge: `${st.label} · ${st.nights} ${st.nights === 1 ? 'Nacht' : 'Nächte'}`,
-        title: st.info.name || `Hotels in ${st.ort}`,
-        sub: `${fmtDay(st.checkin)}–${fmtDay(st.checkout)} · ${HOTEL_STATUS[st.info.status] || 'Offen'}`,
+        title: st.info.name || (IS_ADMIN ? `Hotels in ${st.ort}` : st.ort),
+        sub: `${fmtDay(st.checkin)}–${fmtDay(st.checkout)} · ${['gebucht', 'option'].includes(st.info.status) ? HOTEL_STATUS[st.info.status] : 'Nicht gebucht'}`,
         onclick: () => openHotels(st.id)
       })));
     }
@@ -3637,9 +3637,10 @@
       const i = st.info;
       const nights = `${st.nights} ${st.nights === 1 ? 'Nacht' : 'Nächte'}`;
       const stCol = { gebucht: '#30D158', option: '#FF9F0A' }[i.status];
-      const pics = hotelPhotos(st);
-      const c = hotelCoords(st);
       const name = i.name || '';
+      const booked = i.status === 'gebucht' || i.status === 'option';
+      const pics = name || IS_ADMIN ? hotelPhotos(st) : { files: [] };
+      const c = hotelCoords(st);
       const pill = 'px-3 py-1.5 rounded-full text-[11px] font-semibold';
       const osmUrl = i.osm ? `https://www.openstreetmap.org/${i.osm}` : (c ? `https://www.openstreetmap.org/?mlat=${c[1]}&mlon=${c[0]}#map=17/${c[1]}/${c[0]}` : '');
       const bookingHotel = name ? `https://www.booking.com/searchresults.de.html?ss=${encodeURIComponent(name + ', ' + st.ort)}&lang=de` : '';
@@ -3654,11 +3655,11 @@
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-[10px] uppercase tracking-wide font-semibold" style="color:var(--text-muted);">${esc(st.label)} · ${fmtDay(st.checkin)}–${fmtDay(st.checkout)} · ${nights}</div>
-                <div class="text-sm font-semibold">${esc(name || 'Hotels in ' + st.ort)}${i.sterne ? ` <span class="text-[#FFD60A] text-xs" title="${i.sterne} Sterne">${'★'.repeat(i.sterne)}</span>` : ''}</div>
-                <div class="text-[11px]" style="color:var(--text-muted);">${[i.typ, st.ort].filter(Boolean).map(esc).join(' · ')}</div>
+                <div class="text-sm font-semibold">${esc(name || (IS_ADMIN ? 'Hotels in ' + st.ort : st.ort))}${i.sterne ? ` <span class="text-[#FFD60A] text-xs" title="${i.sterne} Sterne">${'★'.repeat(i.sterne)}</span>` : ''}</div>
+                <div class="text-[11px]" style="color:var(--text-muted);">${(name ? [i.typ, st.ort] : [booked ? '' : 'Noch kein Hotel festgelegt']).filter(Boolean).map(esc).join(' · ')}</div>
                 ${i.adresse ? `<div class="text-[11px] mt-0.5" style="color:var(--text-muted);">📍 ${esc(i.adresse)}</div>` : ''}
               </div>
-              ${i.status && i.status !== 'offen' ? `<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white" style="background:${stCol};">${HOTEL_STATUS[i.status]}</span>` : ''}
+              ${booked ? `<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white" style="background:${stCol};">${HOTEL_STATUS[i.status]}</span>` : `<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background:var(--pill-res-bg); color:var(--text-muted);">Nicht gebucht</span>`}
             </div>
             ${(i.ausstattung || []).length ? `<div class="flex flex-wrap gap-1">${i.ausstattung.map(a => `<span class="text-[10px] px-2 py-0.5 rounded-full" style="background:var(--pill-res-bg);">${esc(a)}</span>`).join('')}</div>` : ''}
             ${i.beschreibung ? `<p class="text-[12px] leading-snug" style="color:var(--text-muted);">${esc(i.beschreibung)}</p>` : ''}
@@ -3693,7 +3694,7 @@
         <div class="p-5 space-y-4">
           <div>
             <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">🛏️ Hotels</h2>
-            <p class="text-xs mt-1" style="color:var(--text-muted);">${IS_ADMIN ? `${stays.length} Orte · ${nights} Nächte · ${stays.filter(s => s.info.status === 'gebucht').length} gebucht. Die Rahmenbedingungen gehen als Filter an Booking.com.` : `${stays.length} ${stays.length === 1 ? 'Hotel' : 'Hotels'} · ${nights} Nächte`}</p>
+            <p class="text-xs mt-1" style="color:var(--text-muted);">${IS_ADMIN ? `${stays.length} Orte · ${nights} Nächte · ${stays.filter(s => s.info.status === 'gebucht').length} gebucht. Die Rahmenbedingungen gehen als Filter an Booking.com.` : `${stays.length} ${stays.length === 1 ? 'Ort' : 'Orte'} · ${nights} Nächte · ${stays.filter(s => s.info.status === 'gebucht').length} gebucht`}</p>
           </div>
           ${IS_ADMIN ? `<div class="p-3 rounded-xl space-y-3" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
             <div class="text-xs font-semibold">Rahmenbedingungen</div>
@@ -4723,7 +4724,7 @@
       loadAnreise();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=9';
+        s.src = 'admin/admin.js?v=10';
         document.body.appendChild(s);
       }
     };

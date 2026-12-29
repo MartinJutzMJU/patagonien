@@ -328,6 +328,8 @@
   function startSession(password, bundle) {
     bundle.kosten = Array.isArray(bundle.kosten) ? bundle.kosten : [];
     bundle.kurse = { ...DEFAULT_RATES, ...(bundle.kurse || {}) };
+    // Ausgaben ohne eigenen Kurs behalten den bisherigen Tabellenkurs, damit neue EZB-Kurse alte Salden nicht verschieben
+    bundle.kosten.forEach(k => { if (k.waehrung && k.waehrung !== 'CHF' && k.kurs == null && Number(bundle.kurse[k.waehrung]) > 0) k.kurs = Number(bundle.kurse[k.waehrung]); });
     bundle.loeschantraege = Array.isArray(bundle.loeschantraege) ? bundle.loeschantraege : [];
     if (!Array.isArray(bundle.personen) || !bundle.personen.length) bundle.personen = TRIP.persons.filter(p => p !== 'Gemeinsam');
     session = { password, bundle };
@@ -683,12 +685,58 @@
   }
   function payers() { return [...members(), 'Gemeinsam']; }
   // Kurs pro Ausgabe (z. B. aus dem Splid-Import), sonst der Kurs der Währung
-  function rateOf(k) { return k.waehrung === 'CHF' ? 1 : Number(k.kurs ?? session.bundle.kurse[k.waehrung] ?? 0); }
-  function toChf(k) { return Number(k.betrag || 0) * rateOf(k); }
+  // Abrechnungswährung: alle Salden, Summen und Zahlungen. Die Kurstabelle bleibt in CHF pro Einheit.
+  function baseCur() { return (session && session.bundle.abrechnung) || TRIP.abrechnung || 'CHF'; }
+  function chfPer(c) { return c === 'CHF' ? 1 : Number(session.bundle.kurse[c] ?? 0); }
+  // Einheiten der Abrechnungswährung für 1 Einheit der Ausgabe. Eigener Kurs der Ausgabe (kurs in kursIn, sonst CHF) geht vor.
+  function rateOf(k) {
+    const b = baseCur();
+    if (k.waehrung === b) return 1;
+    const pb = chfPer(b) || 1;
+    if (k.kurs != null && k.waehrung !== 'CHF' || k.kurs != null && k.kursIn) {
+      const inC = k.kursIn || 'CHF';
+      return inC === b ? Number(k.kurs) : Number(k.kurs) * chfPer(inC) / pb;
+    }
+    return chfPer(k.waehrung) / pb;
+  }
+  function toBase(k) { return Number(k.betrag || 0) * rateOf(k); }
+  const fmtRate = x => (x > 0 ? String(Number(Number(x).toPrecision(6))) : '');
+  /* Währungen: EZB-Referenzkurse (über die Frankfurter-API), nach weltweiter Verbreitung geordnet.
+     In der Auswahl zuerst die Währungen dieser Reise (nach Anzahl Ausgaben), dann die häufigsten, dann alle übrigen. */
+  const ECB_CUR = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'CNY', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'TRY', 'HKD', 'SGD', 'NZD', 'KRW', 'INR', 'MXN', 'BRL', 'ZAR', 'THB', 'ILS', 'ISK', 'RON', 'BGN', 'IDR', 'MYR', 'PHP'];
+  const TOP_CUR = 8;
+  let curNames = null;
+  function curName(c) {
+    try { curNames = curNames || new Intl.DisplayNames(['de-CH', 'de'], { type: 'currency' }); return curNames.of(c); } catch (e) { return c; }
+  }
+  function curGroups() {
+    const cnt = {};
+    (session.bundle.kosten || []).forEach(k => { if (k.waehrung) cnt[k.waehrung] = (cnt[k.waehrung] || 0) + 1; });
+    [baseCur(), DEFAULT_CUR].forEach(c => { if (!cnt[c]) cnt[c] = 0; });
+    const pop = c => { const i = ECB_CUR.indexOf(c); return i < 0 ? 99 : i; };
+    const reise = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || pop(a) - pop(b));
+    const haeufig = ECB_CUR.slice(0, TOP_CUR).filter(c => !reise.includes(c));
+    const rest = [...new Set([...ECB_CUR.slice(TOP_CUR), ...Object.keys(session.bundle.kurse)])].filter(c => !reise.includes(c) && !haeufig.includes(c))
+      .sort((a, b) => curName(a).localeCompare(curName(b), 'de'));
+    return { cnt, groups: [['Auf dieser Reise', reise], ['Häufig', haeufig], ['Alle Währungen', rest]] };
+  }
+  function curSelect(sel, onchange) {
+    const { cnt, groups } = curGroups();
+    const opt = c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c} · ${esc(curName(c))}${cnt[c] ? ` (${cnt[c]}×)` : ''}${ECB_CUR.includes(c) ? '' : ' · eigener Kurs'}</option>`;
+    return `<select onchange="${onchange}" class="sp-select" style="max-width:62%;">${groups.filter(g => g[1].length).map(([l, cs]) => `<optgroup label="${l}">${cs.map(opt).join('')}</optgroup>`).join('')}</select>`;
+  }
+  // Kurs einer Währung bereitstellen: fehlt er, holt die EZB-Abfrage ihn dazu
+  async function ensureRate(c) {
+    if (c === 'CHF' || chfPer(c) > 0) return true;
+    if (ECB_CUR.includes(c)) { await fetchRates({ want: [c], quiet: true }); if (chfPer(c) > 0) return true; }
+    session.bundle.kurse[c] = session.bundle.kurse[c] || 0;
+    showToast(`Für ${c} gibt es keinen EZB-Kurs. Bitte den Kurs von Hand eintragen.`);
+    return false;
+  }
   function isTransfer(k) { return k.typ === 'ausgleich'; }
   // Anteile einer Ausgabe in CHF je Person
   function sharesOf(k) {
-    const tot = toChf(k);
+    const tot = toBase(k);
     if (isTransfer(k)) return { [k.an]: tot };
     const t = k.teilen || {};
     const ps = Array.isArray(t.personen) && t.personen.length ? t.personen : members();
@@ -717,7 +765,7 @@
     members().forEach(p => { bal[p] = 0; paid[p] = 0; owed[p] = 0; });
     session.bundle.kosten.forEach(k => {
       if (!k.bezahltVon || k.bezahltVon === 'Gemeinsam') return;
-      const tot = toChf(k);
+      const tot = toBase(k);
       bal[k.bezahltVon] = (bal[k.bezahltVon] || 0) + tot;
       if (!isTransfer(k)) paid[k.bezahltVon] = (paid[k.bezahltVon] || 0) + tot;
       Object.entries(sharesOf(k)).forEach(([p, v]) => {
@@ -786,19 +834,19 @@
   function costBadge(f) {
     const list = costsMatching(f);
     if (!list.length) return '';
-    const tot = list.reduce((a, k) => a + toChf(k), 0);
-    return `<button onclick="AdminApp.openCosts()" class="w-full text-left text-[11px] px-3 py-2 rounded-xl" style="background:rgba(48,209,88,.12); color:#30D158;">💰 ${list.length} ${list.length === 1 ? 'Ausgabe' : 'Ausgaben'} · ${chf(tot)} · ${esc([...new Set(list.map(k => k.bezahltVon))].join(', '))} bezahlt</button>`;
+    const tot = list.reduce((a, k) => a + toBase(k), 0);
+    return `<button onclick="AdminApp.openCosts()" class="w-full text-left text-[11px] px-3 py-2 rounded-xl" style="background:rgba(48,209,88,.12); color:#30D158;">💰 ${list.length} ${list.length === 1 ? 'Ausgabe' : 'Ausgaben'} · ${money(tot)} · ${esc([...new Set(list.map(k => k.bezahltVon))].join(', '))} bezahlt</button>`;
   }
   function stageCostsHtml(s) {
     if (!session) return '';
     const list = costsMatching({ etappe: s.id });
-    const tot = list.reduce((a, k) => a + toChf(k), 0);
+    const tot = list.reduce((a, k) => a + toBase(k), 0);
     const anreise = /Anreise|Rückreise/.test(s.kmLabel || '') ? CATEGORIES.find(c => /Anreise/.test(c)) : null;
     const pre = JSON.stringify({ etappe: s.id, ...(anreise ? { kategorie: anreise } : {}) }).replace(/"/g, '&quot;');
     return `
       <div class="space-y-2 pt-3" style="border-top:1px solid var(--hairline);">
         <div class="flex items-center justify-between gap-2">
-          <div class="text-xs font-semibold">💰 Kosten des Tages${list.length ? ` · ${chf(tot)}` : ''}</div>
+          <div class="text-xs font-semibold">💰 Kosten des Tages${list.length ? ` · ${money(tot)}` : ''}</div>
           <button onclick="AdminApp.newCost(${pre})" class="text-[11px] font-semibold text-[#30D158] hover:underline">+ Ausgabe</button>
         </div>
         ${list.map(k => `
@@ -818,7 +866,7 @@
   let changeSeq = 0, savedSeq = 0, saveTimer = null, saving = false;
   const CUR_SYM = { CHF: 'CHF', EUR: '€', USD: '$', GBP: '£', CLP: 'CLP', ARS: 'ARS' };
   const todayIso = () => new Date().toISOString().slice(0, 10);
-  function money(v, cur = 'CHF') {
+  function money(v, cur = baseCur()) {
     const dec = ['CLP', 'ARS'].includes(cur) ? 0 : 2;
     const n = Number(v) || 0;
     return `${n < 0 ? '−' : ''}${CUR_SYM[cur] || cur} ${Math.abs(n).toLocaleString('de-CH', { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
@@ -946,7 +994,7 @@
           </button>`).join(''))}`).join('') : `<p class="text-center text-sm mt-16" style="color:var(--text-muted);">Noch keine Ausgaben.<br>Mit «+» die erste erfassen.</p>`;
     } else {
       const ausg = session.bundle.kosten.filter(k => !isTransfer(k));
-      const total = ausg.reduce((s, k) => s + toChf(k), 0);
+      const total = ausg.reduce((s, k) => s + toBase(k), 0);
       body = `
         <h1 class="sp-h1">${esc(TRIP.title)}</h1>
         ${card(mem.map(p => row(esc(p), `<span style="color:${(bal[p] || 0) > 0.004 ? '#30D158' : (bal[p] || 0) < -0.004 ? '#ff453a' : 'inherit'};">${money(Math.abs(bal[p]) < 0.005 ? 0 : bal[p])}</span>`)).join('') || row('Noch keine Personen', '', "AdminApp.sp({view:'person'})"))}
@@ -958,9 +1006,12 @@
         ${ui.more ? `
           ${head('Personen')}
           ${card(mem.map(p => row(esc(p), '', `AdminApp.sp({view:'person', id:${esc(JSON.stringify(p))}})`)).join('') + `<button type="button" onclick="AdminApp.sp({view:'person', id:null})" class="sp-row sp-link w-full">Person hinzufügen</button>`)}
-          ${head('Wechselkurse (CHF pro Einheit)' + (session.bundle.kurseStand ? ` · EZB ${esc(session.bundle.kurseStand)}` : ''))}
-          ${card(Object.keys(session.bundle.kurse).filter(c => c !== 'CHF').map(c => `
-            <label class="sp-row"><span>${c}</span><input type="number" step="any" min="0" value="${session.bundle.kurse[c]}" onchange="AdminApp.setRate('${c}', this.value)" class="sp-input text-right" style="width:120px;" /></label>`).join('') +
+          ${head('Abrechnung')}
+          ${card(`<label class="sp-row"><span>Abrechnen in</span>${curSelect(baseCur(), 'AdminApp.setBase(this.value)')}</label>`)}
+          <p class="text-[11px] px-4 mt-1" style="color:var(--text-muted);">Salden, Summen und Zahlungen in dieser Währung. Jede Ausgabe kann eine andere Währung haben.</p>
+          ${head(`Wechselkurse (1 Einheit in ${baseCur()})` + (session.bundle.kurseStand ? ` · EZB ${esc(session.bundle.kurseStand)}` : ''))}
+          ${card(curGroups().groups[0][1].concat(Object.keys(session.bundle.kurse), ['CHF']).filter((c, i, a) => a.indexOf(c) === i && c !== baseCur()).map(c => `
+            <label class="sp-row"><span>${c} <span class="text-[12px]" style="color:var(--text-muted);">${esc(curName(c))}</span></span><input type="number" step="any" min="0" value="${fmtRate(chfPer(c) / (chfPer(baseCur()) || 1))}" onchange="AdminApp.setRate('${c}', this.value)" class="sp-input text-right" style="width:120px;" /></label>`).join('') +
             `<button type="button" onclick="AdminApp.fetchRates()" class="sp-row sp-link w-full">Kurse der EZB holen</button>`)}
           ${head('Daten')}
           ${card(`
@@ -995,10 +1046,16 @@
     const n = (f.personen || []).length;
     return n === members().length ? `${n} ${n === 1 ? 'Person' : 'Personen'}` : (f.personen || []).join(', ') || 'niemand';
   }
+  function kursInfo(f) {
+    const r = Number(String(f.kursBase ?? '').replace(',', '.'));
+    if (!(r > 0)) return 'Kein Kurs: bitte eintragen.';
+    const amt = Number(String(f.betrag ?? '').replace(',', '.')) || 0;
+    const src = f.kursEdited ? 'eigener Kurs' : (f.id && f.kursFest ? 'Kurs dieser Ausgabe' : !ECB_CUR.includes(f.waehrung) ? 'Kurs aus der Tabelle (kein EZB-Kurs)' : `EZB${session.bundle.kurseStand ? ' ' + session.bundle.kurseStand.split('-').reverse().join('.') : ''}`);
+    return `${amt ? '≈ ' + money(amt * r) + ' · ' : ''}${src}. Der Kurs bleibt bei der Ausgabe gespeichert.`;
+  }
   function viewEdit() {
     const f = form;
     const pay = f.typ === 'ausgleich';
-    const curs = Object.keys(session.bundle.kurse);
     const stays = typeof hotelStays === 'function' ? hotelStays() : [];
     const sel = (key, opts, val) => `<select onchange="AdminApp.setForm('${key}', this.value)" class="sp-select">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === (val ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
     const each = !pay && f.modus === 'gleich' && f.personen.length ? (Number(f.betrag) || 0) / f.personen.length : null;
@@ -1008,7 +1065,9 @@
         <div class="sp-card"><input id="sp-title" value="${esc(f.beschreibung || '')}" oninput="AdminApp.setForm('beschreibung', this.value, true)" placeholder="${pay ? 'Zahlung' : 'Titel'}" class="sp-title-in" /></div>
         <div class="sp-card mt-3">
           <label class="sp-row"><span>Betrag</span><span class="flex items-center gap-1 font-semibold"><span>${CUR_SYM[f.waehrung] || f.waehrung}</span><input id="sp-amount" inputmode="decimal" value="${f.betrag ?? ''}" oninput="AdminApp.setForm('betrag', this.value.replace(',', '.'), true)" onchange="AdminApp.sp({})" placeholder="0.00" class="sp-input text-right font-semibold" style="width:130px;" /></span></label>
-          <label class="sp-row"><span>Währung</span>${sel('waehrung', curs.map(c => [c, c]), f.waehrung)}</label>
+          <label class="sp-row"><span>Währung</span>${curSelect(f.waehrung, 'AdminApp.setCurrency(this.value)')}</label>
+          ${f.waehrung !== baseCur() ? `<label class="sp-row"><span>Kurs</span><span class="flex items-center gap-1 text-[13px]">1 ${esc(f.waehrung)} =<input id="sp-kurs" inputmode="decimal" value="${esc(f.kursBase ?? '')}" oninput="AdminApp.setKurs(this.value)" placeholder="Kurs" class="sp-input text-right" style="width:100px;" />${esc(baseCur())}</span></label>
+          <p id="sp-kurs-info" class="text-[11px] px-4 py-1.5" style="color:var(--text-muted);">${kursInfo(f)}</p>` : ''}
           ${!pay ? `<label class="sp-row"><span>Mehrere Beträge</span><input type="checkbox" class="sp-switch" ${f.modus === 'betraege' ? 'checked' : ''} onchange="AdminApp.setForm('modus', this.checked ? 'betraege' : 'gleich')" /></label>` : ''}
         </div>
         <div class="sp-card mt-3">
@@ -1089,14 +1148,14 @@
     const ho = k.hotel && typeof hotelStays === 'function' && hotelStays().find(x => x.id === k.hotel);
     const ar = k.anreise && typeof ANREISE !== 'undefined' && ANREISE.find(x => x.id === k.anreise);
     const c = costCoords(k);
-    const rate = k.kurs ?? session.bundle.kurse[k.waehrung];
+    const rate = rateOf(k);
     return `
       ${topBar(btnBack(), `<button onclick="AdminApp.editCost('${k.id}')" class="sp-pill">Bearbeiten</button>`)}
       <div id="sp-scroll" class="sp-scroll">
         <div class="sp-card"><div class="sp-title-in">${esc(k.beschreibung || k.kategorie)}</div></div>
         <div class="sp-card mt-3">
           ${row('Betrag', money(k.betrag, k.waehrung))}
-          ${k.waehrung !== 'CHF' ? row('In CHF', money(toChf(k)) + `<span class="text-[11px] font-normal" style="color:var(--text-muted);"> · Kurs ${Number(rate).toLocaleString('de-CH', { maximumSignificantDigits: 5 })}</span>`) : ''}
+          ${k.waehrung !== baseCur() ? row('In ' + baseCur(), money(toBase(k)) + `<span class="text-[11px] font-normal" style="color:var(--text-muted);"> · Kurs ${Number(rate).toLocaleString('de-CH', { maximumSignificantDigits: 5 })}</span>`) : ''}
         </div>
         <div class="sp-card mt-3">
           ${row('Von', esc(k.bezahltVon === 'Gemeinsam' ? 'Gemeinsame Kasse' : k.bezahltVon))}
@@ -1135,7 +1194,7 @@
   function viewSummary() {
     const { bal, paid, owed } = balances();
     const byCat = {};
-    session.bundle.kosten.filter(k => !isTransfer(k)).forEach(k => { byCat[k.kategorie] = (byCat[k.kategorie] || 0) + toChf(k); });
+    session.bundle.kosten.filter(k => !isTransfer(k)).forEach(k => { byCat[k.kategorie] = (byCat[k.kategorie] || 0) + toBase(k); });
     return `
       ${topBar(btnBack(), '', 'Zusammenfassung')}
       <div id="sp-scroll" class="sp-scroll">
@@ -1147,10 +1206,10 @@
 
   function viewTotals() {
     const ausg = session.bundle.kosten.filter(k => !isTransfer(k));
-    const total = ausg.reduce((s, k) => s + toChf(k), 0);
+    const total = ausg.reduce((s, k) => s + toBase(k), 0);
     const mem = members();
     const byStage = {};
-    ausg.forEach(k => { const key = k.etappe || ''; byStage[key] = (byStage[key] || 0) + toChf(k); });
+    ausg.forEach(k => { const key = k.etappe || ''; byStage[key] = (byStage[key] || 0) + toBase(k); });
     const { owed } = balances();
     return `
       ${topBar(btnBack(), '', 'Gesamtkosten')}
@@ -1184,13 +1243,17 @@
       personen: Array.isArray(t.personen) && t.personen.length ? [...t.personen] : members(),
       modus: t.modus || 'gleich',
       werte: { ...(t.werte || {}) },
-      coordsText: Array.isArray(k.coords) ? `${k.coords[1]}, ${k.coords[0]}` : ''
+      coordsText: Array.isArray(k.coords) ? `${k.coords[1]}, ${k.coords[0]}` : '',
+      kursBase: k.waehrung && k.waehrung !== baseCur() ? fmtRate(rateOf(k)) : '',
+      kursFest: k.kurs != null, kursEdited: false
     };
   }
   function openCosts() {
     if (!requireSession()) return;
     $('modal-costs').classList.remove('hidden');
     renderCosts();
+    // EZB-Kurse einmal am Tag still nachladen
+    if (!session.ratesFetched) { session.ratesFetched = true; fetchRates({ quiet: true, onlyIfNew: true }); }
   }
   function newCost(pre = {}) {
     if (!requireSession()) return;
@@ -1219,12 +1282,13 @@
     form.id = null;
     $('modal-costs').classList.remove('hidden');
     go({ sheet: false, view: 'edit', picker: null, formMore: anyPre });
+    if (form.waehrung !== baseCur() && !(chfPer(form.waehrung) > 0)) ensureRate(form.waehrung).then(() => { if (form && !form.kursEdited) { form.kursBase = fmtRate(rateOf({ waehrung: form.waehrung })); renderCosts(); } });
     setTimeout(() => { if (!form) return; const el = $(form.beschreibung ? 'sp-amount' : 'sp-title'); if (el) el.focus(); }, 80);
   }
   function newPayment() {
     const plan = settlements(balances().bal);
     const z = plan[0];
-    form = formFrom({ typ: 'ausgleich', kategorie: 'Ausgleich', waehrung: 'CHF', datum: todayIso(),
+    form = formFrom({ typ: 'ausgleich', kategorie: 'Ausgleich', waehrung: baseCur(), datum: todayIso(),
       bezahltVon: z ? z.von : members()[0], an: z ? z.an : members()[1], betrag: z ? z.chf : '' });
     form.id = null;
     go({ sheet: false, view: 'edit', picker: null });
@@ -1241,7 +1305,14 @@
       beschreibung: String(f.beschreibung || '').trim(), betrag, waehrung: f.waehrung, bezahltVon: f.bezahltVon
     };
     const old = f.id && session.bundle.kosten.find(x => x.id === f.id);
-    if (old && old.kurs != null && old.waehrung === f.waehrung) entry.kurs = old.kurs;
+    // Kurs bei der Ausgabe festhalten: eigener Kurs, sonst der bisherige, sonst der aktuelle Tabellenkurs (CHF pro Einheit)
+    const base = baseCur(), kb = Number(String(f.kursBase ?? '').replace(',', '.'));
+    if (f.waehrung !== base) {
+      if (f.kursEdited && kb > 0) { entry.kurs = kb; if (base !== 'CHF') entry.kursIn = base; }
+      else if (old && old.kurs != null && old.waehrung === f.waehrung) { entry.kurs = old.kurs; if (old.kursIn) entry.kursIn = old.kursIn; }
+      else if (f.waehrung !== 'CHF' && chfPer(f.waehrung) > 0) entry.kurs = chfPer(f.waehrung);
+      else if (f.waehrung !== 'CHF') return showToast(`Für ${f.waehrung} fehlt der Kurs.`);
+    }
     if (old) ['quelle', 'notiz', 'status'].forEach(x => { if (old[x]) entry[x] = old[x]; });
     if (f.typ === 'ausgleich') {
       if (!f.an || f.an === f.bezahltVon) return showToast('Bitte wählen, wer das Geld erhalten hat.');
@@ -1353,7 +1424,7 @@
     const mem = members();
     const sel = (key, val) => `<select onchange="AdminApp.csvSet('${key}', this.value)" class="sp-select">${mem.map(p => `<option ${p === val ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`;
     const n = csvRows.filter(r => r.on).length;
-    const sum = csvRows.filter(r => r.on).reduce((a, r) => a + r.betrag * (r.waehrung === 'CHF' ? 1 : Number(session.bundle.kurse[r.waehrung] || 0)), 0);
+    const sum = csvRows.filter(r => r.on).reduce((a, r) => a + toBase({ betrag: r.betrag, waehrung: r.waehrung }), 0);
     return `
       ${topBar(`<button onclick="AdminApp.sp({view:null})" class="sp-circle" aria-label="Abbrechen">✕</button>`, `<button onclick="AdminApp.csvApply()" class="sp-circle sp-ok" aria-label="Übernehmen">✓</button>`, 'Kostenliste')}
       <div id="sp-scroll" class="sp-scroll">
@@ -1480,7 +1551,7 @@
       }
       const total = list.reduce((a, k) => a + (k.waehrung === 'CHF' ? k.betrag : k.betrag * k.kurs), 0);
       const prev = session.bundle.kosten.filter(k => k.quelle === 'splid').length;
-      const msg = `${list.length} Ausgaben aus Splid, Summe ${money(total)}.\n\nSalden:\n${Object.entries(bal).map(([p, x]) => `${p}: ${money(x)}`).join('\n')}\n\n` +
+      const msg = `${list.length} Ausgaben aus Splid, Summe ${money(total, 'CHF')}.\n\nSalden:\n${Object.entries(bal).map(([p, x]) => `${p}: ${money(x, 'CHF')}`).join('\n')}\n\n` +
         `Personen: ${names.map(n => map[n] === n ? n : `${n} → ${map[n]}`).join(', ')}` + (prev ? `\n\nDie ${prev} Ausgaben des letzten Splid-Imports werden ersetzt.` : '') + '\n\nÜbernehmen?';
       if (!confirm(msg)) return;
       const newMem = [...new Set([...mem, ...names.map(n => map[n])])];
@@ -1502,11 +1573,11 @@
     if (!requireSession()) return;
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const mem = members();
-    const rows = [['Datum', 'Etappe', 'Kategorie', 'Beschreibung', 'Betrag', 'Währung', 'CHF', 'Bezahlt von', 'Aufteilung', ...mem.map(p => 'Anteil ' + p + ' CHF'), 'Lokal', 'Ort', 'Breite', 'Länge']]
+    const rows = [['Datum', 'Etappe', 'Kategorie', 'Beschreibung', 'Betrag', 'Währung', baseCur(), 'Bezahlt von', 'Aufteilung', ...mem.map(p => 'Anteil ' + p + ' ' + baseCur()), 'Lokal', 'Ort', 'Breite', 'Länge']]
       .concat(session.bundle.kosten.map(k => {
         const sh = sharesOf(k), c = costCoords(k) || {};
         const l = k.lokal && LOKALE.find(x => x.id === k.lokal);
-        return [k.datum, k.etappe, k.kategorie, k.beschreibung, k.betrag, k.waehrung, toChf(k).toFixed(2), k.bezahltVon, teilenText(k),
+        return [k.datum, k.etappe, k.kategorie, k.beschreibung, k.betrag, k.waehrung, toBase(k).toFixed(2), k.bezahltVon, teilenText(k),
           ...mem.map(p => (sh[p] || 0).toFixed(2)), l ? l.name : '', k.ort || c.wo || '', c.coords ? c.coords[1] : '', c.coords ? c.coords[0] : ''];
       }));
     const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -1522,7 +1593,7 @@
     if (!requireSession()) return;
     const mode = { gleich: 'EVENLY', anteile: 'BY_SHARES', betraege: 'BY_AMOUNT' };
     const out = {
-      name: `${TRIP.title} ${TRIP.subtitle || ''}`.trim(), currency: 'CHF', exportiert: new Date().toISOString(),
+      name: `${TRIP.title} ${TRIP.subtitle || ''}`.trim(), currency: baseCur(), exportiert: new Date().toISOString(),
       participants: members().map(p => ({ name: p })),
       expenses: session.bundle.kosten.map(k => {
         const t = k.teilen || {}, sh = sharesOf(k), c = costCoords(k);
@@ -1530,9 +1601,9 @@
           title: k.beschreibung || k.kategorie, expenseDate: k.datum, category: k.kategorie,
           isReimbursement: isTransfer(k), paidBy: k.bezahltVon,
           originalAmount: Number(k.betrag), originalCurrency: k.waehrung, conversionRate: rateOf(k),
-          amountChf: Math.round(toChf(k) * 100) / 100,
+          amount: Math.round(toBase(k) * 100) / 100,
           splitMode: isTransfer(k) ? 'BY_AMOUNT' : (mode[t.modus] || 'EVENLY'),
-          paidFor: Object.entries(sh).map(([p, v]) => ({ participant: p, amountChf: Math.round(v * 100) / 100, ...(t.werte && t.werte[p] != null ? { shares: t.werte[p] } : {}) })),
+          paidFor: Object.entries(sh).map(([p, v]) => ({ participant: p, amount: Math.round(v * 100) / 100, ...(t.werte && t.werte[p] != null ? { shares: t.werte[p] } : {}) })),
           bezug: { etappe: k.etappe || null, lokal: k.lokal || null, hotel: k.hotel || null, anreise: k.anreise || null },
           ort: c ? { name: k.ort || c.wo || '', coords: c.coords } : null
         };
@@ -1545,18 +1616,21 @@
     a.click();
   }
   // Tageskurse der EZB über die Frankfurter-API (frei, CORS). Nicht abgedeckte Währungen (z. B. CLP, ARS) bleiben unverändert.
-  async function fetchRates() {
+  async function fetchRates(opts = {}) {
+    const want = Array.isArray(opts.want) ? opts.want : [];
     try {
       const r = await fetch('https://api.frankfurter.dev/v1/latest?base=CHF');
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       const k = session.bundle.kurse, done = [], skip = [];
-      Object.keys(k).forEach(c => {
+      [...new Set([...Object.keys(k), ...want, baseCur()])].forEach(c => {
         if (c === 'CHF') return;
         if (j.rates && j.rates[c]) { k[c] = Math.round(1 / j.rates[c] * 1e6) / 1e6; done.push(c); } else skip.push(c);
       });
+      if (opts.onlyIfNew && j.date === session.bundle.kurseStand && !want.length) return;
       session.bundle.kurseStand = j.date;
       setDirty(true); afterCostChange();
+      if (opts.quiet) return;
       showToast(`Kurse vom ${j.date}: ${done.join(', ') || '–'}${skip.length ? ` · ohne EZB-Kurs: ${skip.join(', ')}` : ''}`);
     } catch (e) { showToast('Kurse nicht abrufbar: ' + e.message); }
   }
@@ -1867,7 +1941,7 @@ settle(i) {
       const z = settlements(balances().bal)[i];
       if (!z) return;
       session.bundle.kosten.push({ id: uid(), typ: 'ausgleich', datum: todayIso(), etappe: '', kategorie: 'Ausgleich',
-        beschreibung: `Zahlung ${z.von} an ${z.an}`, betrag: Math.round(z.chf * 100) / 100, waehrung: 'CHF', bezahltVon: z.von, an: z.an });
+        beschreibung: `Zahlung ${z.von} an ${z.an}`, betrag: Math.round(z.chf * 100) / 100, waehrung: baseCur(), bezahltVon: z.von, an: z.an });
       markChanged(); renderCosts();
     },
     sp(patch) { go(patch || {}); },
@@ -1938,7 +2012,34 @@ settle(i) {
       selectFilter('costs');
       MapEngine.flyTo(c.coords, 15, true);
     },
-    setRate(c, v) { session.bundle.kurse[c] = Number(v) || 0; markChanged(); renderCosts(); },
+    // Eingabe in der Abrechnungswährung; gespeichert wird weiter CHF pro Einheit
+    setRate(c, v) {
+      const x = Number(String(v).replace(',', '.')) || 0, b = baseCur();
+      if (c === 'CHF') { if (x > 0) session.bundle.kurse[b] = 1 / x; }
+      else session.bundle.kurse[c] = b === 'CHF' ? x : x * chfPer(b);
+      markChanged(); renderCosts();
+    },
+    async setBase(c) {
+      if (!(await ensureRate(c))) return renderCosts();
+      session.bundle.abrechnung = c;
+      markChanged(); renderCosts();
+      showToast(`Abrechnung in ${c} (${curName(c)}).`);
+    },
+    async setCurrency(c) {
+      if (!form) return;
+      form.waehrung = c; form.kursEdited = false; form.kursFest = false;
+      form.kursBase = c === baseCur() ? '' : fmtRate(rateOf({ waehrung: c }));
+      renderCosts();
+      if (c !== baseCur() && !(chfPer(c) > 0)) {
+        await ensureRate(c);
+        if (form && form.waehrung === c) { form.kursBase = fmtRate(rateOf({ waehrung: c })); renderCosts(); }
+      }
+    },
+    setKurs(v) {
+      if (!form) return;
+      form.kursBase = v.replace(',', '.'); form.kursEdited = true;
+      const el = $('sp-kurs-info'); if (el) el.innerHTML = kursInfo(form);
+    },
     // aus der Karte oder dem Tag: Detail; aus dem Detail: bearbeiten
     editCost(id, fromOutside) {
       const k = session.bundle.kosten.find(x => x.id === id);
