@@ -91,6 +91,14 @@
     html:not(.is-admin) .admin-only { display: none !important; }
     html.is-admin .public-only { display: none !important; }
 
+    /* Foto-Pin: rundes Vorschaubild */
+    .pin-photo {
+      width: 30px; height: 30px; border-radius: 9999px; overflow: hidden;
+      border: 2px solid #ffffff; background: #1b1b22; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+    .pin-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .pin-photo.is-blur img { filter: blur(6px); }
+
     /* Gruppierte Marker (überlappende Pins auf dem Bildschirm) */
     .pin-group {
       width: max-content;
@@ -875,7 +883,8 @@
 
     <div class="lb-chrome fixed bottom-0 left-0 right-0 z-20 px-6 py-4 bg-black/90 text-center">
       <div id="lb-title" class="text-sm sm:text-base font-medium text-white"></div>
-      <div id="lb-meta" class="text-xs text-neutral-400 mt-0.5 font-mono"></div>
+      <div id="lb-cap" class="text-xs text-neutral-300 mt-0.5"></div>
+      <div id="lb-meta" class="text-[11px] text-neutral-500 mt-0.5"></div>
     </div>
   </div>
 
@@ -952,37 +961,37 @@
        2. DATENMODELL: 18 ETAPPEN (LIVE TAG 17), 10 STORYLINES, 12 RESTAURANTS, 6 GRENZEN
        ======================================================================= */
     const STAGES = [
-      { id: 'T1',  label: 'T1',  day: 'Tag 1',  date: '19.11.', title: 'Pucón — Übernahme der 3 BMW GS', km: 110, totalKm: 110, surface: 'asphalt', ripioPct: 5,  status: 'done', hotel: 'Hotel in Pucón', coords: [-71.9543, -39.2822], photos: ['IMG_1691.jpeg'], theme: 'green', storyLink: 'bikes', text: 'Ankunft am Vulkan Villarrica und Übernahme unserer drei Maschinen: Martin auf der BMW F 900 GS, Amos und Walti auf je einer BMW R 1300 GS. Erste Einrollrunde rund um den Lago Villarrica.' },
-      { id: 'T2',  label: 'T2',  day: 'Tag 2',  date: '20.11.', title: 'Pucón → San Martín / Villa La Angostura', km: 275, totalKm: 385, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Lodge in Villa La Angostura', coords: [-71.6463, -40.7617], photos: ['IMG_1691.jpeg', 'IMG_1937.jpeg'], theme: 'green', storyLink: 'regeln', text: 'Erster Grenzübertritt über den Paso Mamuil Malal (1.253 m) am Fuss des Vulkans Lanín und durch die Kurven der Ruta de los 7 Lagos nach Villa La Angostura.' },
-      { id: 'T3',  label: 'T3',  day: 'Tag 3',  date: '21.11.', title: 'Villa La Angostura → Esquel', km: 335, totalKm: 720, surface: 'asphalt', ripioPct: 20, status: 'done', hotel: 'Hotel in Esquel', coords: [-71.3195, -42.9115], photos: ['IMG_1975.jpeg'], theme: 'green', text: 'Vorbei an Bariloche und El Bolsón durch den Cañadón de la Mosca bis Esquel – mit Abstecher an den Rand des Nationalparks Los Alerces.' },
-      { id: 'T4',  label: 'T4',  day: 'Tag 4',  date: '22.11.', title: 'Esquel → La Junta (Paso Futaleufú)', km: 240, totalKm: 960, surface: 'ripio', ripioPct: 55, status: 'done', hotel: 'Lodge in La Junta', coords: [-72.4044, -43.9722], photos: ['IMG_1975.jpeg'], theme: 'amber', storyLink: 'zoll', text: 'Über den Paso Futaleufú zurück nach Chile auf die legendäre Carretera Austral (Ruta 7). Erster intensiver Tag mit tiefem Ripio und dichtem Regenwald.' },
-      { id: 'T5',  label: 'T5',  day: 'Tag 5',  date: '23.11.', title: 'La Junta → Coyhaique (Cuesta Queulat)', km: 265, totalKm: 1225, surface: 'ripio', ripioPct: 40, status: 'done', hotel: 'Hotel in Coyhaique', coords: [-72.0683, -45.5712], photos: ['IMG_1937.jpeg', 'IMG_1975.jpeg'], theme: 'green', storyLink: 'regeln', text: '33 enge Haarnadelkurven über die Cuesta Queulat durch den Nationalpark Queulat mit hängenden Gletschern bis in die Regionalhauptstadt Coyhaique.' },
-      { id: 'T6',  label: 'T6',  day: 'Tag 6',  date: '24.11.', title: 'Coyhaique → Puerto Tranquilo (Cerro Castillo)', km: 220, totalKm: 1445, surface: 'ripio', ripioPct: 45, status: 'done', hotel: 'Hostería in Puerto Tranquilo', coords: [-72.6756, -46.6247], photos: ['IMG_1937.jpeg', 'IMG_2131.jpeg'], theme: 'blue', storyLink: 'pflanzen', text: 'Über den Portezuelo Ibáñez (1.120 m) und die Cuesta del Diablo am schneebedeckten Cerro Castillo vorbei hinunter an den türkisblauen Lago General Carrera.' },
-      { id: 'T7',  label: 'T7',  day: 'Tag 7',  date: '25.11.', title: 'Puerto Tranquilo (Ruhetag · Marmorhöhlen)', km: 60,  totalKm: 1505, surface: 'ripio', ripioPct: 30, status: 'done', hotel: 'Hostería in Puerto Tranquilo', coords: [-72.6200, -46.6650], photos: ['IMG_2131.jpeg'], theme: 'blue', text: 'Fahrpause am zweitgrössten See Südamerikas: Bootstour zu den Capillas de Mármol, Ketten- und Reifen-Check sowie Zeit für Fotos.' },
-      { id: 'T8',  label: 'T8',  day: 'Tag 8',  date: '26.11.', title: 'Puerto Tranquilo → Los Antiguos (Ruta 265)', km: 175, totalKm: 1680, surface: 'ripio', ripioPct: 80, status: 'done', hotel: 'Hostería in Los Antiguos', coords: [-71.6305, -46.5494], photos: ['IMG_2131.jpeg', 'IMG_1975.jpeg'], theme: 'blue', text: 'Über 100 teils blinde Felskurven entlang der spektakulären Schotter-Uferstrasse Ruta 265 nach Chile Chico und Grenzübertritt in den trockenen Regenschatten von Los Antiguos.' },
-      { id: 'T9',  label: 'T9',  day: 'Tag 9',  date: '27.11.', title: 'Los Antiguos → Gobernador Gregores (Ruta 40)', km: 420, totalKm: 2100, surface: 'asphalt', ripioPct: 20, status: 'done', hotel: 'Hotel in Gobernador Gregores', coords: [-70.2478, -48.7506], photos: ['IMG_2260.jpeg', 'IMG_1975.jpeg'], theme: 'amber', storyLink: 'ripio', berry: 1, text: '420 km endlose Pampa-Geraden auf der Ruta 40 mit permanentem Seitenwind, Guanakos am Strassenrand und Pflichtstopp an der Sticker-Zapfsäule von Bajo Caracoles.' },
-      { id: 'T10', label: 'T10', day: 'Tag 10', date: '28.11.', title: 'Gobernador Gregores → El Calafate', km: 355, totalKm: 2455, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Hotel in El Calafate', coords: [-72.2648, -50.3379], photos: ['IMG_2489.jpeg'], theme: 'blue', text: 'Weite Steppen-Geraden über Tres Lagos und La Leona mit Fernblick auf das Fitz-Roy-Massiv bis an den Lago Argentino.' },
-      { id: 'T11', label: 'T11', day: 'Tag 11', date: '29.11.', title: 'El Calafate — Perito-Moreno-Gletscher', km: 160, totalKm: 2615, surface: 'asphalt', ripioPct: 0,  status: 'done', hotel: 'Hotel in El Calafate', coords: [-73.0497, -50.4712], photos: ['IMG_2489.jpeg'], theme: 'blue', storyLink: 'calafate', text: 'Ganzer Tag vor der 60 Meter hohen, kalbenden Eiswand des Perito Moreno und den strahlend blauen Eisbergen auf dem Lago Argentino.' },
-      { id: 'T12', label: 'T12', day: 'Tag 12', date: '30.11.', title: 'El Calafate → Cerro Sombrero (Feuerland)', km: 465, totalKm: 3080, surface: 'asphalt', ripioPct: 15, status: 'done', hotel: 'Hostería Tunkelen, Cerro Sombrero', coords: [-69.2939, -52.7758], photos: ['IMG_2623.jpeg', 'IMG_2641.jpeg'], theme: 'stone', storyLink: 'cerro-sombrero', text: 'Königsetappe: Ruta 5 bis Río Gallegos (Mittagessen im La Costanera), Grenze Monte Aymond, Fähre über die Magellanstrasse bei Punta Delgada und Ankunft in Cerro Sombrero.' },
-      { id: 'T13', label: 'T13', day: 'Tag 13', date: '01.12.', title: 'Cerro Sombrero → Ushuaia (Paso Garibaldi)', km: 410, totalKm: 3490, surface: 'ripio', ripioPct: 35, status: 'done', hotel: 'Hotel am Beagle-Kanal, Ushuaia', coords: [-68.3030, -54.8019], photos: ['IMG_2489.jpeg', 'IMG_2641.jpeg'], theme: 'blue', storyLink: 'kulinarik', text: 'Über Paso San Sebastián und die knackigen Kehren am Paso Garibaldi hinunter ans Ende der Welt — inklusive fangfrischer Königskrabbe (Centolla) in Ushuaia.' },
-      { id: 'T14', label: 'T14', day: 'Tag 14', date: '02.12.', title: 'Ushuaia → Río Grande', km: 215, totalKm: 3705, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Hotel in Río Grande', coords: [-67.7095, -53.7877], photos: ['IMG_2641.jpeg', 'IMG_1975.jpeg'], theme: 'amber', storyLink: 'tierwelt', text: 'Start der Rückfahrt nordwärts: Noch einmal über den Paso Garibaldi hinaus in die offene, windgepeitschte Atlantik-Steppe von Río Grande.' },
-      { id: 'T15', label: 'T15', day: 'Tag 15', date: '03.12.', title: 'Río Grande → Punta Arenas (Porvenir-Fähre)', km: 240, totalKm: 3945, surface: 'ripio', ripioPct: 45, status: 'done', hotel: 'Hotel in Punta Arenas', coords: [-70.9171, -53.1638], photos: ['IMG_2641.jpeg'], theme: 'stone', text: 'Sechster und letzter Grenzübertritt am Paso San Sebastián, zügige Schotter-Etappe nach Porvenir und Fährüberfahrt über die Magellanstrasse nach Punta Arenas.' },
-      { id: 'T16', label: 'T16', day: 'Tag 16', date: '04.12.', title: 'Punta Arenas → Puerto Natales (Ruta 9)', km: 247, totalKm: 4105, surface: 'asphalt', ripioPct: 0,  status: 'done', hotel: 'Hotel am Fjord, Puerto Natales', coords: [-72.5060, -51.7299], photos: ['IMG_2131.jpeg'], theme: 'blue', text: '247 km breiter Asphalt auf der Ruta 9 mit kilometerlangen Sichtachsen durch die Magallanes-Steppe bis an den Última-Esperanza-Fjord.' },
-      { id: 'T17', label: 'T17', day: 'Tag 17 · LIVE', date: '05.12.', title: 'Big Loop Torres del Paine (Aktueller Stand)', km: 125, totalKm: 4230, surface: 'ripio', ripioPct: 65, status: 'live', hotel: 'Hotel in Puerto Natales', coords: [-73.0200, -50.9800], photos: ['IMG_1937.jpeg', 'IMG_2131.jpeg', 'IMG_1691.jpeg'], theme: 'blue', text: 'Heutiges Landschaftsfinale am 5. Dezember 2026: 125 km Big Loop (Y-180 / Y-150 / Y-290) unter den Granittürmen des Torres del Paine mit über 70 Schotterkurven, Waschbrett-Piste und Guanako-Herden.' },
-      { id: 'T18', label: 'T18', day: 'Tag 18 · Finale', date: '06.12.', title: 'Tourende · Puerto Natales (Rückgabe & Abschluss)', km: 0, totalKm: 4230, surface: 'asphalt', ripioPct: 0, status: 'final', hotel: 'Abreise über Santiago', coords: [-72.4600, -51.7550], photos: ['IMG_1691.jpeg', 'IMG_1466.jpeg'], theme: 'stone', text: 'Morgen endet die grosse Runde nach rund 4.230 km: Abgabe der drei BMW GS (F 900 GS & 2× R 1300 GS), Gepäck packen und Rückreise voller Patagonien-Eindrücke.' }
+      { id: 'T1',  label: 'T1',  day: 'Tag 1',  date: '19.11.', title: 'Pucón — Übernahme der 3 BMW GS', km: 110, totalKm: 110, surface: 'asphalt', ripioPct: 5,  status: 'done', hotel: 'Hotel in Pucón', coords: [-71.9543, -39.2822], photos: ['IMG_1630.jpg',  'IMG_1618.jpg',  'IMG_1631.jpg'], theme: 'green', storyLink: 'bikes', text: 'Ankunft am Vulkan Villarrica und Übernahme unserer drei Maschinen: Martin auf der BMW F 900 GS, Amos und Walti auf je einer BMW R 1300 GS. Erste Einrollrunde rund um den Lago Villarrica.' },
+      { id: 'T2',  label: 'T2',  day: 'Tag 2',  date: '20.11.', title: 'Pucón → San Martín / Villa La Angostura', km: 275, totalKm: 385, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Lodge in Villa La Angostura', coords: [-71.6463, -40.7617], photos: ['IMG_1636.jpg',  'IMG_1673.jpg',  'IMG_1691.jpg'], theme: 'green', storyLink: 'regeln', text: 'Erster Grenzübertritt über den Paso Mamuil Malal (1.253 m) am Fuss des Vulkans Lanín und durch die Kurven der Ruta de los 7 Lagos nach Villa La Angostura.' },
+      { id: 'T3',  label: 'T3',  day: 'Tag 3',  date: '21.11.', title: 'Villa La Angostura → Esquel', km: 335, totalKm: 720, surface: 'asphalt', ripioPct: 20, status: 'done', hotel: 'Hotel in Esquel', coords: [-71.3195, -42.9115], photos: ['IMG_1725.jpg',  'IMG_1784.jpg',  'IMG_1731.jpg'], theme: 'green', text: 'Vorbei an Bariloche und El Bolsón durch den Cañadón de la Mosca bis Esquel – mit Abstecher an den Rand des Nationalparks Los Alerces.' },
+      { id: 'T4',  label: 'T4',  day: 'Tag 4',  date: '22.11.', title: 'Esquel → La Junta (Paso Futaleufú)', km: 240, totalKm: 960, surface: 'ripio', ripioPct: 55, status: 'done', hotel: 'Lodge in La Junta', coords: [-72.4044, -43.9722], photos: ['IMG_1804.jpg',  'IMG_1830.jpg',  'IMG_1832.jpg'], theme: 'amber', storyLink: 'zoll', text: 'Über den Paso Futaleufú zurück nach Chile auf die legendäre Carretera Austral (Ruta 7). Erster intensiver Tag mit tiefem Ripio und dichtem Regenwald.' },
+      { id: 'T5',  label: 'T5',  day: 'Tag 5',  date: '23.11.', title: 'La Junta → Coyhaique (Cuesta Queulat)', km: 265, totalKm: 1225, surface: 'ripio', ripioPct: 40, status: 'done', hotel: 'Hotel in Coyhaique', coords: [-72.0683, -45.5712], photos: ['IMG_1851.jpg',  'IMG_1865.jpg',  'IMG_1881.jpg'], theme: 'green', storyLink: 'regeln', text: '33 enge Haarnadelkurven über die Cuesta Queulat durch den Nationalpark Queulat mit hängenden Gletschern bis in die Regionalhauptstadt Coyhaique.' },
+      { id: 'T6',  label: 'T6',  day: 'Tag 6',  date: '24.11.', title: 'Coyhaique → Puerto Tranquilo (Cerro Castillo)', km: 220, totalKm: 1445, surface: 'ripio', ripioPct: 45, status: 'done', hotel: 'Hostería in Puerto Tranquilo', coords: [-72.6756, -46.6247], photos: ['IMG_1937.jpg',  'IMG_1975.jpg',  'IMG_2015.jpg'], theme: 'blue', storyLink: 'pflanzen', text: 'Über den Portezuelo Ibáñez (1.120 m) und die Cuesta del Diablo am schneebedeckten Cerro Castillo vorbei hinunter an den türkisblauen Lago General Carrera.' },
+      { id: 'T7',  label: 'T7',  day: 'Tag 7',  date: '25.11.', title: 'Puerto Tranquilo (Ruhetag · Marmorhöhlen)', km: 60,  totalKm: 1505, surface: 'ripio', ripioPct: 30, status: 'done', hotel: 'Hostería in Puerto Tranquilo', coords: [-72.6200, -46.6650], photos: ['IMG_2027.jpg',  'IMG_2049.jpg',  'IMG_2104.jpg'], theme: 'blue', text: 'Fahrpause am zweitgrössten See Südamerikas: Bootstour zu den Capillas de Mármol, Ketten- und Reifen-Check sowie Zeit für Fotos.' },
+      { id: 'T8',  label: 'T8',  day: 'Tag 8',  date: '26.11.', title: 'Puerto Tranquilo → Los Antiguos (Ruta 265)', km: 175, totalKm: 1680, surface: 'ripio', ripioPct: 80, status: 'done', hotel: 'Hostería in Los Antiguos', coords: [-71.6305, -46.5494], photos: ['IMG_2131.jpg',  'IMG_2158.jpg',  'IMG_2127.jpg'], theme: 'blue', text: 'Über 100 teils blinde Felskurven entlang der spektakulären Schotter-Uferstrasse Ruta 265 nach Chile Chico und Grenzübertritt in den trockenen Regenschatten von Los Antiguos.' },
+      { id: 'T9',  label: 'T9',  day: 'Tag 9',  date: '27.11.', title: 'Los Antiguos → Gobernador Gregores (Ruta 40)', km: 420, totalKm: 2100, surface: 'asphalt', ripioPct: 20, status: 'done', hotel: 'Hotel in Gobernador Gregores', coords: [-70.2478, -48.7506], photos: ['IMG_2174.jpg',  'IMG_2189.jpg',  'IMG_2220.jpg'], theme: 'amber', storyLink: 'ripio', berry: 1, text: '420 km endlose Pampa-Geraden auf der Ruta 40 mit permanentem Seitenwind, Guanakos am Strassenrand und Pflichtstopp an der Sticker-Zapfsäule von Bajo Caracoles.' },
+      { id: 'T10', label: 'T10', day: 'Tag 10', date: '28.11.', title: 'Gobernador Gregores → El Calafate', km: 355, totalKm: 2455, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Hotel in El Calafate', coords: [-72.2648, -50.3379], photos: ['IMG_2260.jpg',  'IMG_2309.jpg',  'IMG_2311.jpg'], theme: 'blue', text: 'Weite Steppen-Geraden über Tres Lagos und La Leona mit Fernblick auf das Fitz-Roy-Massiv bis an den Lago Argentino.' },
+      { id: 'T11', label: 'T11', day: 'Tag 11', date: '29.11.', title: 'El Calafate — Perito-Moreno-Gletscher', km: 160, totalKm: 2615, surface: 'asphalt', ripioPct: 0,  status: 'done', hotel: 'Hotel in El Calafate', coords: [-73.0497, -50.4712], photos: ['IMG_2400.jpg',  'IMG_2419.jpg',  'IMG_2441.jpg'], theme: 'blue', storyLink: 'calafate', text: 'Ganzer Tag vor der 60 Meter hohen, kalbenden Eiswand des Perito Moreno und den strahlend blauen Eisbergen auf dem Lago Argentino.' },
+      { id: 'T12', label: 'T12', day: 'Tag 12', date: '30.11.', title: 'El Calafate → Cerro Sombrero (Feuerland)', km: 465, totalKm: 3080, surface: 'asphalt', ripioPct: 15, status: 'done', hotel: 'Hostería Tunkelen, Cerro Sombrero', coords: [-69.2939, -52.7758], photos: ['IMG_2594.jpg',  'IMG_2623.jpg',  'IMG_2624.jpg'], theme: 'stone', storyLink: 'cerro-sombrero', text: 'Königsetappe: Ruta 5 bis Río Gallegos (Mittagessen im La Costanera), Grenze Monte Aymond, Fähre über die Magellanstrasse bei Punta Delgada und Ankunft in Cerro Sombrero.' },
+      { id: 'T13', label: 'T13', day: 'Tag 13', date: '01.12.', title: 'Cerro Sombrero → Ushuaia (Paso Garibaldi)', km: 410, totalKm: 3490, surface: 'ripio', ripioPct: 35, status: 'done', hotel: 'Hotel am Beagle-Kanal, Ushuaia', coords: [-68.3030, -54.8019], photos: ['Centolla_Ushuaia.jpg',  'IMG_2673.jpg',  'IMG_2685.jpg'], theme: 'blue', storyLink: 'kulinarik', text: 'Über Paso San Sebastián und die knackigen Kehren am Paso Garibaldi hinunter ans Ende der Welt — inklusive fangfrischer Königskrabbe (Centolla) in Ushuaia.' },
+      { id: 'T14', label: 'T14', day: 'Tag 14', date: '02.12.', title: 'Ushuaia → Río Grande', km: 215, totalKm: 3705, surface: 'asphalt', ripioPct: 10, status: 'done', hotel: 'Hotel in Río Grande', coords: [-67.7095, -53.7877], photos: ['IMG_2778.jpg',  'IMG_2706.jpg',  'IMG_2781.jpg'], theme: 'amber', storyLink: 'tierwelt', text: 'Start der Rückfahrt nordwärts: Noch einmal über den Paso Garibaldi hinaus in die offene, windgepeitschte Atlantik-Steppe von Río Grande.' },
+      { id: 'T15', label: 'T15', day: 'Tag 15', date: '03.12.', title: 'Río Grande → Punta Arenas (Porvenir-Fähre)', km: 240, totalKm: 3945, surface: 'ripio', ripioPct: 45, status: 'done', hotel: 'Hotel in Punta Arenas', coords: [-70.9171, -53.1638], photos: ['IMG_2869.jpg',  'IMG_2903.jpg',  'IMG_2836.jpg'], theme: 'stone', text: 'Sechster und letzter Grenzübertritt am Paso San Sebastián, zügige Schotter-Etappe nach Porvenir und Fährüberfahrt über die Magellanstrasse nach Punta Arenas.' },
+      { id: 'T16', label: 'T16', day: 'Tag 16', date: '04.12.', title: 'Punta Arenas → Puerto Natales (Ruta 9)', km: 247, totalKm: 4105, surface: 'asphalt', ripioPct: 0,  status: 'done', hotel: 'Hotel am Fjord, Puerto Natales', coords: [-72.5060, -51.7299], photos: ['IMG_2916.jpg',  'IMG_2917.jpg',  'IMG_2918.jpg'], theme: 'blue', text: '247 km breiter Asphalt auf der Ruta 9 mit kilometerlangen Sichtachsen durch die Magallanes-Steppe bis an den Última-Esperanza-Fjord.' },
+      { id: 'T17', label: 'T17', day: 'Tag 17 · LIVE', date: '05.12.', title: 'Big Loop Torres del Paine (Aktueller Stand)', km: 125, totalKm: 4230, surface: 'ripio', ripioPct: 65, status: 'live', hotel: 'Hotel in Puerto Natales', coords: [-73.0200, -50.9800], photos: ['IMG_2994.jpg',  'IMG_3013.jpg',  'IMG_3019.jpg'], theme: 'blue', text: 'Heutiges Landschaftsfinale am 5. Dezember 2026: 125 km Big Loop (Y-180 / Y-150 / Y-290) unter den Granittürmen des Torres del Paine mit über 70 Schotterkurven, Waschbrett-Piste und Guanako-Herden.' },
+      { id: 'T18', label: 'T18', day: 'Tag 18 · Finale', date: '06.12.', title: 'Tourende · Puerto Natales (Rückgabe & Abschluss)', km: 0, totalKm: 4230, surface: 'asphalt', ripioPct: 0, status: 'final', hotel: 'Abreise über Santiago', coords: [-72.4600, -51.7550], photos: ['IMG_1691.jpg', 'IMG_1466.jpg'], theme: 'stone', text: 'Morgen endet die grosse Runde nach rund 4.230 km: Abgabe der drei BMW GS (F 900 GS & 2× R 1300 GS), Gepäck packen und Rückreise voller Patagonien-Eindrücke.' }
     ];
 
     const STORYLINES = [
-      { id: 'optiker',        num: 1,  icon: '👓', tag: 'Storyline 1 · Santiago',         title: 'Optiker in Santiago de Chile',             sub: 'Das Cluster-Phänomen rund um die Calle Mac-Iver.',                         coords: [-70.6483, -33.4395], photos: ['IMG_1466.jpeg', 'IMG_1500.jpeg'], theme: 'stone', stampName: 'Durchblick in Santiago',      source: 'Stadtgeografie Santiago Centro & chilenisches Optikwesen' },
-      { id: 'calafate',       num: 2,  icon: '🫐', tag: 'Storyline 2 · Frucht & Legende', title: 'El Calafate – Frucht, Marmelade & Legende', sub: 'Berberis microphylla, Marmelade, Likör & Rückkehr-Legende.',                coords: [-72.5500, -50.3900], photos: ['IMG_2489.jpeg'],                  theme: 'blue',  stampName: 'Calafate-Kenner',             source: 'Botanik Berberis microphylla & Tehuelche-Überlieferung' },
-      { id: 'bikes',          num: 3,  icon: '🏍️', tag: 'Storyline 3 · Tech-Specs',       title: 'Die 3 Bikes & Tech-Specs',                 sub: '2× BMW R 1300 GS (Amos, Walti) vs. BMW F 900 GS (Martin).',                coords: [-71.9100, -39.3200], photos: ['IMG_1691.jpeg'],                  theme: 'green', stampName: 'GS-Technikexperte',           source: 'BMW Motorrad Offizielle Technische Daten' },
-      { id: 'ripio',          num: 4,  icon: '💨', tag: 'Storyline 4 · Wind & Ripio',     title: 'Wind & Ripio auf der Ruta 40',             sub: '30 % Schotter, Schräglage bei Seitenwind & Bajo Caracoles.',                coords: [-70.9350, -47.4450], photos: ['IMG_1975.jpeg', 'IMG_2260.jpeg'], theme: 'amber', stampName: 'Patagonia GP Racer',          source: 'Meteorologie Südpatagonien & Ruta 40' },
-      { id: 'tierwelt',       num: 5,  icon: '🦙', tag: 'Storyline 5 · Fauna',            title: 'Tierwelt & „Die raue Seite der Pampa“',    sub: 'Guanako vs. Lama, Kondor, Puma & optionale Blur-Sektion.',                 coords: [-69.8500, -49.5500], photos: ['IMG_2508.jpeg', 'IMG_2535.jpeg', 'IMG_2651.jpeg'], theme: 'amber', stampName: 'Wildlife-Spotter', source: 'CONAF & Administración de Parques Nacionales' },
-      { id: 'pflanzen',       num: 6,  icon: '🌿', tag: 'Storyline 6 · Flora',            title: 'Pflanzenwelt Patagoniens',                 sub: 'Interaktiver West-Ost-Klimaschnitt vom Regenwald bis Feuerland.',          coords: [-72.3200, -46.1500], photos: ['IMG_1937.jpeg', 'IMG_2131.jpeg'], theme: 'green', stampName: 'Botaniker im Regenschatten',  source: 'CONAF Chile & Vegetationszonen Südanden' },
-      { id: 'cerro-sombrero', num: 7,  icon: '🏛️', tag: 'Storyline 7 · Architektur',      title: 'Cerro Sombrero – Architektur im Wind',     sub: 'ENAP-Modellstadt ab 1958, Julio Ríos Boettiger & Zona Típica.',            coords: [-69.2939, -52.7758], photos: ['IMG_2623.jpeg', 'IMG_2641.jpeg'], theme: 'stone', stampName: 'Moderne in der Steppe',       source: 'Consejo de Monumentos Nacionales Chile (Zona Típica 2014)' },
-      { id: 'zoll',           num: 8,  icon: '🐕', tag: 'Storyline 8 · Grenzen',          title: 'Zoll-Ping-Pong Chile ↔ Argentinien',       sub: '6 Übergänge, PDI-Zettel, Aduana & interaktiver SAG-Check.',                 coords: [-71.6710, -46.5460], photos: ['IMG_2260.jpeg'],                  theme: 'stone', stampName: 'SAG-Clean & Grenzgänger',     source: 'SAG Chile, Aduana & Migraciones' },
-      { id: 'kulinarik',      num: 9,  icon: '🥩', tag: 'Storyline 9 · Genuss',           title: 'Kulinarik & 12 Besuchte Restaurants',      sub: 'Argentinisches Asado, geschmortes Cordero & Königskrabben (Centolla).',    coords: [-68.3055, -54.8065], photos: ['IMG_1500.jpeg', 'IMG_2489.jpeg'], theme: 'amber', stampName: 'Feinschmecker am Ende der Welt', source: 'Sernatur Chile & Patagonische Gastronomie' },
-      { id: 'regeln',         num: 10, icon: '🚦', tag: 'Storyline 10 · Strasse & Recht', title: 'Kurven, Geraden & Regeln am Ende der Welt', sub: 'Top 10 Kurven/Geraden, 10 Regeln vs. CH, Tier-Schilder & E statt P.',      coords: [-71.9500, -44.6200], photos: ['IMG_1975.jpeg', 'IMG_2260.jpeg'], theme: 'amber', stampName: 'Strassen-Profi (E statt P)',  source: 'Ley de Tránsito Chile (18.290), Ley 24.449 AR & Schweizer SVG' }
+      { id: 'optiker',        num: 1,  icon: '👓', tag: 'Storyline 1 · Santiago',         title: 'Optiker in Santiago de Chile',             sub: 'Das Cluster-Phänomen rund um die Calle Mac-Iver.',                         coords: [-70.6483, -33.4395], photos: ['IMG_1466.jpg',  'IMG_1467.jpg',  'IMG_1500.jpg'], theme: 'stone', stampName: 'Durchblick in Santiago',      source: 'Stadtgeografie Santiago Centro & chilenisches Optikwesen' },
+      { id: 'calafate',       num: 2,  icon: '🫐', tag: 'Storyline 2 · Frucht & Legende', title: 'El Calafate – Frucht, Marmelade & Legende', sub: 'Berberis microphylla, Marmelade, Likör & Rückkehr-Legende.',                coords: [-72.5500, -50.3900], photos: ['IMG_2400.jpg',  'IMG_2489.jpg',  'IMG_2338.jpg'],                  theme: 'blue',  stampName: 'Calafate-Kenner',             source: 'Botanik Berberis microphylla & Tehuelche-Überlieferung' },
+      { id: 'bikes',          num: 3,  icon: '🏍️', tag: 'Storyline 3 · Tech-Specs',       title: 'Die 3 Bikes & Tech-Specs',                 sub: '2× BMW R 1300 GS (Amos, Walti) vs. BMW F 900 GS (Martin).',                coords: [-71.9100, -39.3200], photos: ['IMG_1691.jpg',  'IMG_1725.jpg',  'IMG_2309.jpg'],                  theme: 'green', stampName: 'GS-Technikexperte',           source: 'BMW Motorrad Offizielle Technische Daten' },
+      { id: 'ripio',          num: 4,  icon: '💨', tag: 'Storyline 4 · Wind & Ripio',     title: 'Wind & Ripio auf der Ruta 40',             sub: '30 % Schotter, Schräglage bei Seitenwind & Bajo Caracoles.',                coords: [-70.9350, -47.4450], photos: ['IMG_1975.jpg',  'IMG_2189.jpg',  'IMG_2174.jpg'], theme: 'amber', stampName: 'Patagonia GP Racer',          source: 'Meteorologie Südpatagonien & Ruta 40' },
+      { id: 'tierwelt',       num: 5,  icon: '🦙', tag: 'Storyline 5 · Fauna',            title: 'Tierwelt & „Die raue Seite der Pampa“',    sub: 'Guanako vs. Lama, Kondor, Puma & optionale Blur-Sektion.',                 coords: [-69.8500, -49.5500], photos: ['IMG_3019.jpg',  'IMG_2578.jpg'], theme: 'amber', stampName: 'Wildlife-Spotter', source: 'CONAF & Administración de Parques Nacionales' },
+      { id: 'pflanzen',       num: 6,  icon: '🌿', tag: 'Storyline 6 · Flora',            title: 'Pflanzenwelt Patagoniens',                 sub: 'Interaktiver West-Ost-Klimaschnitt vom Regenwald bis Feuerland.',          coords: [-72.3200, -46.1500], photos: ['IMG_2027.jpg',  'IMG_1731.jpg',  'IMG_2441.jpg',  'IMG_1851.jpg'], theme: 'green', stampName: 'Botaniker im Regenschatten',  source: 'CONAF Chile & Vegetationszonen Südanden' },
+      { id: 'cerro-sombrero', num: 7,  icon: '🏛️', tag: 'Storyline 7 · Architektur',      title: 'Cerro Sombrero – Architektur im Wind',     sub: 'ENAP-Modellstadt ab 1958, Julio Ríos Boettiger & Zona Típica.',            coords: [-69.2939, -52.7758], photos: ['IMG_2623.jpg',  'IMG_2641.jpg',  'IMG_2624.jpg',  'IMG_2635.jpg'], theme: 'stone', stampName: 'Moderne in der Steppe',       source: 'Consejo de Monumentos Nacionales Chile (Zona Típica 2014)' },
+      { id: 'zoll',           num: 8,  icon: '🐕', tag: 'Storyline 8 · Grenzen',          title: 'Zoll-Ping-Pong Chile ↔ Argentinien',       sub: '6 Übergänge, PDI-Zettel, Aduana & interaktiver SAG-Check.',                 coords: [-71.6710, -46.5460], photos: ['IMG_2673.jpg',  'IMG_1804.jpg',  'IMG_2562.jpg'],                  theme: 'stone', stampName: 'SAG-Clean & Grenzgänger',     source: 'SAG Chile, Aduana & Migraciones' },
+      { id: 'kulinarik',      num: 9,  icon: '🥩', tag: 'Storyline 9 · Genuss',           title: 'Kulinarik & 12 Besuchte Restaurants',      sub: 'Argentinisches Asado, geschmortes Cordero & Königskrabben (Centolla).',    coords: [-68.3055, -54.8065], photos: ['IMG_2222.jpg',  'Centolla_Ushuaia.jpg',  'IMG_2903.jpg',  'IMG_2521.jpg'], theme: 'amber', stampName: 'Feinschmecker am Ende der Welt', source: 'Sernatur Chile & Patagonische Gastronomie' },
+      { id: 'regeln',         num: 10, icon: '🚦', tag: 'Storyline 10 · Strasse & Recht', title: 'Kurven, Geraden & Regeln am Ende der Welt', sub: 'Top 10 Kurven/Geraden, 10 Regeln vs. CH, Tier-Schilder & E statt P.',      coords: [-71.9500, -44.6200], photos: ['IMG_1929.jpg',  'IMG_2010.jpg',  'IMG_2917.jpg'], theme: 'amber', stampName: 'Strassen-Profi (E statt P)',  source: 'Ley de Tránsito Chile (18.290), Ley 24.449 AR & Schweizer SVG' }
     ];
 
     const BORDERS = [
@@ -995,28 +1004,32 @@
     ];
 
     const RESTAURANTS = [
-      { id: 'r1',  date: '17.11.', name: 'Bar Liguria Lastarria',        place: 'Santiago, Chile',          meal: 'Abendessen',  dish: 'Chilenische Klassiker & Pisco Sour zum Tourauftakt', coords: [-70.6401, -33.4384], photo: 'IMG_1500.jpeg' },
-      { id: 'r2',  date: '18.11.', name: 'Casa Lastarria',               place: 'Santiago, Chile',          meal: 'Abendessen',  dish: 'Moderne chilenische Küche im historischen Viertel', coords: [-70.6407, -33.4375], photo: 'IMG_1500.jpeg' },
-      { id: 'r3',  date: '19.11.', name: 'Senzo',                        place: 'Pucón, Chile',             meal: 'Abendessen',  dish: 'Erstes gemeinsames Abendessen nach der GS-Übernahme', coords: [-71.9742, -39.2755], photo: 'IMG_1691.jpeg' },
-      { id: 'r4',  date: '20.11.', name: 'La Posta Parrilla',            place: 'Villa La Angostura, Arg.', meal: 'Abendessen',  dish: 'Erstes argentinisches Bife de Chorizo vom Holzgrill', coords: [-71.6442, -40.7634], photo: 'IMG_1937.jpeg' },
-      { id: 'r5',  date: '21.11.', name: 'La Parrilla del Refugio',      place: 'Esquel, Arg.',             meal: 'Abendessen',  dish: 'Saftiges Asado & Malbec nach 335 km Etappe', coords: [-71.3168, -42.9125], photo: 'IMG_1975.jpeg' },
-      { id: 'r6',  date: '22.11.', name: 'Cuatro Vientos',               place: 'La Junta, Chile',          meal: 'Abendessen',  dish: 'Chilenisches geschmortes Cordero nach dem ersten Ripio-Tag', coords: [-72.4050, -43.9740], photo: 'IMG_1975.jpeg' },
-      { id: 'r7',  date: '23.11.', name: 'Histórica Parrilla',           place: 'Coyhaique, Chile',         meal: 'Abendessen',  dish: 'Cordero al palo – Lamm langsam über Glut gegart', coords: [-72.0660, -45.5730], photo: 'IMG_1937.jpeg' },
-      { id: 'r8',  date: '25.11.', name: 'Luganna',                      place: 'Puerto Tranquilo, Chile',  meal: 'Abendessen',  dish: 'Gemütliche Einkehr am Lago General Carrera nach den Marmorhöhlen', coords: [-72.6740, -46.6258], photo: 'IMG_2131.jpeg' },
-      { id: 'r9',  date: '28.11.', name: 'La Tablita / Mi Viejo',        place: 'El Calafate, Arg.',        meal: 'Abendessen',  dish: 'Kult-Parrilla: Cordero Patagónico, Ojo de Bife & Chimichurri', coords: [-72.2625, -50.3385], photo: 'IMG_2489.jpeg' },
-      { id: 'r10', date: '30.11.', name: 'La Costanera',                 place: 'Río Gallegos, Arg.',       meal: 'Mittagessen', dish: 'Herzhafter Mittagsstopp am 30.11. vor der Magellanstrasse-Fähre', coords: [-69.2115, -51.6172], photo: 'IMG_2623.jpeg' },
-      { id: 'r11', date: '01.12.', name: 'Ushuaia Centolla-Einkehr',     place: 'Ushuaia, Arg.',            meal: 'Abendessen',  dish: 'Fangfrische Königskrabbe (Centolla) direkt aus dem Beagle-Kanal', coords: [-68.3055, -54.8065], photo: 'IMG_2489.jpeg' },
-      { id: 'r12', date: '04.12.', name: 'Afrigonia / Fjord-Einkehr',    place: 'Puerto Natales, Chile',    meal: 'Abendessen',  dish: 'Patagonisches Lamm & Meeresfrüchte zum Finale am Fjord', coords: [-72.5090, -51.7270], photo: 'IMG_2131.jpeg' }
+      { id: 'r1',  date: '17.11.', name: 'Bar Liguria Lastarria',        place: 'Santiago, Chile',          meal: 'Abendessen',  dish: 'Chilenische Klassiker & Pisco Sour zum Tourauftakt', coords: [-70.6401, -33.4384], photo: 'IMG_1502.jpg' },
+      { id: 'r2',  date: '18.11.', name: 'Casa Lastarria',               place: 'Santiago, Chile',          meal: 'Abendessen',  dish: 'Moderne chilenische Küche im historischen Viertel', coords: [-70.6407, -33.4375], photo: 'IMG_1613.jpg' },
+      { id: 'r3',  date: '19.11.', name: 'Senzo',                        place: 'Pucón, Chile',             meal: 'Abendessen',  dish: 'Erstes gemeinsames Abendessen nach der GS-Übernahme', coords: [-71.9742, -39.2755], photo: 'IMG_1631.jpg' },
+      { id: 'r4',  date: '20.11.', name: 'La Posta Parrilla',            place: 'Villa La Angostura, Arg.', meal: 'Abendessen',  dish: 'Erstes argentinisches Bife de Chorizo vom Holzgrill', coords: [-71.6442, -40.7634], photo: 'IMG_1717.jpg' },
+      { id: 'r5',  date: '21.11.', name: 'La Parrilla del Refugio',      place: 'Esquel, Arg.',             meal: 'Abendessen',  dish: 'Saftiges Asado & Malbec nach 335 km Etappe', coords: [-71.3168, -42.9125], photo: 'IMG_1784.jpg' },
+      { id: 'r6',  date: '22.11.', name: 'Cuatro Vientos',               place: 'La Junta, Chile',          meal: 'Abendessen',  dish: 'Chilenisches geschmortes Cordero nach dem ersten Ripio-Tag', coords: [-72.4050, -43.9740], photo: 'IMG_1836.jpg' },
+      { id: 'r7',  date: '23.11.', name: 'Histórica Parrilla',           place: 'Coyhaique, Chile',         meal: 'Abendessen',  dish: 'Cordero al palo – Lamm langsam über Glut gegart', coords: [-72.0660, -45.5730], photo: 'IMG_1892.jpg' },
+      { id: 'r8',  date: '25.11.', name: 'Luganna',                      place: 'Puerto Tranquilo, Chile',  meal: 'Abendessen',  dish: 'Gemütliche Einkehr am Lago General Carrera nach den Marmorhöhlen', coords: [-72.6740, -46.6258], photo: 'IMG_2015.jpg' },
+      { id: 'r9',  date: '28.11.', name: 'La Tablita / Mi Viejo',        place: 'El Calafate, Arg.',        meal: 'Abendessen',  dish: 'Kult-Parrilla: Cordero Patagónico, Ojo de Bife & Chimichurri', coords: [-72.2625, -50.3385], photo: 'IMG_2521.jpg' },
+      { id: 'r10', date: '30.11.', name: 'La Costanera',                 place: 'Río Gallegos, Arg.',       meal: 'Mittagessen', dish: 'Herzhafter Mittagsstopp am 30.11. vor der Magellanstrasse-Fähre', coords: [-69.2115, -51.6172], photo: 'IMG_2599.jpg' },
+      { id: 'r11', date: '01.12.', name: 'Ushuaia Centolla-Einkehr',     place: 'Ushuaia, Arg.',            meal: 'Abendessen',  dish: 'Fangfrische Königskrabbe (Centolla) direkt aus dem Beagle-Kanal', coords: [-68.3055, -54.8065], photo: 'Centolla_Ushuaia.jpg' },
+      { id: 'r12', date: '04.12.', name: 'Afrigonia / Fjord-Einkehr',    place: 'Puerto Natales, Chile',    meal: 'Abendessen',  dish: 'Patagonisches Lamm & Meeresfrüchte zum Finale am Fjord', coords: [-72.5090, -51.7270], photo: 'IMG_3177.jpg' }
     ];
 
+    // Mittelpunkt je Region: Standort für neu hochgeladene Fotos ohne GPS
     const PHOTO_CLUSTERS = [
-      { id: 'cl-santiago',  region: 'Santiago',             label: 'Santiago',             coords: [-70.644, -33.44], cover: 'IMG_1466.jpeg' },
-      { id: 'cl-carretera', region: 'Carretera Austral',    label: 'Carretera Austral',    coords: [-72.22,  -44.85], cover: 'IMG_1975.jpeg' },
-      { id: 'cl-lago',      region: 'Lago General Carrera', label: 'Lago General Carrera', coords: [-72.30,  -46.60], cover: 'IMG_2131.jpeg' },
-      { id: 'cl-ruta40',    region: 'Ruta 40',              label: 'Ruta 40 & Pampa',      coords: [-70.60,  -48.10], cover: 'IMG_2260.jpeg' },
-      { id: 'cl-calafate',  region: 'El Calafate',          label: 'El Calafate',          coords: [-72.45,  -50.35], cover: 'IMG_2489.jpeg' },
-      { id: 'cl-sombrero',  region: 'Cerro Sombrero',       label: 'Cerro Sombrero',       coords: [-69.29,  -52.78], cover: 'IMG_2623.jpeg' },
-      { id: 'cl-feuerland', region: 'Feuerland',            label: 'Feuerland & Natales',  coords: [-68.10,  -54.35], cover: 'IMG_2641.jpeg' }
+      { id: 'cl-0', region: 'Santiago', label: 'Santiago', coords: [-70.632, -33.454], cover: 'IMG_1466.jpg' },
+      { id: 'cl-1', region: 'Seen & Vulkane', label: 'Seen & Vulkane', coords: [-71.584, -40.438], cover: 'IMG_1630.jpg' },
+      { id: 'cl-2', region: 'Carretera Austral', label: 'Carretera Austral', coords: [-72.443, -45.375], cover: 'IMG_1804.jpg' },
+      { id: 'cl-3', region: 'Lago General Carrera', label: 'Lago General Carrera', coords: [-72.473, -46.694], cover: 'IMG_2027.jpg' },
+      { id: 'cl-4', region: 'Ruta 40', label: 'Ruta 40', coords: [-71.128, -48.647], cover: 'IMG_2174.jpg' },
+      { id: 'cl-5', region: 'El Calafate', label: 'El Calafate', coords: [-72.905, -50.438], cover: 'IMG_2400.jpg' },
+      { id: 'cl-6', region: 'Magellanstrasse & Cerro Sombrero', label: 'Magellanstrasse & Cerro Sombrero', coords: [-69.514, -52.329], cover: 'IMG_2594.jpg' },
+      { id: 'cl-7', region: 'Feuerland', label: 'Feuerland', coords: [-68.413, -54.076], cover: 'Centolla_Ushuaia.jpg' },
+      { id: 'cl-8', region: 'Punta Arenas & Ruta 9', label: 'Punta Arenas & Ruta 9', coords: [-71.051, -52.893], cover: 'IMG_2869.jpg' },
+      { id: 'cl-9', region: 'Torres del Paine', label: 'Torres del Paine', coords: [-72.664, -51.211], cover: 'IMG_2994.jpg' }
     ];
 
     const CHALLENGE_PIN = {
@@ -1024,7 +1037,7 @@
       title: '🎮 Patagonia GP',
       sub: 'Ruta 40 Challenge bei Bajo Caracoles',
       coords: [-70.9350, -47.4450],
-      photo: 'IMG_2260.jpeg'
+      photo: 'IMG_2260.jpg'
     };
 
     /* --- STORYLINE 10 DATEN: TOP 10 KURVEN, TOP 10 GERADEN, 10 REGELN, TIER-SCHILDER --- */
@@ -1082,28 +1095,24 @@
     /* =======================================================================
        3. FOTO-REGISTRATUR (10 KURATIERTE + 200+ STUDIO + BLOB-LOADER)
        ======================================================================= */
-    const REGIONS = ['Alle', 'Favoriten', 'Santiago', 'Bikes', 'Carretera Austral', 'Lago General Carrera', 'Ruta 40', 'El Calafate', 'Cerro Sombrero', 'Feuerland', 'Tierwelt/Sensibel'];
+    // Geografische Regionen (eine je Foto) und Schlagwort-Filter (aus photo.tags)
+    const GEO_REGIONS = ['Santiago', 'Seen & Vulkane', 'Carretera Austral', 'Lago General Carrera', 'Ruta 40', 'El Calafate',
+      'Magellanstrasse & Cerro Sombrero', 'Feuerland', 'Punta Arenas & Ruta 9', 'Torres del Paine'];
+    const TAG_FILTERS = { 'Bikes': ['bikes'], 'Crew': ['crew'], 'Kulinarik': ['kulinarik'], 'Tierwelt/Sensibel': ['tierwelt', 'sensibel'] };
+    const REGIONS = ['Alle', 'Favoriten', ...GEO_REGIONS, ...Object.keys(TAG_FILTERS)];
     const blobMap = {};
 
-    let photos = [
-      { file: 'IMG_1466.jpeg', region: 'Santiago',             title: 'Santiago Centro · Calle Mac-Iver', cap: 'Trubel rund um die dichteste Optiker-Meile Südamerikas.', coords: [-70.648, -33.439], blur: false },
-      { file: 'IMG_1500.jpeg', region: 'Santiago',             title: 'Lochfassade & Jacarandas',         cap: 'Grossstadt-Architektur im Barrio Lastarria.',            coords: [-70.640, -33.438], blur: false },
-      { file: 'IMG_1691.jpeg', region: 'Bikes',                title: 'Martins BMW F 900 GS',             cap: 'Gelb-schwarze F 900 GS mit Alukoffern, bereit für 4.230 km.', coords: [-71.954, -39.282], blur: false },
-      { file: 'IMG_1937.jpeg', region: 'Carretera Austral',    title: 'Cerro Castillo',                   cap: 'Markanter Schneegipfel hinter patagonischem Drahtzaun.', coords: [-72.160, -46.110], blur: false },
-      { file: 'IMG_1975.jpeg', region: 'Carretera Austral',    title: 'Endlose Ripio-Gerade',             cap: 'Wo der Asphalt endet, fängt Patagonien richtig an.',      coords: [-72.350, -44.600], blur: false },
-      { file: 'IMG_2131.jpeg', region: 'Lago General Carrera', title: 'Lago General Carrera',             cap: 'Tiefblaues Gletscherwasser entlang der Ruta 265.',       coords: [-72.300, -46.600], blur: false },
-      { file: 'IMG_2260.jpeg', region: 'Ruta 40',              title: 'EPA-Sticker-Zapfsäule',            cap: 'Legendärer Tankstopp in Bajo Caracoles mitten im Nichts.', coords: [-70.935, -47.445], blur: false },
-      { file: 'IMG_2489.jpeg', region: 'El Calafate',          title: 'Perito Moreno Eisberge',           cap: 'Leuchtend blaues Gletschereis auf dem Lago Argentino.',  coords: [-73.049, -50.471], blur: false },
-      { file: 'IMG_2623.jpeg', region: 'Cerro Sombrero',       title: 'Cerro Sombrero Centro Cívico',     cap: 'Nachkriegsmoderne hinter Glas – windgeschützter Wintergarten.', coords: [-69.294, -52.776], blur: false },
-      { file: 'IMG_2641.jpeg', region: 'Cerro Sombrero',       title: 'Windschutz-Architektur',           cap: 'Verwitterte Holzlatten vor gelber ENAP-Fassade.',        coords: [-69.292, -52.775], blur: false },
-      { file: 'IMG_2508.jpeg', region: 'Tierwelt/Sensibel',    title: 'Guanakos an der Ruta 40',          cap: 'Wachsame Begleiter im patagonischen Wind.',              coords: [-69.900, -49.600], blur: false },
-      { file: 'IMG_2535.jpeg', region: 'Tierwelt/Sensibel',    title: 'Raue Realität der Pampa',          cap: 'Verendetes Guanako am Estancia-Zaun (optional verdeckt).', coords: [-69.800, -49.800], blur: true },
-      { file: 'IMG_2651.jpeg', region: 'Feuerland',            title: 'Ausgebleichtes Skelett',           cap: 'Spuren des harten Winters in der Steppe Feuerlands.',    coords: [-68.400, -53.900], blur: true }
-    ];
+    // Alle Fotos kommen aus img/manifest.json (Titel, Bildtext, Region, Etappe, Datum, Schlagworte, GPS)
+    let photos = [];
 
     function getPhotoSrc(file) {
       const k = String(file || '').toLowerCase();
       return blobMap[k] ? blobMap[k] : `img/${file}`;
+    }
+
+    function getThumbSrc(file) {
+      const k = String(file || '').toLowerCase();
+      return blobMap[k] ? blobMap[k] : `img/thumb/${file}`;
     }
 
     function getPhotoCur(file) {
@@ -1118,6 +1127,7 @@
         title: c.title || p.title,
         cap: c.cap !== undefined ? c.cap : p.cap,
         region: c.region || p.region || 'Feuerland',
+        tags: Array.isArray(p.tags) ? p.tags : [],
         blur: c.blur !== undefined ? Boolean(c.blur) : Boolean(p.blur)
       };
     }
@@ -1154,21 +1164,22 @@
         if (!res.ok) return;
         const arr = await res.json();
         if (!Array.isArray(arr)) return;
-        const known = new Set(photos.map(p => p.file.toLowerCase()));
         arr.forEach(item => {
           if (!item || !item.file) return;
           const k = item.file.toLowerCase();
-          if (!known.has(k)) {
-            photos.push({
-              file: item.file,
-              region: item.region || 'Feuerland',
-              title: item.title || item.file.replace(/\.[^/.]+$/, ''),
-              cap: item.cap || '',
-              coords: item.coords || [-69.5, -51.5],
-              blur: Boolean(item.blur)
-            });
-            known.add(k);
-          }
+          const data = {
+            file: item.file,
+            region: item.region || 'Feuerland',
+            title: item.title || item.file.replace(/\.[^/.]+$/, ''),
+            cap: item.cap || '',
+            coords: Array.isArray(item.coords) ? item.coords : null,
+            stage: item.stage || null,
+            date: item.date || '',
+            tags: Array.isArray(item.tags) ? item.tags : [],
+            blur: Boolean(item.blur)
+          };
+          const ex = photos.find(p => p.file.toLowerCase() === k);
+          if (ex) Object.assign(ex, data); else photos.push(data);
           appState.curation[k] = {
             ...(IS_ADMIN ? appState.curation[k] : {}),
             fav: Boolean(item.fav),
@@ -1178,8 +1189,18 @@
             blur: Boolean(item.blur)
           };
         });
+        MapEngine.mountPhotoMarkers();
         MapEngine.refreshMarkers();
+        if (!document.getElementById('modal-studio').classList.contains('hidden')) renderStudio();
+        if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
       } catch (e) {}
+    }
+
+    // Fotos einer Etappe: Favoriten zuerst, dann nach Datei (= Aufnahmereihenfolge)
+    function stagePhotos(s) {
+      const list = photos.map(getEffPhoto).filter(p => p.stage === s.id);
+      list.sort((a, b) => (b.fav - a.fav) || a.file.localeCompare(b.file, undefined, { numeric: true }));
+      return list;
     }
 
     /* =======================================================================
@@ -1486,7 +1507,7 @@
             badge: `Grenze ${b.num}/6 · ${b.day}`,
             title: b.title,
             sub: b.dir,
-            photo: 'IMG_2260.jpeg'
+            photo: b.photo || 'IMG_2673.jpg'
           }, () => openBorder(idx));
         });
 
@@ -1501,27 +1522,28 @@
           photo: CHALLENGE_PIN.photo
         }, () => openArcadeModal());
 
-        // 6. Foto-Cluster-Bubbles
-        PHOTO_CLUSTERS.forEach(cl => {
-          const el = document.createElement('div');
-          el.className = 'map-pin pin-cluster';
-          const cnt = countPhotosForRegion(cl.region);
-          el.innerHTML = `
-            <div class="pin-cluster-inner">
-              <span>📷</span>
-              <img src="${getPhotoSrc(cl.cover)}" alt="${esc(cl.label)}" onload="this.classList.add('loaded')" onerror="this.onerror=null;this.style.display='none';" />
-            </div>
-            <span class="pin-cluster-badge">${cnt}</span>
-          `;
-          this.addDomMarker('photos', 'cluster', cl.id, cl.coords, el, {
-            badge: `Foto-Cluster · ${cl.label}`,
-            title: `${cnt} Fotos in dieser Region`,
-            sub: 'Klicken zum Öffnen im Foto-Studio',
-            photo: cl.cover
-          }, () => openStudioForRegion(cl.region));
-        });
+        // 6. Foto-Pins (einzeln an ihrem GPS-Ort; die Gruppierung fasst sie zusammen)
+        this.mountPhotoMarkers(false);
 
         this.applyFilter(appState.activeFilter);
+      },
+
+      mountPhotoMarkers(reapply = true) {
+        if (!this.map) return;
+        this.markers.filter(m => m.layer === 'photos').forEach(m => { try { m.ref.remove(); } catch (e) {} });
+        this.markers = this.markers.filter(m => m.layer !== 'photos');
+        photos.map(getEffPhoto).filter(p => Array.isArray(p.coords)).forEach(p => {
+          const el = document.createElement('div');
+          el.className = 'map-pin pin-photo' + (p.blur ? ' is-blur' : '');
+          el.innerHTML = `<img src="${getThumbSrc(p.file)}" alt="" loading="lazy" onerror="this.onerror=null;this.style.display='none';" />`;
+          this.addDomMarker('photos', 'photo', p.file, p.coords, el, {
+            badge: `Foto${p.date ? ' · ' + p.date.split('-').reverse().join('.') : ''}`,
+            title: p.title,
+            sub: p.region,
+            photo: p.blur ? null : p.file
+          }, () => openLightboxByFile(p.file));
+        });
+        if (reapply) this.applyFilter(appState.activeFilter);
       },
 
       applyFilter(filterKey) {
@@ -1574,7 +1596,7 @@
         this.groupMarkers = [];
         this.groupData = [];
 
-        const PRIO = { stage: 0, arcade: 1, story: 2, border: 3, food: 4, cluster: 5 };
+        const PRIO = { stage: 0, arcade: 1, story: 2, border: 3, food: 4, cluster: 5, photo: 6 };
         const vis = this.markers
           .filter(m => m.filterShow)
           .map(m => ({ m, p: this.project(m.coords) }))
@@ -1606,7 +1628,7 @@
         this.groupData.push(members);
         const lng = members.reduce((s, m) => s + m.coords[0], 0) / members.length;
         const lat = members.reduce((s, m) => s + m.coords[1], 0) / members.length;
-        const ICON = { stage: '📍', story: '⭐', food: '🍽️', border: '🛂', arcade: '🎮', cluster: '📷' };
+        const ICON = { stage: '📍', story: '⭐', food: '🍽️', border: '🛂', arcade: '🎮', cluster: '📷', photo: '📷' };
         const types = [...new Set(members.map(m => m.type))].slice(0, 2);
 
         const el = document.createElement('div');
@@ -1712,7 +1734,7 @@
         wrap.classList.add('hidden');
         img.onload = () => wrap.classList.remove('hidden');
         img.onerror = () => { img.onerror = null; wrap.classList.add('hidden'); };
-        img.src = getPhotoSrc(data.photo);
+        img.src = getThumbSrc(data.photo);
       } else {
         wrap.classList.add('hidden');
       }
@@ -1743,7 +1765,7 @@
       { key: 'stories', label: 'Storys (10)' },
       { key: 'food',    label: 'Kulinarik (12)' },
       { key: 'borders', label: 'Grenzen (6)' },
-      { key: 'photos',  label: 'Fotos (Cluster)' }
+      { key: 'photos',  label: 'Fotos' }
     ];
 
     function renderFilterBars() {
@@ -1767,7 +1789,7 @@
       appState.activeFilter = key;
       renderFilterBars();
       MapEngine.applyFilter(key);
-      if (key === 'photos') showToast('Foto-Cluster aktiv — tippe auf eine Region für die Fotos');
+      if (key === 'photos') showToast('Fotos an ihrem Aufnahmeort — Gruppen antippen zum Hineinzoomen');
     }
 
     function renderTimelinePills() {
@@ -1905,11 +1927,15 @@
       MapEngine.setActivePin('stage', s.id);
       MapEngine.flyTo(s.coords, 7.4, true);
 
-      const extraPhotos = s.photos.slice(1);
-      const gridHtml = extraPhotos.length ? `
+      const sp = stagePhotos(s);
+      const files = sp.length ? sp.map(p => p.file) : s.photos;
+      const heroFile = files[0];
+      const shown = files.slice(1, 9);
+      const gridHtml = shown.length ? `
         <div class="grid grid-cols-2 gap-[2px] bg-black mt-[2px]">
-          ${extraPhotos.map(f => photoSlotHtml(f, s.title, 'ratio-4-3', s.theme, '', `openLightboxByFile('${esc(f)}')`)).join('')}
+          ${shown.map(f => { const p = sp.find(x => x.file === f); return photoSlotHtml(f, p ? p.title : s.title, 'ratio-4-3', s.theme, p && p.blur ? 'blur-active' : '', `openStageLightbox(${idx}, '${esc(f)}')`); }).join('')}
         </div>
+        ${files.length > 9 ? `<button onclick="openStageLightbox(${idx}, '${esc(files[9])}')" class="w-full py-2.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800">Alle ${files.length} Fotos dieser Etappe ansehen →</button>` : ''}
       ` : '';
 
       const linkedStory = s.storyLink ? STORYLINES.findIndex(st => st.id === s.storyLink) : -1;
@@ -1922,7 +1948,7 @@
 
       const html = `
         <div class="w-full bg-black">
-          ${photoSlotHtml(s.photos[0], s.title, 'ratio-hero', s.theme, '', `openLightboxByFile('${esc(s.photos[0])}')`)}
+          ${photoSlotHtml(heroFile, s.title, 'ratio-hero', s.theme, '', `openStageLightbox(${idx}, '${esc(heroFile)}')`)}
           ${gridHtml}
         </div>
         <div class="p-5 space-y-4">
@@ -2105,8 +2131,8 @@
               Entlang der Ruta 40 und auf Feuerland gehört auch die gnadenlose Seite der Natur zum Alltag: direkte Begegnungen am Strassenrand, verendete Guanakos an Estancia-Zäunen und vom Wind gebleichte Skelette in der Steppe.
             </p>
             <div class="grid grid-cols-2 gap-[2px] bg-black rounded-xl overflow-hidden">
-              ${photoSlotHtml('IMG_2535.jpeg', 'Verendetes Guanako am Zaun', 'ratio-4-3', 'amber', 'dr-blur-img blur-active', "openLightboxByFile('IMG_2535.jpeg')")}
-              ${photoSlotHtml('IMG_2651.jpeg', 'Skelett auf Feuerland', 'ratio-4-3', 'stone', 'dr-blur-img blur-active', "openLightboxByFile('IMG_2651.jpeg')")}
+              ${photoSlotHtml('IMG_2205.jpg', 'Guanako-Skelett an der Ruta 40', 'ratio-4-3', 'amber', 'dr-blur-img blur-active', "openLightboxByFile('IMG_2205.jpg')")}
+              ${photoSlotHtml('IMG_2207.jpg', 'Knochen in der Steppe am Río Chico', 'ratio-4-3', 'stone', 'dr-blur-img blur-active', "openLightboxByFile('IMG_2207.jpg')")}
             </div>
           </div>
         `;
@@ -2555,7 +2581,7 @@
 
       const html = `
         <div class="w-full bg-black">
-          ${photoSlotHtml('IMG_2260.jpeg', b.title, 'ratio-hero', 'stone', '', "openLightboxByFile('IMG_2260.jpeg')")}
+          ${photoSlotHtml('IMG_2260.jpg', b.title, 'ratio-hero', 'stone', '', "openLightboxByFile('IMG_2260.jpg')")}
         </div>
         <div class="p-5 space-y-4">
           <div class="flex items-center justify-between">
@@ -2658,6 +2684,7 @@
       const list = photos.map(getEffPhoto);
       if (studioRegion === 'Alle') return list;
       if (studioRegion === 'Favoriten') return list.filter(p => p.fav);
+      if (TAG_FILTERS[studioRegion]) return list.filter(p => p.tags.some(tg => TAG_FILTERS[studioRegion].includes(tg)));
       return list.filter(p => p.region === studioRegion);
     }
 
@@ -2688,7 +2715,7 @@
 
       const slice = list.slice(0, studioVisible);
       const ratio = studioLayout === 'mosaic' ? 'ratio-1-1' : 'ratio-4-3';
-      const regionOpts = REGIONS.filter(r => r !== 'Alle' && r !== 'Favoriten');
+      const regionOpts = GEO_REGIONS;
 
       grid.innerHTML = slice.map((p, idx) => `
         <div class="relative bg-black">
@@ -2807,6 +2834,16 @@
       renderLightbox();
     }
 
+    function openStageLightbox(idx, file) {
+      const s = STAGES[idx];
+      const list = s ? stagePhotos(s) : [];
+      if (!list.length) return openLightboxByFile(file);
+      lbList = list;
+      lbIdx = Math.max(0, list.findIndex(p => p.file === file));
+      lbRevealOverride = false;
+      renderLightbox();
+    }
+
     function openLightboxByFile(file) {
       const all = photos.map(getEffPhoto);
       const foundIdx = all.findIndex(p => p.file.toLowerCase() === String(file).toLowerCase());
@@ -2845,7 +2882,11 @@
       document.getElementById('lb-counter').textContent = `${lbIdx + 1} / ${lbList.length}`;
       document.getElementById('lb-title').textContent = item.title;
       const cStr = item.coords ? `${Math.abs(item.coords[1]).toFixed(3)}° S, ${Math.abs(item.coords[0]).toFixed(3)}° W` : '';
-      document.getElementById('lb-meta').textContent = `${item.region} · ${item.file}${cStr ? ' · ' + cStr : ''}`;
+      const st = item.stage ? STAGES.find(x => x.id === item.stage) : null;
+      const dStr = item.date ? item.date.split('-').reverse().join('.') : '';
+      document.getElementById('lb-meta').textContent = [item.region, dStr, st ? `${st.day}: ${st.title}` : '', cStr].filter(Boolean).join(' · ');
+      const capEl = document.getElementById('lb-cap');
+      if (capEl) capEl.textContent = item.cap || '';
       const isFav = Boolean(getPhotoCur(item.file).fav);
       document.getElementById('lb-btn-fav').textContent = isFav ? '★ Favorit' : '☆ Favorit';
 
@@ -3264,7 +3305,7 @@
       tryLoadManifest();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=2';
+        s.src = 'admin/admin.js?v=3';
         document.body.appendChild(s);
       }
     };

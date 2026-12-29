@@ -17,7 +17,8 @@
   const ENC_PATH = 'data/admin.enc.json';
   const ITER = 600000;
   const MIN_PW = 12;
-  const MAX_EDGE = 2400;       // längste Bildkante beim Hochladen
+  const MAX_EDGE = 1600;       // längste Bildkante beim Hochladen
+  const THUMB_EDGE = 360;      // Vorschaubild für Karten-Pins (img/thumb/)
   const JPEG_Q = 0.85;
 
   const PERSONS = ['Martin', 'Amos', 'Walti', 'Gemeinsam'];
@@ -276,12 +277,12 @@
   }
 
   /* ---------------- Fotos veröffentlichen ---------------- */
-  function resizeToJpegB64(file) {
+  function resizeToJpegB64(file, maxEdge = MAX_EDGE, quality = JPEG_Q) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+        const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
         const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
         const c = document.createElement('canvas');
         c.width = w; c.height = h;
@@ -291,7 +292,7 @@
         ctx.drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
         // Neu kodiert: entfernt EXIF samt GPS-Daten
-        const dataUrl = c.toDataURL('image/jpeg', JPEG_Q);
+        const dataUrl = c.toDataURL('image/jpeg', quality);
         resolve(dataUrl.slice(dataUrl.indexOf(',') + 1));
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`${file.name} lässt sich nicht lesen`)); };
@@ -302,7 +303,8 @@
   function buildManifest() {
     return photos.map(p => {
       const ep = getEffPhoto(p);
-      return { file: ep.file, title: ep.title, region: ep.region, fav: ep.fav, blur: ep.blur, cap: ep.cap || '', coords: ep.coords };
+      return { file: ep.file, title: ep.title, cap: ep.cap || '', region: ep.region, stage: ep.stage || null, date: ep.date || '',
+        tags: ep.tags || [], fav: ep.fav, blur: ep.blur, coords: ep.coords || null };
     });
   }
 
@@ -317,7 +319,9 @@
         btn.textContent = `Verkleinere ${i + 1}/${pending.length} …`;
         const [k, file] = pending[i];
         const p = photos.find(x => x.file.toLowerCase() === k);
-        files.push({ path: `img/${p ? p.file : k}`, base64: await resizeToJpegB64(file) });
+        const name = p ? p.file : k;
+        files.push({ path: `img/${name}`, base64: await resizeToJpegB64(file) });
+        files.push({ path: `img/thumb/${name}`, base64: await resizeToJpegB64(file, THUMB_EDGE, 0.74) });
       }
       files.push({ path: 'img/manifest.json', base64: utf8B64(JSON.stringify(buildManifest(), null, 2)) });
       const msg = pending.length ? `Fotos: ${pending.length} hochgeladen, Manifest aktualisiert` : 'Fotos: Manifest aktualisiert';

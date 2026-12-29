@@ -1,0 +1,3785 @@
+[
+ {
+  "file": "IMG_1456.jpg",
+  "title": "Abflug nach Südamerika",
+  "cap": "Die Maschine steht bereit, das Abenteuer beginnt.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": null
+ },
+ {
+  "file": "IMG_1466.jpg",
+  "title": "Santiago Centro",
+  "cap": "Gedränge in den Strassen der Altstadt, mitten in der Optiker-Meile.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.651,
+   -33.441
+  ]
+ },
+ {
+  "file": "IMG_1467.jpg",
+  "title": "Portal in Santiago Centro",
+  "cap": "Prunkvolle Holztür an einer alten Stadtfassade.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.651,
+   -33.443
+  ]
+ },
+ {
+  "file": "IMG_1484.jpg",
+  "title": "Blick vom Cerro Santa Lucía",
+  "cap": "Gegenlicht über der Skyline von Santiago.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.644,
+   -33.441
+  ]
+ },
+ {
+  "file": "IMG_1485.jpg",
+  "title": "Treppen am Cerro Santa Lucía",
+  "cap": "Steile Steintreppen auf den Stadthügel.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.644,
+   -33.44
+  ]
+ },
+ {
+  "file": "IMG_1493.jpg",
+  "title": "Santiago von oben",
+  "cap": "Häuserzeilen und Alleen rund um den Cerro Santa Lucía.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.643,
+   -33.437
+  ]
+ },
+ {
+  "file": "IMG_1500.jpg",
+  "title": "Fassade im Barrio Lastarria",
+  "cap": "Gemusterte Fassade und blühende Jacarandas.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.641,
+   -33.438
+  ]
+ },
+ {
+  "file": "IMG_1502.jpg",
+  "title": "Bar im Barrio Lastarria",
+  "cap": "Prächtiger Gastraum mit Parkett und Weinwand.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.641,
+   -33.437
+  ]
+ },
+ {
+  "file": "IMG_1503.jpg",
+  "title": "Salon im Barrio Lastarria",
+  "cap": "Gedeckte Tische unter Lampen mit Fransen.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.641,
+   -33.437
+  ]
+ },
+ {
+  "file": "IMG_1510.jpg",
+  "title": "Lichterschacht im Hotel",
+  "cap": "Hängende Lichter im Treppenhaus.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-17",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.641,
+   -33.437
+  ]
+ },
+ {
+  "file": "IMG_1514.jpg",
+  "title": "Bellavista am Morgen",
+  "cap": "Bunte Häuser und Graffiti in Recoleta.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.638,
+   -33.431
+  ]
+ },
+ {
+  "file": "IMG_1527.jpg",
+  "title": "Santiago und die Anden",
+  "cap": "Palmen, Smog und Andenkette vom Cerro San Cristóbal.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.632,
+   -33.425
+  ]
+ },
+ {
+  "file": "IMG_1530.jpg",
+  "title": "Morgendunst über Santiago",
+  "cap": "Die Stadt im Dunst, dahinter die Kordillere.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.632,
+   -33.425
+  ]
+ },
+ {
+  "file": "IMG_1537.jpg",
+  "title": "Strasse in Providencia",
+  "cap": "Kabelgewirr über einer breiten Avenida.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.614,
+   -33.416
+  ]
+ },
+ {
+  "file": "IMG_1543.jpg",
+  "title": "Centro de Innovación UC",
+  "cap": "Betonturm von Alejandro Aravena am Campus San Joaquín.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.616,
+   -33.499
+  ]
+ },
+ {
+  "file": "IMG_1545.jpg",
+  "title": "Aravenas Betonturm",
+  "cap": "Der Innovationsbau der Universidad Católica.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.616,
+   -33.499
+  ]
+ },
+ {
+  "file": "IMG_1552.jpg",
+  "title": "«Yo creo en un mundo mejor»",
+  "cap": "Betonkugeln vor dem Eingang des Innovationszentrums.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.615,
+   -33.498
+  ]
+ },
+ {
+  "file": "IMG_1572.jpg",
+  "title": "Holz und Glas",
+  "cap": "Eingang mit Holzverkleidung im Campus San Joaquín.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.615,
+   -33.498
+  ]
+ },
+ {
+  "file": "IMG_1574.jpg",
+  "title": "Campus San Joaquín",
+  "cap": "Backsteinbau und Jacaranda im Innenhof.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.614,
+   -33.498
+  ]
+ },
+ {
+  "file": "IMG_1612.jpg",
+  "title": "Metro de Santiago",
+  "cap": "Ein Zug der hellblauen Metro an der Station.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.616,
+   -33.499
+  ]
+ },
+ {
+  "file": "IMG_1613.jpg",
+  "title": "Weinbar am Abend",
+  "cap": "Letzter Abend in Santiago vor dem Flug in den Süden.",
+  "region": "Santiago",
+  "stage": null,
+  "date": "2026-11-18",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.641,
+   -33.438
+  ]
+ },
+ {
+  "file": "IMG_1618.jpg",
+  "title": "Ankunft in Pucón",
+  "cap": "Holzhäuser und Regenwolken am Lago Villarrica.",
+  "region": "Seen & Vulkane",
+  "stage": "T1",
+  "date": "2026-11-19",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.979,
+   -39.274
+  ]
+ },
+ {
+  "file": "IMG_1630.jpg",
+  "title": "Strand von Pucón",
+  "cap": "Schwarzer Vulkansand und der PUCÓN-Schriftzug am Lago Villarrica.",
+  "region": "Seen & Vulkane",
+  "stage": "T1",
+  "date": "2026-11-19",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.98,
+   -39.272
+  ]
+ },
+ {
+  "file": "IMG_1631.jpg",
+  "title": "Craft-Bier in Pucón",
+  "cap": "Drei Sorten zum Auftakt der Tour.",
+  "region": "Seen & Vulkane",
+  "stage": "T1",
+  "date": "2026-11-19",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.976,
+   -39.273
+  ]
+ },
+ {
+  "file": "IMG_1636.jpg",
+  "title": "Lago Villarrica am Morgen",
+  "cap": "Spiegelglatter See vor der Abfahrt.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.98,
+   -39.272
+  ]
+ },
+ {
+  "file": "IMG_1647.jpg",
+  "title": "Nebel bei Curarrehue",
+  "cap": "Gute Laune trotz Nebel auf dem Weg zum Paso Mamuil Malal.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.564,
+   -39.552
+  ]
+ },
+ {
+  "file": "IMG_1651.jpg",
+  "title": "F 900 GS hinter der Grenze",
+  "cap": "Vulkanschotter und Araukarien bei Junín de los Andes.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.298,
+   -39.637
+  ]
+ },
+ {
+  "file": "IMG_1652.jpg",
+  "title": "Selfie in Neuquén",
+  "cap": "Martin mit der F 900 GS kurz nach dem ersten Grenzübertritt.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.298,
+   -39.637
+  ]
+ },
+ {
+  "file": "IMG_1673.jpg",
+  "title": "Hirsch-Denkmal San Martín de los Andes",
+  "cap": "Bronzene Hirsche am Ortseingang.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.361,
+   -40.16
+  ]
+ },
+ {
+  "file": "IMG_1674.jpg",
+  "title": "Hirsche von San Martín",
+  "cap": "Das Wahrzeichen der Stadt am Lago Lácar.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.361,
+   -40.16
+  ]
+ },
+ {
+  "file": "IMG_1676.jpg",
+  "title": "San Martín de los Andes",
+  "cap": "Hirschfiguren auf dem Felsen am Ortseingang.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.361,
+   -40.16
+  ]
+ },
+ {
+  "file": "IMG_1685.jpg",
+  "title": "Ruta de los Siete Lagos",
+  "cap": "Die Strasse zieht durch das Tal nach Süden.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.389,
+   -40.282
+  ]
+ },
+ {
+  "file": "IMG_1691.jpg",
+  "title": "Martins BMW F 900 GS",
+  "cap": "Die gelb-schwarze F 900 GS mit Alukoffern an der Ruta 40.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [
+   "bikes"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.534,
+   -40.439
+  ]
+ },
+ {
+  "file": "IMG_1702.jpg",
+  "title": "See an der Siete-Lagos-Route",
+  "cap": "Einer der sieben Seen zwischen San Martín und Villa La Angostura.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.533,
+   -40.439
+  ]
+ },
+ {
+  "file": "IMG_1704.jpg",
+  "title": "Pause im Wald",
+  "cap": "Die F 900 GS zwischen Südbuchen.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.645,
+   -40.608
+  ]
+ },
+ {
+  "file": "IMG_1714.jpg",
+  "title": "Lago Correntoso",
+  "cap": "Tiefblaues Wasser zwischen bewaldeten Hängen.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.678,
+   -40.611
+  ]
+ },
+ {
+  "file": "IMG_1717.jpg",
+  "title": "Souvenirladen Villa La Angostura",
+  "cap": "Tassen, Plüschtiere und Andenken bis unter die Decke.",
+  "region": "Seen & Vulkane",
+  "stage": "T2",
+  "date": "2026-11-20",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.646,
+   -40.762
+  ]
+ },
+ {
+  "file": "IMG_1725.jpg",
+  "title": "Ginster bei El Bolsón",
+  "cap": "Die drei GS vor leuchtend gelben Büschen.",
+  "region": "Seen & Vulkane",
+  "stage": "T3",
+  "date": "2026-11-21",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.456,
+   -41.723
+  ]
+ },
+ {
+  "file": "IMG_1731.jpg",
+  "title": "Blühender Ginster",
+  "cap": "Im Frühling färbt der Ginster die Strassenränder gelb.",
+  "region": "Seen & Vulkane",
+  "stage": "T3",
+  "date": "2026-11-21",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.456,
+   -41.723
+  ]
+ },
+ {
+  "file": "IMG_1784.jpg",
+  "title": "Treibholz im Parque Los Alerces",
+  "cap": "Gebleichtes Holz am Kiesstrand, dahinter die Anden.",
+  "region": "Seen & Vulkane",
+  "stage": "T3",
+  "date": "2026-11-21",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.597,
+   -42.883
+  ]
+ },
+ {
+  "file": "IMG_1786.jpg",
+  "title": "Windgebeugter Baum",
+  "cap": "Uferlandschaft im Nationalpark Los Alerces.",
+  "region": "Seen & Vulkane",
+  "stage": "T3",
+  "date": "2026-11-21",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.597,
+   -42.883
+  ]
+ },
+ {
+  "file": "IMG_1804.jpg",
+  "title": "Paso Futaleufú",
+  "cap": "Grenzübertritt zurück nach Chile.",
+  "region": "Carretera Austral",
+  "stage": "T4",
+  "date": "2026-11-22",
+  "tags": [
+   "bikes"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.749,
+   -43.174
+  ]
+ },
+ {
+  "file": "IMG_1830.jpg",
+  "title": "La Junta",
+  "cap": "Ankunft im Dorf an der Carretera Austral.",
+  "region": "Carretera Austral",
+  "stage": "T4",
+  "date": "2026-11-22",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.407,
+   -43.975
+  ]
+ },
+ {
+  "file": "IMG_1832.jpg",
+  "title": "Wellblech in La Junta",
+  "cap": "Ausgebleichte Fassade mit Werbeplakaten.",
+  "region": "Carretera Austral",
+  "stage": "T4",
+  "date": "2026-11-22",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.407,
+   -43.974
+  ]
+ },
+ {
+  "file": "IMG_1835.jpg",
+  "title": "Hinterhof in La Junta",
+  "cap": "Holzschuppen und Schrott am Strassenrand.",
+  "region": "Carretera Austral",
+  "stage": "T4",
+  "date": "2026-11-22",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.406,
+   -43.974
+  ]
+ },
+ {
+  "file": "IMG_1836.jpg",
+  "title": "Restaurante Cuatro Vientos",
+  "cap": "Abendessen in La Junta.",
+  "region": "Carretera Austral",
+  "stage": "T4",
+  "date": "2026-11-22",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.401,
+   -43.97
+  ]
+ },
+ {
+  "file": "IMG_1851.jpg",
+  "title": "Morgen bei Puyuhuapi",
+  "cap": "Nalca-Blätter und der Fjord im Nebel.",
+  "region": "Carretera Austral",
+  "stage": "T5",
+  "date": "2026-11-23",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.569,
+   -44.347
+  ]
+ },
+ {
+  "file": "IMG_1865.jpg",
+  "title": "Ventisquero Colgante",
+  "cap": "Staunen über den hängenden Gletscher im Parque Queulat.",
+  "region": "Carretera Austral",
+  "stage": "T5",
+  "date": "2026-11-23",
+  "tags": [
+   "crew"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.425,
+   -44.598
+  ]
+ },
+ {
+  "file": "IMG_1881.jpg",
+  "title": "Aussichtspunkt Queulat",
+  "cap": "Die GS am Rand der Carretera Austral.",
+  "region": "Carretera Austral",
+  "stage": "T5",
+  "date": "2026-11-23",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.441,
+   -44.643
+  ]
+ },
+ {
+  "file": "IMG_1892.jpg",
+  "title": "Puerto Cisnes",
+  "cap": "Fischerboote am Ufer des Fjords.",
+  "region": "Carretera Austral",
+  "stage": "T5",
+  "date": "2026-11-23",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.683,
+   -44.732
+  ]
+ },
+ {
+  "file": "IMG_1898.jpg",
+  "title": "Fjordstrand bei Cisnes",
+  "cap": "Nalca und Sandbank im Regenwald.",
+  "region": "Carretera Austral",
+  "stage": "T5",
+  "date": "2026-11-23",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.446,
+   -44.67
+  ]
+ },
+ {
+  "file": "IMG_1929.jpg",
+  "title": "Carretera Austral Richtung Süden",
+  "cap": "Wegweiser nach Bahía Murta und Villa Cerro Castillo.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.063,
+   -46.109
+  ]
+ },
+ {
+  "file": "IMG_1937.jpg",
+  "title": "Cerro Castillo",
+  "cap": "Die Felszacken des Cerro Castillo über dem Valle Ibáñez.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.214,
+   -46.134
+  ]
+ },
+ {
+  "file": "IMG_1939.jpg",
+  "title": "R 1300 GS vor dem Cerro Castillo",
+  "cap": "Pause in der Cuesta del Diablo.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.214,
+   -46.135
+  ]
+ },
+ {
+  "file": "IMG_1940.jpg",
+  "title": "Bereit zur Weiterfahrt",
+  "cap": "R 1300 GS an der Carretera Austral.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.214,
+   -46.135
+  ]
+ },
+ {
+  "file": "IMG_1945.jpg",
+  "title": "Helm-Selfie am Cerro Castillo",
+  "cap": "Die Crew in der Sonne vor dem Abstieg.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.214,
+   -46.135
+  ]
+ },
+ {
+  "file": "IMG_1958.jpg",
+  "title": "Ripio unter dem Cerro Castillo",
+  "cap": "Die Bikes auf der Schotterpiste.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.352,
+   -46.159
+  ]
+ },
+ {
+  "file": "IMG_1975.jpg",
+  "title": "Ripio-Gerade",
+  "cap": "Wo der Asphalt endet, fängt Patagonien richtig an.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.645,
+   -46.164
+  ]
+ },
+ {
+  "file": "IMG_1986.jpg",
+  "title": "Da oben!",
+  "cap": "Die Crew zeigt auf die Gipfel am Wegrand.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.753,
+   -46.185
+  ]
+ },
+ {
+  "file": "IMG_1987.jpg",
+  "title": "Crew an der Carretera",
+  "cap": "Pause zwischen Wald und Schotter.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.753,
+   -46.185
+  ]
+ },
+ {
+  "file": "IMG_2006.jpg",
+  "title": "Lupinen bei Puerto Río Tranquilo",
+  "cap": "Gelbe Lupinen am Lago General Carrera.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.673,
+   -46.623
+  ]
+ },
+ {
+  "file": "IMG_2010.jpg",
+  "title": "Aviso de Tronadura",
+  "cap": "Warnschild: Sprengarbeiten an der Strasse.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.713,
+   -46.564
+  ]
+ },
+ {
+  "file": "IMG_2014.jpg",
+  "title": "Ufer des Lago General Carrera",
+  "cap": "Wind und Wellen am Kiesstrand.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.72,
+   -46.525
+  ]
+ },
+ {
+  "file": "IMG_2015.jpg",
+  "title": "Hot Tub am See",
+  "cap": "Der Badezuber der Unterkunft am Lago General Carrera.",
+  "region": "Carretera Austral",
+  "stage": "T6",
+  "date": "2026-11-24",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.72,
+   -46.525
+  ]
+ },
+ {
+  "file": "IMG_2023.jpg",
+  "title": "Morgen am Lago General Carrera",
+  "cap": "Lupinen am Ufer unter blauem Himmel.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.72,
+   -46.525
+  ]
+ },
+ {
+  "file": "IMG_2027.jpg",
+  "title": "Türkis und Lupinen",
+  "cap": "Der zweitgrösste See Südamerikas in voller Farbe.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.644,
+   -46.665
+  ]
+ },
+ {
+  "file": "IMG_2029.jpg",
+  "title": "Selfie am Lago General Carrera",
+  "cap": "Lupinen und türkises Wasser im Rücken.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.644,
+   -46.665
+  ]
+ },
+ {
+  "file": "IMG_2037.jpg",
+  "title": "Drei GS am Seeufer",
+  "cap": "Pause an der Uferstrasse bei El Canal.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.814,
+   -46.792
+  ]
+ },
+ {
+  "file": "IMG_2049.jpg",
+  "title": "Hängebrücke über den Río Baker",
+  "cap": "Rote Stahlbrücke auf dem Weg nach Puerto Guadal.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [
+   "bikes"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.803,
+   -46.846
+  ]
+ },
+ {
+  "file": "IMG_2059.jpg",
+  "title": "Rote Hängebrücke",
+  "cap": "Über den Abfluss des Lago General Carrera.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.803,
+   -46.846
+  ]
+ },
+ {
+  "file": "IMG_2065.jpg",
+  "title": "Am Ufer bei Puerto Guadal",
+  "cap": "Die Crew zeigt auf das klare Wasser.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.701,
+   -46.84
+  ]
+ },
+ {
+  "file": "IMG_2079.jpg",
+  "title": "Türkiser See bei Puerto Guadal",
+  "cap": "Die Crew am Leuchtturm-Steg.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.701,
+   -46.84
+  ]
+ },
+ {
+  "file": "IMG_2084.jpg",
+  "title": "Am Leuchtturm",
+  "cap": "Blick über den Lago General Carrera.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.702,
+   -46.839
+  ]
+ },
+ {
+  "file": "IMG_2089.jpg",
+  "title": "Schotter Richtung Chile Chico",
+  "cap": "Ripio entlang des Sees.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.564,
+   -46.766
+  ]
+ },
+ {
+  "file": "IMG_2097.jpg",
+  "title": "Füsse hoch in El Vallecito",
+  "cap": "Aussicht vom Balkon über den See.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.444,
+   -46.689
+  ]
+ },
+ {
+  "file": "IMG_2098.jpg",
+  "title": "Bucht bei El Vallecito",
+  "cap": "Glitzerndes Wasser und Inseln.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.444,
+   -46.689
+  ]
+ },
+ {
+  "file": "IMG_2099.jpg",
+  "title": "Wanderweg bei El Vallecito",
+  "cap": "Wegweiser im Buschland über dem See.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.444,
+   -46.685
+  ]
+ },
+ {
+  "file": "IMG_2104.jpg",
+  "title": "Weite über dem Lago General Carrera",
+  "cap": "Wolkenbänder über dem See.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.445,
+   -46.685
+  ]
+ },
+ {
+  "file": "IMG_2107.jpg",
+  "title": "Aussicht El Vallecito",
+  "cap": "Der Weg schlängelt sich zum Ufer hinunter.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.445,
+   -46.685
+  ]
+ },
+ {
+  "file": "IMG_2109.jpg",
+  "title": "Gegenlicht am See",
+  "cap": "Sonne über dem Lago General Carrera.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.444,
+   -46.679
+  ]
+ },
+ {
+  "file": "IMG_2114.jpg",
+  "title": "Auf dem Felsen",
+  "cap": "Aussichtspunkt zwischen Südbuchen.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.444,
+   -46.679
+  ]
+ },
+ {
+  "file": "IMG_2115.jpg",
+  "title": "Pfad zum See",
+  "cap": "Feldweg mit Blick auf die Anden.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.443,
+   -46.678
+  ]
+ },
+ {
+  "file": "IMG_2126.jpg",
+  "title": "Blick aus der Cabaña",
+  "cap": "Morgenaussicht von der Unterkunft.",
+  "region": "Lago General Carrera",
+  "stage": "T7",
+  "date": "2026-11-25",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.444,
+   -46.678
+  ]
+ },
+ {
+  "file": "IMG_2127.jpg",
+  "title": "Stille Bucht",
+  "cap": "Ruhiger Morgen am Lago General Carrera.",
+  "region": "Lago General Carrera",
+  "stage": "T8",
+  "date": "2026-11-26",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.541,
+   -46.657
+  ]
+ },
+ {
+  "file": "IMG_2131.jpg",
+  "title": "Lago General Carrera",
+  "cap": "Tiefblaues Gletscherwasser entlang der Ruta 265.",
+  "region": "Lago General Carrera",
+  "stage": "T8",
+  "date": "2026-11-26",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.36,
+   -46.633
+  ]
+ },
+ {
+  "file": "IMG_2134.jpg",
+  "title": "Crew an der Ruta 265",
+  "cap": "Die Uferstrasse nach Chile Chico.",
+  "region": "Lago General Carrera",
+  "stage": "T8",
+  "date": "2026-11-26",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.36,
+   -46.633
+  ]
+ },
+ {
+  "file": "IMG_2146.jpg",
+  "title": "Wildrosen an der Ruta 265",
+  "cap": "Blüten über dem tiefblauen See.",
+  "region": "Lago General Carrera",
+  "stage": "T8",
+  "date": "2026-11-26",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.36,
+   -46.633
+  ]
+ },
+ {
+  "file": "IMG_2149.jpg",
+  "title": "Fotostopp an der Ruta 265",
+  "cap": "Die GS am Schotterrand.",
+  "region": "Lago General Carrera",
+  "stage": "T8",
+  "date": "2026-11-26",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.36,
+   -46.633
+  ]
+ },
+ {
+  "file": "IMG_2156.jpg",
+  "title": "Lago Buenos Aires",
+  "cap": "Auf der argentinischen Seite heisst der See anders.",
+  "region": "Lago General Carrera",
+  "stage": "T8",
+  "date": "2026-11-26",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.61,
+   -46.537
+  ]
+ },
+ {
+  "file": "IMG_2158.jpg",
+  "title": "Wellen bei Los Antiguos",
+  "cap": "Der Wind treibt die Brandung ans Ufer.",
+  "region": "Lago General Carrera",
+  "stage": "T8",
+  "date": "2026-11-26",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.61,
+   -46.537
+  ]
+ },
+ {
+  "file": "IMG_2163.jpg",
+  "title": "Ruta 40",
+  "cap": "Die erste der endlosen Geraden.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.883,
+   -46.682
+  ]
+ },
+ {
+  "file": "IMG_2174.jpg",
+  "title": "Allein auf der Ruta 40",
+  "cap": "Eine GS in der Weite der Pampa.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "bikes"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.883,
+   -46.682
+  ]
+ },
+ {
+  "file": "IMG_2178.jpg",
+  "title": "Gerade bis zum Horizont",
+  "cap": "Asphalt und Steppe südlich von Perito Moreno.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.883,
+   -46.682
+  ]
+ },
+ {
+  "file": "IMG_2185.jpg",
+  "title": "F 900 GS in der Pampa",
+  "cap": "Kurzer Halt an der Ruta 40.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.775,
+   -47.047
+  ]
+ },
+ {
+  "file": "IMG_2189.jpg",
+  "title": "Zapfsäule in Bajo Caracoles",
+  "cap": "Die mit Stickern übersäte Kult-Zapfsäule.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "bikes"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.926,
+   -47.444
+  ]
+ },
+ {
+  "file": "IMG_2190.jpg",
+  "title": "Sticker-Zapfsäulen Bajo Caracoles",
+  "cap": "Pflichtstopp mitten im Nichts.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.926,
+   -47.444
+  ]
+ },
+ {
+  "file": "IMG_2191.jpg",
+  "title": "Bajo Caracoles",
+  "cap": "Tanken und Durchatmen im Wind.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.926,
+   -47.444
+  ]
+ },
+ {
+  "file": "IMG_2193.jpg",
+  "title": "Abzweigung bei Bajo Caracoles",
+  "cap": "Schotter, Weite und kein Mensch.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.926,
+   -47.444
+  ]
+ },
+ {
+  "file": "IMG_2200.jpg",
+  "title": "Schäfchenwolken über der Ruta 40",
+  "cap": "Wolkenmuster über dem Asphalt.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.829,
+   -47.589
+  ]
+ },
+ {
+  "file": "IMG_2205.jpg",
+  "title": "Guanako-Skelett",
+  "cap": "Spuren des harten Winters in der Pampa (verdeckt).",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "tierwelt",
+   "sensibel"
+  ],
+  "fav": false,
+  "blur": true,
+  "coords": [
+   -70.83,
+   -47.589
+  ]
+ },
+ {
+  "file": "IMG_2207.jpg",
+  "title": "Knochen in der Steppe",
+  "cap": "Die raue Seite der Pampa am Río Chico (verdeckt).",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "tierwelt",
+   "sensibel"
+  ],
+  "fav": false,
+  "blur": true,
+  "coords": [
+   -70.83,
+   -47.589
+  ]
+ },
+ {
+  "file": "IMG_2216.jpg",
+  "title": "Pause in der Pampa",
+  "cap": "Drei GS unter dem patagonischen Himmel.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.557,
+   -48.403
+  ]
+ },
+ {
+  "file": "IMG_2220.jpg",
+  "title": "Bier in Gobernador Gregores",
+  "cap": "Drei Halbe nach 420 km Wind.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.26,
+   -48.747
+  ]
+ },
+ {
+  "file": "IMG_2222.jpg",
+  "title": "Empanadas",
+  "cap": "Das verdiente Mittagessen in Gobernador Gregores.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.26,
+   -48.747
+  ]
+ },
+ {
+  "file": "IMG_2224.jpg",
+  "title": "Tankstelle Gobernador Gregores",
+  "cap": "Letzter Sprit vor der nächsten Etappe.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.26,
+   -48.747
+  ]
+ },
+ {
+  "file": "IMG_2227.jpg",
+  "title": "Reiterdenkmal Gobernador Gregores",
+  "cap": "Kreisel mit Gaucho-Statue.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.255,
+   -48.748
+  ]
+ },
+ {
+  "file": "IMG_2229.jpg",
+  "title": "Cotillón Mundoconfetti",
+  "cap": "Pinkes Ladenlokal in Gobernador Gregores.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.255,
+   -48.749
+  ]
+ },
+ {
+  "file": "IMG_2246.jpg",
+  "title": "Abendlicht in Gobernador Gregores",
+  "cap": "Sonnenuntergang über dem Ort.",
+  "region": "Ruta 40",
+  "stage": "T9",
+  "date": "2026-11-27",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.256,
+   -48.748
+  ]
+ },
+ {
+  "file": "IMG_2251.jpg",
+  "title": "Morgens auf der Ruta 40",
+  "cap": "Die R 1300 GS am Pistenrand.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.966,
+   -48.887
+  ]
+ },
+ {
+  "file": "IMG_2259.jpg",
+  "title": "F 900 GS unter Lenticularis",
+  "cap": "Föhnwolken über der Steppe.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.398,
+   -49.326
+  ]
+ },
+ {
+  "file": "IMG_2260.jpg",
+  "title": "Sticker-Zapfsäule Tres Lagos",
+  "cap": "Die zweite Kult-Zapfsäule an der Ruta 40.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.479,
+   -49.603
+  ]
+ },
+ {
+  "file": "IMG_2264.jpg",
+  "title": "Tres Lagos",
+  "cap": "Weite Pampa um den Tankstopp.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.479,
+   -49.603
+  ]
+ },
+ {
+  "file": "IMG_2278.jpg",
+  "title": "Erster Blick auf den Lago Viedma",
+  "cap": "Die Crew zeigt in Richtung Fitz Roy.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.966,
+   -49.717
+  ]
+ },
+ {
+  "file": "IMG_2282.jpg",
+  "title": "Drei GS in der Kiesgrube",
+  "cap": "Fotostopp zwischen Tres Lagos und La Leona.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.966,
+   -49.717
+  ]
+ },
+ {
+  "file": "IMG_2289.jpg",
+  "title": "Pause bei La Leona",
+  "cap": "Die Bikes auf dem Schotterplatz.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.966,
+   -49.717
+  ]
+ },
+ {
+  "file": "IMG_2291.jpg",
+  "title": "Stickerschild an der Ruta 40",
+  "cap": "Jeder Reisende hinterlässt einen Aufkleber.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.09,
+   -50.11
+  ]
+ },
+ {
+  "file": "IMG_2298.jpg",
+  "title": "Steppe am Lago Argentino",
+  "cap": "Gelbe Gräser vor dem Gletschersee.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.09,
+   -50.11
+  ]
+ },
+ {
+  "file": "IMG_2307.jpg",
+  "title": "Leitplanke an der Ruta 40",
+  "cap": "Kurzer Halt auf dem Weg nach El Calafate.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.986,
+   -50.16
+  ]
+ },
+ {
+  "file": "IMG_2309.jpg",
+  "title": "Drei GS in Reihe",
+  "cap": "Die Bikes an der Leitplanke.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [
+   "bikes"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.986,
+   -50.161
+  ]
+ },
+ {
+  "file": "IMG_2311.jpg",
+  "title": "Río Santa Cruz",
+  "cap": "Milchig-türkiser Fluss bei Charles Fuhr.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -71.986,
+   -50.161
+  ]
+ },
+ {
+  "file": "IMG_2324.jpg",
+  "title": "Flusslauf vor El Calafate",
+  "cap": "Das Tal des Río Santa Cruz.",
+  "region": "Ruta 40",
+  "stage": "T10",
+  "date": "2026-11-28",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.888,
+   -50.269
+  ]
+ },
+ {
+  "file": "IMG_2333.jpg",
+  "title": "Lago Argentino",
+  "cap": "Morgen am See auf dem Weg zum Gletscher.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.584,
+   -50.321
+  ]
+ },
+ {
+  "file": "IMG_2338.jpg",
+  "title": "Calafate-Busch",
+  "cap": "Der Strauch, der der Stadt den Namen gab.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.584,
+   -50.321
+  ]
+ },
+ {
+  "file": "IMG_2339.jpg",
+  "title": "Gegenlicht am Lago Argentino",
+  "cap": "Sträucher und Sonne am Ufer.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.584,
+   -50.321
+  ]
+ },
+ {
+  "file": "IMG_2342.jpg",
+  "title": "Crew am Lago Argentino",
+  "cap": "Die drei zeigen Richtung Gletscher.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.585,
+   -50.321
+  ]
+ },
+ {
+  "file": "IMG_2386.jpg",
+  "title": "Selfie vor dem Perito Moreno",
+  "cap": "Der Gletscher kommt in Sicht.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.966,
+   -50.486
+  ]
+ },
+ {
+  "file": "IMG_2400.jpg",
+  "title": "Perito-Moreno-Gletscher",
+  "cap": "Die Eiswand vom Aussichtspunkt.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -73.032,
+   -50.469
+  ]
+ },
+ {
+  "file": "IMG_2419.jpg",
+  "title": "Crew auf den Pasarelas",
+  "cap": "Die drei vor dem Perito Moreno.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -73.034,
+   -50.466
+  ]
+ },
+ {
+  "file": "IMG_2420.jpg",
+  "title": "Gletscher-Selfie",
+  "cap": "Begeisterung auf den Stegen.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.034,
+   -50.466
+  ]
+ },
+ {
+  "file": "IMG_2432.jpg",
+  "title": "Vor der Eiswand",
+  "cap": "Die Crew am Geländer der Pasarelas.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.034,
+   -50.466
+  ]
+ },
+ {
+  "file": "IMG_2441.jpg",
+  "title": "Notro und Eis",
+  "cap": "Roter Feuerbusch vor dem Gletscher.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -73.033,
+   -50.468
+  ]
+ },
+ {
+  "file": "IMG_2447.jpg",
+  "title": "Am Bootssteg",
+  "cap": "Warten auf die Bootsfahrt zum Gletscher.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.032,
+   -50.469
+  ]
+ },
+ {
+  "file": "IMG_2457.jpg",
+  "title": "An Deck",
+  "cap": "Mit dem Boot über den Lago Argentino.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.028,
+   -50.483
+  ]
+ },
+ {
+  "file": "IMG_2480.jpg",
+  "title": "Eiswand vom Boot",
+  "cap": "Die Nordwand des Perito Moreno.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.038,
+   -50.478
+  ]
+ },
+ {
+  "file": "IMG_2486.jpg",
+  "title": "Perito Moreno vom Wasser",
+  "cap": "60 Meter hohe Eiskante.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.04,
+   -50.479
+  ]
+ },
+ {
+  "file": "IMG_2488.jpg",
+  "title": "Gletscherfront",
+  "cap": "Kalbendes Eis über dem See.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.04,
+   -50.479
+  ]
+ },
+ {
+  "file": "IMG_2489.jpg",
+  "title": "Eisberge auf dem Lago Argentino",
+  "cap": "Leuchtend blaues Gletschereis.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -73.04,
+   -50.479
+  ]
+ },
+ {
+  "file": "IMG_2506.jpg",
+  "title": "Bootsfahrt",
+  "cap": "An der Reling vor den Eisbergen.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.045,
+   -50.482
+  ]
+ },
+ {
+  "file": "IMG_2508.jpg",
+  "title": "Selfie mit Gletscher",
+  "cap": "Auf dem Boot vor dem Perito Moreno.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.045,
+   -50.482
+  ]
+ },
+ {
+  "file": "IMG_2511.jpg",
+  "title": "Gletscherlicht",
+  "cap": "Selfie vor der Eiswand.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -73.045,
+   -50.483
+  ]
+ },
+ {
+  "file": "IMG_2521.jpg",
+  "title": "Abendessen in El Calafate",
+  "cap": "Raffiniert angerichteter Fisch.",
+  "region": "El Calafate",
+  "stage": "T11",
+  "date": "2026-11-29",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.267,
+   -50.338
+  ]
+ },
+ {
+  "file": "IMG_2529.jpg",
+  "title": "Tankstopp in Esperanza",
+  "cap": "YPF-Station an der Ruta 5.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.778,
+   -51.03
+  ]
+ },
+ {
+  "file": "IMG_2530.jpg",
+  "title": "Esperanza",
+  "cap": "Die F 900 GS an der Zapfsäule.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.778,
+   -51.03
+  ]
+ },
+ {
+  "file": "IMG_2531.jpg",
+  "title": "Halt bei Güer Aike",
+  "cap": "Die Bikes am Strassenrand vor Río Gallegos.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.576,
+   -51.634
+  ]
+ },
+ {
+  "file": "IMG_2535.jpg",
+  "title": "Laternen bei Río Gallegos",
+  "cap": "Strassenlaternen an der Ruta 3.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.576,
+   -51.634
+  ]
+ },
+ {
+  "file": "IMG_2540.jpg",
+  "title": "Doldenblüten am Strassenrand",
+  "cap": "Wilde Blumen in der Steppe.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.576,
+   -51.634
+  ]
+ },
+ {
+  "file": "IMG_2541.jpg",
+  "title": "Notiz am Motor",
+  "cap": "Handschriftliche Markierung am Motorgehäuse.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.576,
+   -51.634
+  ]
+ },
+ {
+  "file": "IMG_2549.jpg",
+  "title": "Nachtanken in Río Gallegos",
+  "cap": "Mit dem Reservekanister an der Säule.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.26,
+   -51.623
+  ]
+ },
+ {
+  "file": "IMG_2555.jpg",
+  "title": "Ruta 3 Richtung Grenze",
+  "cap": "Unter dicken Wolken nach Süden.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.524,
+   -51.973
+  ]
+ },
+ {
+  "file": "IMG_2558.jpg",
+  "title": "Steppe vor Monte Aymond",
+  "cap": "Flache Weite bis zur Grenze.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.524,
+   -51.973
+  ]
+ },
+ {
+  "file": "IMG_2562.jpg",
+  "title": "Vor der Grenze",
+  "cap": "Die Crew vor dem Paso Integración Austral.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.535,
+   -52.066
+  ]
+ },
+ {
+  "file": "IMG_2563.jpg",
+  "title": "Grauer Himmel, drei GS",
+  "cap": "Halt kurz vor Monte Aymond.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.535,
+   -52.066
+  ]
+ },
+ {
+  "file": "IMG_2567.jpg",
+  "title": "Pause an der Ruta 3",
+  "cap": "Letzte Meter in Argentinien.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.535,
+   -52.066
+  ]
+ },
+ {
+  "file": "IMG_2575.jpg",
+  "title": "Guanakos bei San Gregorio",
+  "cap": "Blick am Spiegel vorbei auf die Herde.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "tierwelt"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.493,
+   -52.247
+  ]
+ },
+ {
+  "file": "IMG_2578.jpg",
+  "title": "Guanako-Herde",
+  "cap": "In der Steppe von Magallanes.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "tierwelt"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.493,
+   -52.247
+  ]
+ },
+ {
+  "file": "IMG_2581.jpg",
+  "title": "Wegweiser nach Punta Delgada",
+  "cap": "Auf dem Weg zur Fähre.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.756,
+   -52.397
+  ]
+ },
+ {
+  "file": "IMG_2588.jpg",
+  "title": "Fährhafen Punta Delgada",
+  "cap": "Die Bikes vor den Gebäuden am Hafen.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.547,
+   -52.456
+  ]
+ },
+ {
+  "file": "IMG_2589.jpg",
+  "title": "Stickerwand Punta Delgada",
+  "cap": "Tausende Aufkleber von Reisenden.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.547,
+   -52.456
+  ]
+ },
+ {
+  "file": "IMG_2590.jpg",
+  "title": "Aufkleber-Mosaik",
+  "cap": "Die Wand des Restaurants am Fährhafen.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.547,
+   -52.456
+  ]
+ },
+ {
+  "file": "IMG_2591.jpg",
+  "title": "Tür voller Sticker",
+  "cap": "Eingang des Restaurants in Punta Delgada.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.547,
+   -52.456
+  ]
+ },
+ {
+  "file": "IMG_2594.jpg",
+  "title": "Sonnenuhr an der Magellanstrasse",
+  "cap": "Denkmal am Fährhafen.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -69.546,
+   -52.457
+  ]
+ },
+ {
+  "file": "IMG_2599.jpg",
+  "title": "Restaurant am Fährhafen",
+  "cap": "Mittagessen mit Blick auf die Magellanstrasse.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.547,
+   -52.457
+  ]
+ },
+ {
+  "file": "IMG_2605.jpg",
+  "title": "Warten auf die Fähre",
+  "cap": "Zwischen Pick-ups und Lastwagen.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.545,
+   -52.457
+  ]
+ },
+ {
+  "file": "IMG_2606.jpg",
+  "title": "An Bord der Fähre",
+  "cap": "Laderampe und Lastwagen auf dem Deck.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.545,
+   -52.457
+  ]
+ },
+ {
+  "file": "IMG_2611.jpg",
+  "title": "Schott der Fähre",
+  "cap": "Rostige Stahltür auf der Primera Angostura.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.533,
+   -52.473
+  ]
+ },
+ {
+  "file": "IMG_2612.jpg",
+  "title": "Fährrampe",
+  "cap": "Überfahrt über die Primera Angostura.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.533,
+   -52.474
+  ]
+ },
+ {
+  "file": "IMG_2613.jpg",
+  "title": "Lastwagen an Bord",
+  "cap": "Die Fähre nach Feuerland.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.531,
+   -52.477
+  ]
+ },
+ {
+  "file": "IMG_2615.jpg",
+  "title": "ENAP in Cerro Sombrero",
+  "cap": "Die Ölgesellschaft prägt den Ort.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.288,
+   -52.773
+  ]
+ },
+ {
+  "file": "IMG_2616.jpg",
+  "title": "BancoEstado voller Sticker",
+  "cap": "Auch die Bank ist beklebt.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.288,
+   -52.774
+  ]
+ },
+ {
+  "file": "IMG_2623.jpg",
+  "title": "Centro Cívico Cerro Sombrero",
+  "cap": "Windgeschützter Wintergarten der Nachkriegsmoderne.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -69.291,
+   -52.776
+  ]
+ },
+ {
+  "file": "IMG_2624.jpg",
+  "title": "Farbige Fassade",
+  "cap": "Rechtecke wie bei Mondrian in Cerro Sombrero.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -69.291,
+   -52.776
+  ]
+ },
+ {
+  "file": "IMG_2627.jpg",
+  "title": "Kino Cerro Sombrero",
+  "cap": "Der blaue «cine»-Schriftzug.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.292,
+   -52.777
+  ]
+ },
+ {
+  "file": "IMG_2635.jpg",
+  "title": "Cerro Sombrero",
+  "cap": "Der bunte Ortsschriftzug auf dem Hügel.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.294,
+   -52.777
+  ]
+ },
+ {
+  "file": "IMG_2638.jpg",
+  "title": "Strasse in Cerro Sombrero",
+  "cap": "Geplante Siedlung der Ölarbeiter.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.295,
+   -52.775
+  ]
+ },
+ {
+  "file": "IMG_2641.jpg",
+  "title": "Windschutz-Architektur",
+  "cap": "Holzgitter gegen den Wind.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -69.294,
+   -52.774
+  ]
+ },
+ {
+  "file": "IMG_2645.jpg",
+  "title": "Alte Baracke",
+  "cap": "Verwittertes Holz am Ortsrand.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.292,
+   -52.774
+  ]
+ },
+ {
+  "file": "IMG_2647.jpg",
+  "title": "Blaues Lagerhaus",
+  "cap": "Strassenszene in Cerro Sombrero.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.289,
+   -52.774
+  ]
+ },
+ {
+  "file": "IMG_2649.jpg",
+  "title": "Leere Strassen",
+  "cap": "Ruhe in der Ölarbeiter-Siedlung.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.289,
+   -52.774
+  ]
+ },
+ {
+  "file": "IMG_2651.jpg",
+  "title": "Kreuzung in Cerro Sombrero",
+  "cap": "Weite Strassen unter grauem Himmel.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.289,
+   -52.774
+  ]
+ },
+ {
+  "file": "IMG_2653.jpg",
+  "title": "Rosa Werkhallen",
+  "cap": "Die Hallen der ENAP-Siedlung.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.288,
+   -52.774
+  ]
+ },
+ {
+  "file": "IMG_2654.jpg",
+  "title": "Rosa Hallen an der Strasse",
+  "cap": "Industriebauten in Cerro Sombrero.",
+  "region": "Magellanstrasse & Cerro Sombrero",
+  "stage": "T12",
+  "date": "2026-11-30",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.288,
+   -52.774
+  ]
+ },
+ {
+  "file": "Centolla_Ushuaia.jpg",
+  "title": "Centolla in Ushuaia",
+  "cap": "Königskrabbe als Festessen am Ende der Welt.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -68.303,
+   -54.802
+  ]
+ },
+ {
+  "file": "IMG_2655.jpg",
+  "title": "Ginster in Feuerland",
+  "cap": "Sonniger Morgen in Cerro Sombrero.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.286,
+   -52.771
+  ]
+ },
+ {
+  "file": "IMG_2665.jpg",
+  "title": "Feuerland-Steppe",
+  "cap": "Ruta 257 unter blauem Himmel.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.227,
+   -53.351
+  ]
+ },
+ {
+  "file": "IMG_2669.jpg",
+  "title": "Doppelte Mittellinie",
+  "cap": "Leere Strasse auf Feuerland.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.227,
+   -53.351
+  ]
+ },
+ {
+  "file": "IMG_2670.jpg",
+  "title": "Zaun und Weite",
+  "cap": "Schafweiden im chilenischen Feuerland.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.227,
+   -53.351
+  ]
+ },
+ {
+  "file": "IMG_2673.jpg",
+  "title": "Paso San Sebastián",
+  "cap": "Grenzübertritt nach Argentinien.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [
+   "bikes"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -68.654,
+   -53.323
+  ]
+ },
+ {
+  "file": "IMG_2675.jpg",
+  "title": "Bier in Ushuaia",
+  "cap": "Patagonia-Bier am Ende der Welt.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -68.302,
+   -54.807
+  ]
+ },
+ {
+  "file": "IMG_2677.jpg",
+  "title": "Einkehr in Ushuaia",
+  "cap": "Die Crew feiert die Ankunft.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [
+   "crew",
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -68.302,
+   -54.807
+  ]
+ },
+ {
+  "file": "IMG_2685.jpg",
+  "title": "Ushuaia – fin del mundo",
+  "cap": "Das berühmte Schild am Hafen.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -68.302,
+   -54.806
+  ]
+ },
+ {
+  "file": "IMG_2687.jpg",
+  "title": "Am Ende der Welt",
+  "cap": "Die Crew vor dem Ushuaia-Schild.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [
+   "crew"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -68.302,
+   -54.807
+  ]
+ },
+ {
+  "file": "IMG_2689.jpg",
+  "title": "Crew in Ushuaia",
+  "cap": "Geschafft: Ushuaia ist erreicht.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -68.302,
+   -54.807
+  ]
+ },
+ {
+  "file": "IMG_2693.jpg",
+  "title": "Beagle-Kanal",
+  "cap": "Abendlicht über dem Wasser in Ushuaia.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -68.302,
+   -54.807
+  ]
+ },
+ {
+  "file": "IMG_2696.jpg",
+  "title": "Angélica Zapata",
+  "cap": "Ein Malbec zum Abschluss des Tages.",
+  "region": "Feuerland",
+  "stage": "T13",
+  "date": "2026-12-01",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -68.303,
+   -54.802
+  ]
+ },
+ {
+  "file": "IMG_2706.jpg",
+  "title": "Morgen am Beagle-Kanal",
+  "cap": "Treibholz am Ufer von Ushuaia.",
+  "region": "Feuerland",
+  "stage": "T14",
+  "date": "2026-12-02",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -68.35,
+   -54.837
+  ]
+ },
+ {
+  "file": "IMG_2778.jpg",
+  "title": "Paso Garibaldi",
+  "cap": "Blick über den Lago Escondido.",
+  "region": "Feuerland",
+  "stage": "T14",
+  "date": "2026-12-02",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -67.841,
+   -54.689
+  ]
+ },
+ {
+  "file": "IMG_2781.jpg",
+  "title": "Lago Fagnano",
+  "cap": "Kiesstrand bei Tolhuin.",
+  "region": "Feuerland",
+  "stage": "T14",
+  "date": "2026-12-02",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -67.224,
+   -54.552
+  ]
+ },
+ {
+  "file": "IMG_2805.jpg",
+  "title": "Tolhuin",
+  "cap": "Holzhaus im Dorf am Lago Fagnano.",
+  "region": "Feuerland",
+  "stage": "T14",
+  "date": "2026-12-02",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -67.224,
+   -54.521
+  ]
+ },
+ {
+  "file": "IMG_2818.jpg",
+  "title": "Steppe vor Río Grande",
+  "cap": "Grüne Weite im Norden Feuerlands.",
+  "region": "Feuerland",
+  "stage": "T14",
+  "date": "2026-12-02",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -67.597,
+   -53.919
+  ]
+ },
+ {
+  "file": "IMG_2824.jpg",
+  "title": "Tanken in Río Grande",
+  "cap": "Die Bikes unter dem Tankstellendach.",
+  "region": "Feuerland",
+  "stage": "T14",
+  "date": "2026-12-02",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -67.78,
+   -53.81
+  ]
+ },
+ {
+  "file": "IMG_2826.jpg",
+  "title": "Café 1948 in Río Grande",
+  "cap": "Kleines Café in einer Holzhütte.",
+  "region": "Feuerland",
+  "stage": "T14",
+  "date": "2026-12-02",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -67.692,
+   -53.79
+  ]
+ },
+ {
+  "file": "IMG_2832.jpg",
+  "title": "Río Grande",
+  "cap": "Strassenecke an der Avenida San Martín.",
+  "region": "Feuerland",
+  "stage": "T14",
+  "date": "2026-12-02",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -67.695,
+   -53.79
+  ]
+ },
+ {
+  "file": "IMG_2836.jpg",
+  "title": "YPF San Sebastián",
+  "cap": "Tankstopp vor der Grenze.",
+  "region": "Feuerland",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -68.455,
+   -53.299
+  ]
+ },
+ {
+  "file": "IMG_2837.jpg",
+  "title": "Regen in San Sebastián",
+  "cap": "Startklar unter dem Tankstellendach.",
+  "region": "Feuerland",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [
+   "bikes",
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -68.455,
+   -53.299
+  ]
+ },
+ {
+  "file": "IMG_2838.jpg",
+  "title": "Bei Porvenir",
+  "cap": "Die Bikes vor der Bucht.",
+  "region": "Feuerland",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.982,
+   -53.406
+  ]
+ },
+ {
+  "file": "IMG_2851.jpg",
+  "title": "Lagebesprechung",
+  "cap": "Die Crew auf dem Weg zur Fähre in Porvenir.",
+  "region": "Feuerland",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [
+   "crew"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -69.983,
+   -53.406
+  ]
+ },
+ {
+  "file": "IMG_2869.jpg",
+  "title": "Ankunft in Punta Arenas",
+  "cap": "Die Magellanstrasse vom Fährdeck.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.864,
+   -53.113
+  ]
+ },
+ {
+  "file": "IMG_2875.jpg",
+  "title": "Fensterblick",
+  "cap": "Durchs Bullauge der Fähre.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.863,
+   -53.113
+  ]
+ },
+ {
+  "file": "IMG_2879.jpg",
+  "title": "Treppe an Deck",
+  "cap": "Blaue Stufen auf der Fähre.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.862,
+   -53.114
+  ]
+ },
+ {
+  "file": "IMG_2881.jpg",
+  "title": "Fährdeck",
+  "cap": "Sitzreihen und Aufbauten der Fähre.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.862,
+   -53.114
+  ]
+ },
+ {
+  "file": "IMG_2885.jpg",
+  "title": "Staub am Boxer",
+  "cap": "Der Motor nach Feuerland-Ripio.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.873,
+   -53.133
+  ]
+ },
+ {
+  "file": "IMG_2898.jpg",
+  "title": "Café in Punta Arenas",
+  "cap": "Gekachelte Säulen und Holzdecke.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.908,
+   -53.163
+  ]
+ },
+ {
+  "file": "IMG_2901.jpg",
+  "title": "Treppenhaus",
+  "cap": "Alte Holztreppe in Punta Arenas.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.908,
+   -53.163
+  ]
+ },
+ {
+  "file": "IMG_2903.jpg",
+  "title": "Steak in Punta Arenas",
+  "cap": "Tomahawk mit Kartoffelstock.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.904,
+   -53.163
+  ]
+ },
+ {
+  "file": "IMG_2912.jpg",
+  "title": "Punta Arenas bei Nacht",
+  "cap": "Leere Strasse unter blauem Abendhimmel.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T15",
+  "date": "2026-12-03",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -70.899,
+   -53.163
+  ]
+ },
+ {
+  "file": "IMG_2916.jpg",
+  "title": "Punta Arenas von oben",
+  "cap": "Blechdächer und die Magellanstrasse.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -70.896,
+   -53.163
+  ]
+ },
+ {
+  "file": "IMG_2917.jpg",
+  "title": "Ruta 9",
+  "cap": "Breiter Asphalt durch die Magallanes-Steppe.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.244,
+   -52.536
+  ]
+ },
+ {
+  "file": "IMG_2918.jpg",
+  "title": "Gerade bei Laguna Blanca",
+  "cap": "Kilometerlange Sichtachsen.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.244,
+   -52.536
+  ]
+ },
+ {
+  "file": "IMG_2921.jpg",
+  "title": "Pause an der Ruta 9",
+  "cap": "Die Bikes am Strassenrand.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.244,
+   -52.536
+  ]
+ },
+ {
+  "file": "IMG_2926.jpg",
+  "title": "Café La Carancha",
+  "cap": "Einkehr an der Ruta 9.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.414,
+   -52.426
+  ]
+ },
+ {
+  "file": "IMG_2928.jpg",
+  "title": "Haltestelle in der Steppe",
+  "cap": "Wind und Weite an der Ruta 9.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.414,
+   -52.426
+  ]
+ },
+ {
+  "file": "IMG_2930.jpg",
+  "title": "Villa Tehuelches",
+  "cap": "Ortsdurchfahrt an der Ruta 9.",
+  "region": "Punta Arenas & Ruta 9",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -71.414,
+   -52.426
+  ]
+ },
+ {
+  "file": "IMG_2967.jpg",
+  "title": "Richtung Torres del Paine",
+  "cap": "Die Strasse ins Hügelland.",
+  "region": "Torres del Paine",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.436,
+   -51.329
+  ]
+ },
+ {
+  "file": "IMG_2968.jpg",
+  "title": "Grüne Hänge",
+  "cap": "Auf dem Weg in den Nationalpark.",
+  "region": "Torres del Paine",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.436,
+   -51.329
+  ]
+ },
+ {
+  "file": "IMG_2977.jpg",
+  "title": "Gräser im Wind",
+  "cap": "Wildblumen am Wegrand.",
+  "region": "Torres del Paine",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.436,
+   -51.329
+  ]
+ },
+ {
+  "file": "IMG_2979.jpg",
+  "title": "Klee in der Steppe",
+  "cap": "Rosa Blüten am Strassenrand.",
+  "region": "Torres del Paine",
+  "stage": "T16",
+  "date": "2026-12-04",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.436,
+   -51.329
+  ]
+ },
+ {
+  "file": "IMG_2994.jpg",
+  "title": "Crew vor den Torres",
+  "cap": "Am Lago Sarmiento mit Blick auf das Massiv.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [
+   "crew"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.591,
+   -51.009
+  ]
+ },
+ {
+  "file": "IMG_2995.jpg",
+  "title": "Drei GS am Lago Sarmiento",
+  "cap": "Start in den Big Loop.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.591,
+   -51.009
+  ]
+ },
+ {
+  "file": "IMG_3004.jpg",
+  "title": "Auf dem Weg zur Laguna Amarga",
+  "cap": "Die Bikes vor den Hügeln.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.69,
+   -50.993
+  ]
+ },
+ {
+  "file": "IMG_3013.jpg",
+  "title": "Cuernos del Paine",
+  "cap": "Die Hörner spiegeln sich im See.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.869,
+   -51.031
+  ]
+ },
+ {
+  "file": "IMG_3019.jpg",
+  "title": "Guanakos im Nationalpark",
+  "cap": "Grasende Herde bei Laguna Amarga.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [
+   "tierwelt"
+  ],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.799,
+   -50.988
+  ]
+ },
+ {
+  "file": "IMG_3042.jpg",
+  "title": "Staub auf der Y-150",
+  "cap": "Waschbrett-Piste im Torres del Paine.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.803,
+   -50.981
+  ]
+ },
+ {
+  "file": "IMG_3056.jpg",
+  "title": "Kurven im Park",
+  "cap": "Die Crew auf der Schotterstrasse.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.955,
+   -51.06
+  ]
+ },
+ {
+  "file": "IMG_3099.jpg",
+  "title": "Lago Pehoé",
+  "cap": "Cuernos und Paine Grande über dem See.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [],
+  "fav": true,
+  "blur": false,
+  "coords": [
+   -72.985,
+   -51.094
+  ]
+ },
+ {
+  "file": "IMG_3135.jpg",
+  "title": "Lago del Toro",
+  "cap": "Die Ruta Y-290 am Seeufer.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.907,
+   -51.234
+  ]
+ },
+ {
+  "file": "IMG_3176.jpg",
+  "title": "Abschlussabend in Puerto Natales",
+  "cap": "Gute Stimmung im Pub.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [
+   "crew",
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.51,
+   -51.727
+  ]
+ },
+ {
+  "file": "IMG_3177.jpg",
+  "title": "Prost in Puerto Natales",
+  "cap": "Das letzte Bier der Tour.",
+  "region": "Torres del Paine",
+  "stage": "T17",
+  "date": "2026-12-05",
+  "tags": [
+   "crew",
+   "kulinarik"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": [
+   -72.51,
+   -51.727
+  ]
+ },
+ {
+  "file": "Haengebruecke_Regen.jpg",
+  "title": "Hängebrücke im Regen",
+  "cap": "Eine GS auf der nassen Brücke im Regenwald.",
+  "region": "Carretera Austral",
+  "stage": null,
+  "date": "",
+  "tags": [
+   "bikes"
+  ],
+  "fav": false,
+  "blur": false,
+  "coords": null
+ }
+]
