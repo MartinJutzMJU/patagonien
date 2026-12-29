@@ -1,6 +1,109 @@
 [
- {"id": "hin-flug", "art": "flug", "richtung": "hin", "von": "Zürich", "nach": "Santiago de Chile", "vonCode": "ZRH", "nachCode": "SCL", "datum": "2026-11-16", "nummer": "über Madrid", "anbieter": "latam", "status": "gebucht", "notiz": "Iberia und LATAM, Economy mit 1 Gepäckstück, gebucht über den Tourveranstalter. Danach 2 Nächte in Santiago."},
- {"id": "flug-temuco", "art": "flug", "richtung": "hin", "von": "Santiago de Chile", "nach": "Temuco", "vonCode": "SCL", "nachCode": "ZCO", "datum": "2026-11-19", "anbieter": "latam", "stage": "T1", "status": "gebucht", "notiz": "Weiter zum Start der Tour in Pucón."},
- {"id": "flug-natales", "art": "flug", "richtung": "rueck", "von": "Puerto Natales", "nach": "Santiago de Chile", "vonCode": "PNT", "nachCode": "SCL", "datum": "2026-12-06", "anbieter": "latam", "stage": "T18", "status": "gebucht"},
- {"id": "rueck-flug", "art": "flug", "richtung": "rueck", "von": "Santiago de Chile", "nach": "Zürich", "vonCode": "SCL", "nachCode": "ZRH", "datum": "2026-12-06", "nummer": "über Madrid", "anbieter": "latam", "status": "gebucht", "notiz": "Ankunft in Zürich am 07.12."}
+ {
+  "id": "hin-flug",
+  "art": "flug",
+  "richtung": "hin",
+  "von": "Zürich",
+  "nach": "Santiago de Chile",
+  "vonCode": "ZRH",
+  "nachCode": "SCL",
+  "datum": "2026-11-16",
+  "nummer": "über Madrid",
+  "anbieter": "latam",
+  "status": "gebucht",
+  "notiz": "Iberia und LATAM, Economy mit 1 Gepäckstück, gebucht über den Tourveranstalter. Danach 2 Nächte in Santiago.",
+  "vonCoords": [
+   8.5534,
+   47.4634
+  ],
+  "nachCoords": [
+   -70.79,
+   -33.3893
+  ],
+  "via": [
+   {
+    "name": "Madrid",
+    "code": "MAD",
+    "coords": [
+     -3.5734,
+     40.4952
+    ]
+   }
+  ]
+ },
+ {
+  "id": "flug-temuco",
+  "art": "flug",
+  "richtung": "hin",
+  "von": "Santiago de Chile",
+  "nach": "Temuco",
+  "vonCode": "SCL",
+  "nachCode": "ZCO",
+  "datum": "2026-11-19",
+  "anbieter": "latam",
+  "stage": "T1",
+  "status": "gebucht",
+  "notiz": "Weiter zum Start der Tour in Pucón.",
+  "vonCoords": [
+   -70.79,
+   -33.3893
+  ],
+  "nachCoords": [
+   -72.6508,
+   -38.9252
+  ]
+ },
+ {
+  "id": "flug-natales",
+  "art": "flug",
+  "richtung": "rueck",
+  "von": "Puerto Natales",
+  "nach": "Santiago de Chile",
+  "vonCode": "PNT",
+  "nachCode": "SCL",
+  "datum": "2026-12-06",
+  "anbieter": "latam",
+  "stage": "T18",
+  "status": "gebucht",
+  "vonCoords": [
+   -72.526,
+   -51.6701
+  ],
+  "nachCoords": [
+   -70.79,
+   -33.3893
+  ]
+ },
+ {
+  "id": "rueck-flug",
+  "art": "flug",
+  "richtung": "rueck",
+  "von": "Santiago de Chile",
+  "nach": "Zürich",
+  "vonCode": "SCL",
+  "nachCode": "ZRH",
+  "datum": "2026-12-06",
+  "nummer": "über Madrid",
+  "anbieter": "latam",
+  "status": "gebucht",
+  "notiz": "Ankunft in Zürich am 07.12.",
+  "vonCoords": [
+   -70.79,
+   -33.3893
+  ],
+  "nachCoords": [
+   8.5534,
+   47.4634
+  ],
+  "via": [
+   {
+    "name": "Madrid",
+    "code": "MAD",
+    "coords": [
+     -3.5734,
+     40.4952
+    ]
+   }
+  ]
+ }
 ]

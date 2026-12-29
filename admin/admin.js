@@ -1611,8 +1611,18 @@
           <button id="ar-save" onclick="AdminApp.saveAnreise()" class="admin-btn">Speichern</button>
         </span>
       </div>
-      <p class="text-[11px] mt-3" style="color:var(--text-muted);">Preise als Ausgabe erfassen (💰 Kosten): die bleiben verschlüsselt.</p>`;
+      <p class="text-[11px] mt-3" style="color:var(--text-muted);">Die Orte für die Karte sucht das Speichern selbst (OpenStreetMap; Flüge über den IATA-Code). Preise als Ausgabe erfassen (💰 Kosten): die bleiben verschlüsselt.</p>`;
     $('modal-lokal').classList.remove('hidden');
+  }
+  // Ort für die Anreise-Karte: Flughafen über IATA-Code, sonst über den Namen (Nominatim, ODbL).
+  async function anreiseGeocode(name, code, art) {
+    const q = art === 'flug' && code ? code + ' airport' : name;
+    if (!q) return null;
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'de' } });
+      const j = await r.json();
+      return j[0] ? [Math.round(+j[0].lon * 1e4) / 1e4, Math.round(+j[0].lat * 1e4) / 1e4] : null;
+    } catch (e) { return null; }
   }
   async function saveAnreise() {
     const v = id => $(id).value.trim();
@@ -1628,6 +1638,15 @@
     };
     Object.keys(entry).forEach(k => { if (entry[k] === '') delete entry[k]; });
     const btn = $('ar-save'); btn.disabled = true; btn.textContent = 'Speichere …';
+    // Koordinaten behalten, solange Ort und Code gleich bleiben; sonst neu suchen
+    const old = ANREISE.find(x => x.id === entry.id) || {};
+    for (const side of ['von', 'nach']) {
+      if (!entry[side]) continue;
+      const same = old[side] === entry[side] && (old[side + 'Code'] || '') === (entry[side + 'Code'] || '') && old.art === art;
+      const c = same && old[side + 'Coords'] ? old[side + 'Coords'] : await anreiseGeocode(entry[side], entry[side + 'Code'], art);
+      if (c) entry[side + 'Coords'] = c;
+    }
+    if (old.via && art === 'flug') entry.via = old.via;
     try {
       ANREISE = await commitJsonFile('data/anreise.json', [], list => [...(Array.isArray(list) ? list : []).filter(x => x.id !== entry.id), entry].sort(anreiseSort),
         `Anreise: ${entry.von}${entry.nach ? ' – ' + entry.nach : ''} (${entry.datum || 'ohne Datum'})`);

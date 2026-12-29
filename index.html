@@ -230,6 +230,8 @@
     }
 
     .hotel-in { display:block; width:100%; margin-top:3px; padding:6px 8px; border-radius:10px; font-size:12px; background:var(--surface-solid, #1c1c1e); color:var(--text); border:1px solid var(--hairline); }
+    .pin-anreise { width: 26px; height: 26px; border-radius: 9999px; font-size: 13px; background: #2a1736; border: 1.5px solid #BF5AF2; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+    .pin-anreise-mid { width: 30px; height: 30px; font-size: 15px; background: #BF5AF2; border-color: #fff; }
     .pin-food {
       width: 26px;
       height: 26px;
@@ -722,6 +724,7 @@
     <span class="flex items-center gap-1.5"><span class="w-3 h-[3px] rounded bg-[#0A84FF] inline-block"></span>Asphalt</span>
     <span class="ripio-only flex items-center gap-1.5"><span class="w-3 h-[3px] rounded bg-[#FF9F0A] inline-block"></span>Ripio</span>
     <span class="ferry-only flex items-center gap-1.5"><span class="w-3 h-[2px] border-t-2 border-dashed border-[#64D2FF] inline-block"></span>Fähre</span>
+    <span id="legend-anreise" class="hidden flex items-center gap-1.5"><span class="w-3 h-[2px] border-t-2 border-dashed border-[#BF5AF2] inline-block"></span>Anreise</span>
   </div>
 
   <!-- Hover-Vorschau-Tooltip -->
@@ -1393,14 +1396,77 @@
 
 
 
+    /* Anreise auf der Karte: eigene Ebene in Violett. Flug als Bogen (lang: Grosskreis), Bahn mit Schwellen, Bus gepunktet, Fähre gestrichelt. */
+    const ANREISE_COLOR = '#BF5AF2';
+    function legCurve(a, b, art) {
+      const t = Math.PI / 180;
+      const la1 = a[1] * t, lo1 = a[0] * t, la2 = b[1] * t, lo2 = b[0] * t;
+      const d = 2 * Math.asin(Math.sqrt(Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2));
+      const n = 64, out = [];
+      if (art === 'flug' && d * 6371 > 2000) {
+        for (let i = 0; i <= n; i++) {
+          const f = i / n, A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
+          const x = A * Math.cos(la1) * Math.cos(lo1) + B * Math.cos(la2) * Math.cos(lo2);
+          const y = A * Math.cos(la1) * Math.sin(lo1) + B * Math.cos(la2) * Math.sin(lo2);
+          const z = A * Math.sin(la1) + B * Math.sin(la2);
+          out.push([Math.atan2(y, x) / t, Math.atan2(z, Math.sqrt(x * x + y * y)) / t]);
+        }
+        return out;
+      }
+      // kurzer Bogen: quadratische Kurve mit seitlichem Versatz
+      const bulge = art === 'flug' ? 0.2 : art === 'faehre' ? 0.08 : 0.04;
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
+      const cx = mx - dy * bulge, cy = my + dx * bulge;
+      for (let i = 0; i <= n; i++) {
+        const f = i / n, g = 1 - f;
+        out.push([g * g * a[0] + 2 * g * f * cx + f * f * b[0], g * g * a[1] + 2 * g * f * cy + f * f * b[1]]);
+      }
+      return out;
+    }
+    function anreisePts(l) { return [l.vonCoords, ...(l.via || []).map(v => v.coords), l.nachCoords].filter(c => Array.isArray(c) && c.length === 2); }
+    function anreiseGeoJSON() {
+      const features = [];
+      if (typeof ANREISE === 'undefined') return { type: 'FeatureCollection', features };
+      ANREISE.forEach(l => {
+        if (l.art === 'mietauto') return;
+        const pts = anreisePts(l);
+        for (let i = 0; i < pts.length - 1; i++) features.push({ type: 'Feature', properties: { kind: l.art, id: l.id }, geometry: { type: 'LineString', coordinates: legCurve(pts[i], pts[i + 1], l.art) } });
+      });
+      return { type: 'FeatureCollection', features };
+    }
+    function anreiseMarkers() {
+      if (typeof ANREISE === 'undefined') return [];
+      const items = [], seen = {};
+      ANREISE.forEach(l => {
+        const a = ANREISE_ARTEN[l.art] || ANREISE_ARTEN.zug;
+        const when = l.datum ? l.datum.split('-').reverse().join('.') : '';
+        const names = [l.von, ...(l.via || []).map(v => v.name), l.nach];
+        anreisePts(l).forEach((c, i) => {
+          const key = c.map(x => x.toFixed(3)).join(',');
+          const isAir = l.art === 'flug';
+          if (seen[key]) { seen[key].sub += ` · ${a.icon} ${when}`; return; }
+          seen[key] = { id: 'ar-' + l.id + '-' + i, coords: c, icon: l.art === 'mietauto' ? '🚗' : isAir ? '🛫' : l.art === 'faehre' ? '⛴️' : l.art === 'bus' ? '🚏' : '🚉',
+            cls: 'pin-anreise', badge: 'Anreise', title: names[i] || '', sub: `${a.icon} ${when}`, onclick: () => openAnreise(l.id) };
+          items.push(seen[key]);
+        });
+        // Symbol in der Mitte des längsten Abschnitts
+        const pts = anreisePts(l);
+        if (pts.length > 1) {
+          let best = 0, bi = 0;
+          for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); if (d > best) { best = d; bi = i; } }
+          const cur = legCurve(pts[bi], pts[bi + 1], l.art);
+          const mid = cur[Math.floor(cur.length / 2)], mk = 'm' + mid.map(x => x.toFixed(2)).join(',');
+          if (seen[mk]) { seen[mk].badge = 'Hin- und Rückweg'; seen[mk].sub += ` · ${when}`; seen[mk].onclick = () => openAnreise(); return; }
+          seen[mk] = { id: 'ar-' + l.id + '-mid', coords: mid, icon: a.icon, cls: 'pin-anreise pin-anreise-mid',
+            badge: `${ANREISE_RICHTUNG[l.richtung] || 'Anreise'} · ${when}`, title: `${l.von} → ${l.nach}`, sub: [a.label, l.nummer, ANREISE_STATUS[l.status]].filter(Boolean).join(' · '), onclick: () => openAnreise(l.id) };
+          items.push(seen[mk]);
+        }
+      });
+      return items;
+    }
+
     function buildRouteGeoJSON() {
       const features = [];
-      // Fluglinie Santiago -> Pucón
-      features.push({
-        type: 'Feature',
-        properties: { kind: 'flight' },
-        geometry: { type: 'LineString', coordinates: [[-70.6483, -33.4395], STAGES[0].coords] }
-      });
       const KIND = { a: 'asphalt', r: 'ripio', f: 'ferry' };
       for (let i = 0; i < STAGES.length - 1; i++) {
         const a = STAGES[i];
@@ -1530,6 +1596,7 @@
           L.polyline(latlngs, { color, weight: k === 'flight' ? 2 : 3.6, opacity: k === 'flight' ? 0.45 : 0.94, dashArray }).addTo(this.map);
         });
         this.mountAllMarkers();
+        this.drawAnreise();
       },
 
       /* Hervorgehobener Abschnitt (Top-10-Liste der Storyline 10): Linie zeichnen und hinzoomen. */
@@ -1673,6 +1740,35 @@
         }
       },
 
+      drawAnreise() {
+        if (!this.map) return;
+        const data = anreiseGeoJSON();
+        if (this.mode === 'maplibre') {
+          const src = this.map.getSource('anreise');
+          if (src) src.setData(data);
+          else if (this.map.getSource('patagonia-route')) this.addAnreiseLayers(data);
+        } else if (this.mode === 'leaflet') {
+          if (this.anreiseLL) this.map.removeLayer(this.anreiseLL);
+          this.anreiseLL = L.layerGroup(data.features.map(f => {
+            const ll = f.geometry.coordinates.map(c => [c[1], c[0]]);
+            const k = f.properties.kind;
+            return L.polyline(ll, { color: ANREISE_COLOR, weight: k === 'zug' ? 3.5 : 2.6, opacity: 0.95, dashArray: k === 'flug' ? '7, 7' : k === 'bus' ? '1, 6' : k === 'faehre' ? '10, 6' : null, lineCap: 'round' });
+          })).addTo(this.map);
+        }
+        this.mountLayer('anreise', anreiseMarkers());
+      },
+      addAnreiseLayers(data) {
+        const before = this.map.getLayer('route-asphalt') ? 'route-asphalt' : undefined;
+        this.map.addSource('anreise', { type: 'geojson', data: data || anreiseGeoJSON() });
+        const L0 = { 'line-cap': 'round', 'line-join': 'round' };
+        this.map.addLayer({ id: 'anreise-glow', type: 'line', source: 'anreise', layout: L0, paint: { 'line-color': ANREISE_COLOR, 'line-width': 8, 'line-opacity': 0.16, 'line-blur': 2 } }, before);
+        this.map.addLayer({ id: 'anreise-flug', type: 'line', source: 'anreise', filter: ['==', ['get', 'kind'], 'flug'], paint: { 'line-color': ANREISE_COLOR, 'line-width': 2.4, 'line-dasharray': [2.5, 2] } }, before);
+        this.map.addLayer({ id: 'anreise-zug', type: 'line', source: 'anreise', filter: ['==', ['get', 'kind'], 'zug'], layout: L0, paint: { 'line-color': ANREISE_COLOR, 'line-width': 4 } }, before);
+        this.map.addLayer({ id: 'anreise-zug-ties', type: 'line', source: 'anreise', filter: ['==', ['get', 'kind'], 'zug'], paint: { 'line-color': '#ffffff', 'line-width': 1.4, 'line-dasharray': [1, 2.5] } }, before);
+        this.map.addLayer({ id: 'anreise-bus', type: 'line', source: 'anreise', filter: ['==', ['get', 'kind'], 'bus'], layout: L0, paint: { 'line-color': ANREISE_COLOR, 'line-width': 3.2, 'line-dasharray': [0.1, 1.8] } }, before);
+        this.map.addLayer({ id: 'anreise-faehre', type: 'line', source: 'anreise', filter: ['==', ['get', 'kind'], 'faehre'], paint: { 'line-color': ANREISE_COLOR, 'line-width': 2.6, 'line-dasharray': [4, 2] } }, before);
+      },
+
       addMapLibreRouteLayers() {
         if (this.mode !== 'maplibre' || !this.map || this.map.getSource('patagonia-route')) return;
         this.map.addSource('patagonia-route', { type: 'geojson', data: buildRouteGeoJSON() });
@@ -1699,6 +1795,7 @@
           filter: ['==', ['get', 'kind'], 'ferry'],
           paint: { 'line-color': '#64D2FF', 'line-width': 2.6, 'line-opacity': 0.9, 'line-dasharray': [2, 2] }
         });
+        if (!this.map.getSource('anreise')) this.addAnreiseLayers();
       },
 
       setTheme(theme) {
@@ -1866,6 +1963,7 @@
         // 7. Lokale aus data/lokale.json, Hotels, Kosten (nur Admin)
         this.mountLokalMarkers();
         mountHotelMarkers();
+        this.mountLayer('anreise', anreiseMarkers());
         this.mountLayer('costs', COST_PINS);
 
         this.applyFilter(appState.activeFilter);
@@ -1930,7 +2028,7 @@
           let show = false;
           if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs';
           else if (filterKey === 'hotels') show = m.layer === 'hotels';
-          else if (filterKey === 'anreise') show = m.layer === 'stages';
+          else if (filterKey === 'anreise') show = m.layer === 'anreise';
           else if (filterKey === 'costs') show = m.layer === 'costs';
           else if (filterKey === 'stages') show = m.layer === 'stages';
           else if (filterKey === 'stories') show = m.layer === 'stories' || m.layer === 'arcade';
@@ -1989,10 +2087,12 @@
           if (used.has(a)) return;
           used.add(a);
           const group = [a];
+          // Anreise-Pins nie bündeln: sie liegen oft weit weg und zeigen das Verkehrsmittel
+          if (a.m.type === 'anreise') { a.m.el.style.display = 'flex'; return; }
           // Ein aktiver Pin (offene Etappe/Story) bleibt immer einzeln sichtbar
           if (!a.m.el.classList.contains('is-active')) {
             vis.forEach(b => {
-              if (used.has(b) || b.m.el.classList.contains('is-active')) return;
+              if (used.has(b) || b.m.type === 'anreise' || b.m.el.classList.contains('is-active')) return;
               const dx = a.p.x - b.p.x, dy = a.p.y - b.p.y;
               if (dx * dx + dy * dy < r2) { used.add(b); group.push(b); }
             });
@@ -2175,7 +2275,7 @@
       renderFilterBars();
       MapEngine.applyFilter(key);
       if (key === 'hotels') openHotels();
-      if (key === 'anreise') openAnreise();
+      if (key === 'anreise') { openAnreise(); const pts = ANREISE.flatMap(anreisePts); if (pts.length) setTimeout(() => MapEngine.fitPts(pts, 7), 80); }
       if (key === 'photos') showToast('Fotos an ihrem Aufnahmeort — Gruppen antippen zum Hineinzoomen');
     }
 
@@ -3704,6 +3804,9 @@
     }
     function afterAnreiseChange(reopen = true) {
       ANREISE.sort(anreiseSort);
+      MapEngine.drawAnreise();
+      const lg = document.getElementById('legend-anreise');
+      if (lg) lg.classList.toggle('hidden', !ANREISE.some(l => l.art !== 'mietauto'));
       renderFilterBars();
       if (!reopen || !document.getElementById('photo-drawer').classList.contains('open')) return;
       if (drawerCtx.type === 'anreise') openAnreise(drawerCtx.id);
@@ -4620,7 +4723,7 @@
       loadAnreise();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=8';
+        s.src = 'admin/admin.js?v=9';
         document.body.appendChild(s);
       }
     };
