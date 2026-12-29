@@ -1139,7 +1139,17 @@
       if (id === 'pflanzen') {
         return { color: '#30D158', features: [], points: PLANTS.map((p, i) => ({ id: 'f' + i, coords: p.coords, icon: p.icon, label: p.name.split(' (')[0], onclick: () => openLightboxByFile(p.fotos[0]) })) };
       }
+      // Allgemeine Story mit Orten aus trip/trip.js: points [{ name, coords, icon, text, label?, top? }]
+      const gst = STORYLINES.find(x => x.id === id);
+      if (gst && Array.isArray(gst.points) && gst.points.length) {
+        return { color: gst.color || '#0A84FF', features: [], points: gst.points.map((p, i) => ({ id: 'sp' + i, coords: p.coords, icon: p.icon || '📍', label: p.label || p.name, top: !!p.top, onclick: () => flyToStoryPoint(id, i) })) };
+      }
       return null;
+    }
+    function flyToStoryPoint(id, i) {
+      const st = STORYLINES.find(x => x.id === id);
+      const p = st && st.points && st.points[i];
+      if (p && !MapEngine.focusOverlay('sp' + i, p.zoom || 11)) MapEngine.flyTo(p.coords, p.zoom || 11, true);
     }
 
     function flyToPark(i) {
@@ -1852,7 +1862,30 @@
 
         // 6. Foto-Pins (einzeln an ihrem GPS-Ort; die Gruppierung fasst sie zusammen)
         this.mountPhotoMarkers(false);
+        // 7. Lokale aus data/lokale.json
+        this.mountLokalMarkers();
 
+        this.applyFilter(appState.activeFilter);
+      },
+
+      mountLokalMarkers() {
+        if (!this.map || !this.markers.length) return;
+        this.markers.filter(m => m.type === 'lokal').forEach(m => { try { m.ref.remove(); } catch (e) {} });
+        this.markers = this.markers.filter(m => m.type !== 'lokal');
+        LOKALE.forEach(l => {
+          if (!Array.isArray(l.coords) || l.status === 'verworfen') return;
+          const a = LOKAL_ARTEN[l.art] || LOKAL_ARTEN.station;
+          const st = STAGES.find(s => s.id === l.stage);
+          const el = document.createElement('div');
+          el.className = 'map-pin pin-food';
+          el.textContent = a.icon;
+          this.addDomMarker('food', 'lokal', l.id, l.coords, el, {
+            badge: `${a.label}${st ? ' · ' + st.day : ''}`,
+            title: l.name,
+            sub: [l.ort, LOKAL_STATUS[l.status] || 'Vorschlag'].filter(Boolean).join(' · '),
+            photo: null
+          }, () => openLokal(l.id));
+        });
         this.applyFilter(appState.activeFilter);
       },
 
@@ -2091,13 +2124,14 @@
       { key: 'all',     label: 'Alle' },
       { key: 'stages',  label: `Etappen (${STAGES.length})` },
       { key: 'stories', label: `Storys (${STORYLINES.length})` },
-      { key: 'food',    label: `Kulinarik (${RESTAURANTS.length})` },
+      { key: 'food',    get label() { return `Kulinarik (${RESTAURANTS.length + LOKALE.filter(l => l.coords).length})`; } },
       { key: 'borders', label: `Grenzen (${BORDERS.length})` },
       { key: 'photos',  label: 'Fotos' }
-    ].filter(f => !/\(0\)$/.test(f.label));
+    ];
 
     function renderFilterBars() {
-      const html = FILTERS.map(f => {
+      // Filter ohne Einträge ausblenden (Kulinarik erscheint, sobald es Lokale gibt)
+      const html = FILTERS.filter(f => !/\(0\)$/.test(f.label) || appState.activeFilter === f.key).map(f => {
         const active = appState.activeFilter === f.key;
         return `
           <button onclick="selectFilter('${f.key}')" class="px-3 py-1 rounded-full text-[11px] whitespace-nowrap transition-colors ${
@@ -2371,6 +2405,7 @@
           <p class="text-sm leading-relaxed" style="color:var(--text-muted);">${s.text}</p>
           ${altHtml}
           ${storyBtn}
+          ${lokaleSectionHtml(LOKALE.filter(l => l.stage === s.id), { stage: s.id })}
         </div>
         ${gridHtml}
         <div class="h-4"></div>
@@ -2413,7 +2448,9 @@
 
       let detailBody = '';
 
-      if (st.id === 'optiker') {
+      // Eigene Darstellungen nur für Storys ohne eigenen Text; Storys mit text nutzen die allgemeine Darstellung
+      const sid = st.text != null ? '' : st.id;
+      if (sid === 'optiker') {
         detailBody = `
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -2433,7 +2470,7 @@
             </ul>
           </div>
         `;
-      } else if (st.id === 'calafate') {
+      } else if (sid === 'calafate') {
         detailBody = `
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -2451,7 +2488,7 @@
             </p>
           </div>
         `;
-      } else if (st.id === 'bikes') {
+      } else if (sid === 'bikes') {
         bikeTab = 'compare';
         detailBody = `
           <div class="space-y-3">
@@ -2470,7 +2507,7 @@
             <div id="bike-tab-content"></div>
           </div>
         `;
-      } else if (st.id === 'ripio') {
+      } else if (sid === 'ripio') {
         detailBody = `
           <div class="space-y-3">
             <span class="pill-own">● Eigener Bericht · Carretera Austral & Ruta 40</span>
@@ -2488,7 +2525,7 @@
             </button>
           </div>
         `;
-      } else if (st.id === 'tierwelt') {
+      } else if (sid === 'tierwelt') {
         drawerBlurRevealed = false;
         detailBody = `
           <div class="space-y-3">
@@ -2532,7 +2569,7 @@
             </div>
           </div>
         `;
-      } else if (st.id === 'pflanzen') {
+      } else if (sid === 'pflanzen') {
         detailBody = `
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -2572,7 +2609,7 @@
               </div>`).join('')}
           </div>
         `;
-      } else if (st.id === 'cerro-sombrero') {
+      } else if (sid === 'cerro-sombrero') {
         detailBody = `
           <div class="space-y-3">
             <div class="flex items-center justify-between">
@@ -2592,7 +2629,7 @@
             </ul>
           </div>
         `;
-      } else if (st.id === 'zoll') {
+      } else if (sid === 'zoll') {
         detailBody = `
           <div class="space-y-3">
             <span class="pill-own">● Eigener Bericht · 6 Grenzübertritte</span>
@@ -2640,7 +2677,7 @@
             </div>
           </div>
         `;
-      } else if (st.id === 'kulinarik') {
+      } else if (sid === 'kulinarik') {
         const restList = RESTAURANTS.map((r, i) => `
           <button onclick="flyToRestaurantFromStory(${i})" class="w-full py-2.5 px-3 rounded-xl text-left flex items-center justify-between gap-2 hover:opacity-90" style="background:var(--surface-elevated);">
             <div class="min-w-0">
@@ -2665,7 +2702,7 @@
             <div class="space-y-1.5">${restList}</div>
           </div>
         `;
-      } else if (st.id === 'regeln') {
+      } else if (sid === 'regeln') {
         s10Tab = 'curves';
         const rulesHtml = TRAFFIC_RULES.map(r => `
           <div class="p-3 rounded-xl space-y-1" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
@@ -2801,7 +2838,7 @@
         `;
       }
 
-      if (st.id === 'parks') {
+      if (sid === 'parks') {
         const cards = PARKS.map((p, i) => `
           <div class="p-3 rounded-xl space-y-1" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
             <div class="flex items-start justify-between gap-2">
@@ -2829,7 +2866,7 @@
         `;
       }
 
-      if (st.id === 'berge') {
+      if (sid === 'berge') {
         const cards = PEAKS.map((p, i) => `
           <div class="p-3 rounded-xl space-y-1" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
             <div class="flex items-start justify-between gap-2">
@@ -2858,7 +2895,7 @@
         `;
       }
 
-      if (st.id === 'gletscher') {
+      if (sid === 'gletscher') {
         const maxA = 492600;
         const bars = ICE_TIMELINE.map(t => `
           <div class="flex gap-2.5">
@@ -2904,7 +2941,7 @@
         `;
       }
 
-      if (st.id === 'seen') {
+      if (sid === 'seen') {
         const maxKm2 = Math.max(...WATERS.map(w => w.km2 || 0));
         const bars = [...WATERS.filter(w => w.km2), WATERS_REF].sort((a, b) => b.km2 - a.km2).map(w => `
           <div class="flex items-center gap-2 text-[11px] ${w === WATERS_REF ? '' : 'cursor-pointer hover:opacity-80'}" ${w === WATERS_REF ? '' : `onclick="flyToWater(${WATERS.indexOf(w)})" title="Auf der Karte zeigen"`}>
@@ -2960,6 +2997,18 @@
             <ul class="text-xs sm:text-sm space-y-2 leading-relaxed" style="color:var(--text-muted);">
               ${st.facts.map(fct => `<li><strong style="color:var(--text);">${fct[0]}:</strong> ${fct[1]}</li>`).join('')}
             </ul>
+          </div>` : ''}
+          ${st.showLokale ? lokaleSectionHtml(LOKALE, { withDay: true, title: '🍽️ Unsere Vorschläge: Restaurants und Stationen' }) : ''}
+          ${st.points && st.points.length ? `<div class="space-y-2 pt-3" style="border-top:1px solid var(--hairline);">
+            <div class="text-xs font-semibold">📍 ${st.pointsTitle || 'Orte auf der Karte'}</div>
+            ${st.points.map((p, i) => `
+              <button onclick="flyToStoryPoint('${esc(st.id)}', ${i})" class="w-full text-left p-3 rounded-xl flex gap-3 items-start" style="background:var(--surface-elevated); border:1px solid ${p.top ? '#FFD60A' : 'var(--hairline)'};">
+                <span class="text-lg leading-none mt-0.5">${p.icon || '📍'}</span>
+                <span class="min-w-0">
+                  <span class="block text-xs font-semibold">${p.name}${p.sub ? ` <span class="font-normal" style="color:var(--text-muted);">· ${p.sub}</span>` : ''}</span>
+                  ${p.text ? `<span class="block text-[11px] leading-snug mt-0.5" style="color:var(--text-muted);">${p.text}</span>` : ''}
+                </span>
+              </button>`).join('')}
           </div>` : ''}`;
       }
 
@@ -2978,8 +3027,8 @@
       `;
 
       openDrawer(st.tag, html, `Story ${idx + 1} / ${STORYLINES.length}`);
-      if (st.id === 'bikes') renderBikeTabContent();
-      if (st.id === 'regeln') renderS10RankList();
+      if (sid === 'bikes') renderBikeTabContent();
+      if (sid === 'regeln') renderS10RankList();
     }
 
     /* --- INTERAKTIVE WIDGETS IM DRAWER --- */
@@ -3225,6 +3274,98 @@
 
     // Vom Admin gewählte Dateien, bis sie mit «Veröffentlichen» ins Repo gehen (admin/admin.js).
     const PENDING_UPLOADS = {};
+    /* Lokale: Vorschläge für Mittag- und Abendessen je Tag und Stationen (Café, Bar, Divebar …).
+       Öffentlich in data/lokale.json der Reise; ändern nur im Admin (admin/admin.js). */
+    const LOKAL_ARTEN = {
+      mittag:  { label: 'Mittagessen', icon: '🍽️' },
+      abend:   { label: 'Abendessen',  icon: '🍷' },
+      cafe:    { label: 'Café',        icon: '☕' },
+      bar:     { label: 'Bar',         icon: '🍸' },
+      divebar: { label: 'Divebar',     icon: '🍺' },
+      station: { label: 'Station',     icon: '📍' }
+    };
+    const LOKAL_STATUS = { vorschlag: 'Vorschlag', reserviert: 'Reserviert', besucht: 'Besucht', verworfen: 'Verworfen' };
+    let LOKALE = [];
+    async function loadLokale() {
+      try {
+        const r = await fetch('data/lokale.json', { cache: 'no-cache' });
+        if (r.ok) { const a = await r.json(); if (Array.isArray(a)) LOKALE = a; }
+      } catch (e) {}
+      afterLokaleChange(false);
+    }
+    function lokalSort(a, b) {
+      const ka = Object.keys(LOKAL_ARTEN);
+      return (STAGES.findIndex(s => s.id === a.stage) - STAGES.findIndex(s => s.id === b.stage)) || (ka.indexOf(a.art) - ka.indexOf(b.art)) || String(a.zeit || '').localeCompare(String(b.zeit || '')) || String(a.name).localeCompare(String(b.name));
+    }
+    function afterLokaleChange(reopen = true) {
+      LOKALE.sort(lokalSort);
+      MapEngine.mountLokalMarkers();
+      renderFilterBars();
+      if (!reopen || !document.getElementById('photo-drawer').classList.contains('open')) return;
+      if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
+      else if (drawerCtx.type === 'story') openStory(drawerCtx.index);
+      else if (drawerCtx.type === 'lokal') { if (LOKALE.some(l => l.id === drawerCtx.id)) openLokal(drawerCtx.id); else closeDrawer(); }
+    }
+    function lokalRowHtml(l, withDay) {
+      const a = LOKAL_ARTEN[l.art] || LOKAL_ARTEN.station;
+      const st = STAGES.find(s => s.id === l.stage);
+      const stCol = { reserviert: '#30D158', besucht: '#0A84FF', verworfen: '#8E8E93' }[l.status];
+      return `
+        <button onclick="openLokal('${esc(l.id)}')" class="w-full text-left p-3 rounded-xl flex gap-3 items-start ${l.status === 'verworfen' ? 'opacity-50' : ''}" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+          <span class="text-lg leading-none mt-0.5">${a.icon}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-[10px] uppercase tracking-wide font-semibold" style="color:var(--text-muted);">${a.label}${l.zeit ? ' · ' + esc(l.zeit) : ''}${withDay && st ? ' · ' + esc(st.day) : ''}</span>
+            <span class="block text-xs font-semibold">${esc(l.name)}${l.ort ? ` <span class="font-normal" style="color:var(--text-muted);">· ${esc(l.ort)}</span>` : ''}</span>
+            ${l.notiz ? `<span class="block text-[11px] leading-snug mt-0.5" style="color:var(--text-muted);">${esc(l.notiz)}</span>` : ''}
+          </span>
+          ${l.status && l.status !== 'vorschlag' ? `<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white" style="background:${stCol};">${LOKAL_STATUS[l.status]}</span>` : ''}
+        </button>`;
+    }
+    function lokaleSectionHtml(list, opts = {}) {
+      const add = IS_ADMIN ? `<button onclick="AdminApp.editLokal(null, ${opts.stage ? `'${opts.stage}'` : 'null'})" class="text-[11px] font-semibold text-[#0A84FF] hover:underline">+ Vorschlag</button>` : '';
+      if (!list.length && !IS_ADMIN) return '';
+      return `
+        <div class="space-y-2 pt-3" style="border-top:1px solid var(--hairline);">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold">${opts.title || '🍽️ Essen & Stationen'}</div>${add}
+          </div>
+          ${list.map(l => lokalRowHtml(l, opts.withDay)).join('')}
+          ${!list.length ? '<p class="text-[11px]" style="color:var(--text-muted);">Noch keine Vorschläge. Mit «+ Vorschlag» Restaurants zu Mittag- und Abendessen oder Stationen wie Bars, Cafés und Divebars erfassen.</p>' : ''}
+        </div>`;
+    }
+    function openLokal(id) {
+      stopFlythrough();
+      const l = LOKALE.find(x => x.id === id);
+      if (!l) return;
+      const a = LOKAL_ARTEN[l.art] || LOKAL_ARTEN.station;
+      const stIdx = STAGES.findIndex(s => s.id === l.stage);
+      const st = STAGES[stIdx];
+      drawerCtx = { type: 'lokal', id };
+      if (l.coords) MapEngine.flyTo(l.coords, 15, true);
+      const html = `
+        <div class="p-5 space-y-4">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wide" style="color:var(--text-muted);">${a.icon} ${a.label}${l.zeit ? ' · ' + esc(l.zeit) : ''}</div>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight leading-snug mt-1">${esc(l.name)}</h2>
+            ${l.ort ? `<p class="text-xs mt-1" style="color:var(--text-muted);">📍 ${esc(l.ort)}</p>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <span class="pill-own">● ${LOKAL_STATUS[l.status] || 'Vorschlag'}</span>
+            ${st ? `<button onclick="openStage(${stIdx})" class="px-3 py-1 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">${esc(st.day)} · ${esc(st.date)}${TRIP.year} →</button>` : ''}
+          </div>
+          ${l.notiz ? `<p class="text-sm leading-relaxed" style="color:var(--text-muted);">${esc(l.notiz)}</p>` : ''}
+          <div class="flex flex-wrap gap-2">
+            ${/^https?:\/\//.test(l.link || '') ? `<a href="${esc(l.link)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#0A84FF] text-white">🔗 Webseite / Karte</a>` : ''}
+            ${l.coords ? `<a href="https://www.openstreetmap.org/?mlat=${l.coords[1]}&mlon=${l.coords[0]}#map=17/${l.coords[1]}/${l.coords[0]}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">🗺️ In OpenStreetMap</a>` : ''}
+          </div>
+          ${IS_ADMIN ? `<div class="flex gap-2 pt-3" style="border-top:1px solid var(--hairline);">
+            <button onclick="AdminApp.editLokal('${esc(l.id)}')" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">✎ Bearbeiten</button>
+            <button onclick="AdminApp.deleteLokal('${esc(l.id)}')" class="px-3.5 py-2 rounded-full text-xs font-semibold text-white" style="background:#ff453a;">🗑 Entfernen</button>
+          </div>` : ''}
+        </div>`;
+      openDrawer(`${a.icon} ${a.label}${st ? ' · ' + st.day : ''}`, html, st ? `${st.day} / ${STAGES.length}` : '');
+    }
+
     // Offene Löschanträge (Datei klein -> Antrag); kommen nach der Anmeldung aus dem verschlüsselten Bündel.
     const DELETE_REQUESTS = {};
 
@@ -4057,14 +4198,15 @@
       renderTimelinePills();
       MapEngine.init(appState.theme);
       tryLoadManifest();
+      loadLokale();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=5';
+        s.src = 'admin/admin.js?v=6';
         document.body.appendChild(s);
       }
     };
     // Platzhalter, bis admin/admin.js geladen ist (im freien Zugang nie)
-    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {} };
+    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {} };
   </script>
 </body>
 </html>

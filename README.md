@@ -44,6 +44,8 @@ GitHub Pages ist statisch und das Repo öffentlich. Deshalb liegen die Kosten un
 
 **Löschantrag:** In der Einzelansicht eines Fotos 🗑 (oder im Kuratier-Modus) → Name und Grund → «Löschantrag stellen». Anträge liegen verschlüsselt im Bündel und sind öffentlich nicht sichtbar. Unter 🗑 Löschanträge im Foto-Studio: «Ablehnen» oder «Foto löschen». Löschen entfernt Foto, Vorschaubild, Manifest-Eintrag und Antrag als ein Commit.
 
+**Restaurants und Stationen:** Im Admin bei jedem Tag unter «🍽️ Essen & Stationen» → «+ Vorschlag». Art wählen: Mittagessen, Abendessen, Café, Bar, Divebar (z. B. «Chez Mike») oder Station. Dazu Name, Ort, Zeit, Position, Link, Notiz und Status (Vorschlag, reserviert, besucht, verworfen). «📍 Suchen» sucht die Position über OpenStreetMap; ein Google-Maps-Link oder «Breite, Länge» geht auch. Gespeichert wird öffentlich in `data/lokale.json` als ein Commit. Die Vorschläge erscheinen beim Tag, als Pins im Filter «Kulinarik» und in einer Story mit `showLokale: true`. Bearbeiten und Entfernen über den Eintrag.
+
 **Kosten:** 💰 Kosten → Einträge mit Datum, Etappe, Kategorie, Betrag, Währung und «bezahlt von» erfassen → «🔒 Speichern». Die Wechselkurse (CHF pro Einheit) sind Platzhalter und im Kostenbereich anzupassen.
 
 Passwort vergessen: Die Kosten sind dann nicht mehr lesbar. `data/admin.enc.json` löschen und neu einrichten.

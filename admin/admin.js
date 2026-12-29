@@ -150,6 +150,16 @@
         </div>
       </div>
 
+      <div id="modal-lokal" class="fixed inset-0 z-[120] hidden bg-black/80 p-4 flex items-center justify-center">
+        <div class="w-full max-w-md max-h-full overflow-y-auto apple-surface rounded-2xl p-5" style="background:var(--surface-solid);">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold" id="lokal-title">🍽️ Neuer Vorschlag</h2>
+            <button onclick="closeModal('modal-lokal')" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
+          </div>
+          <div id="lokal-body" class="text-sm"></div>
+        </div>
+      </div>
+
       <div id="modal-delreq" class="fixed inset-0 z-[120] hidden bg-black/80 p-4 flex items-center justify-center">
         <div class="w-full max-w-md apple-surface rounded-2xl p-5" style="background:var(--surface-solid);">
           <div class="flex items-center justify-between mb-3">
@@ -503,6 +513,136 @@
     $('modal-delreqs').classList.remove('hidden');
   }
 
+  /* ---------------- Lokale (Restaurants und Stationen) ---------------- */
+  const LOKALE_PATH = 'data/lokale.json';
+  let lokalEditId = null;
+
+  // Aktuellen Stand direkt aus dem Repo (nicht aus dem Pages-Cache), damit gleichzeitige Änderungen nicht verloren gehen
+  async function loadLokaleFresh() {
+    try {
+      const r = await gh(session.bundle.token, repoPath(`/contents/${LOKALE_PATH}?ref=${REPO.branch}`));
+      const arr = JSON.parse(dec.decode(b64ToBytes(r.content.replace(/\n/g, ''))));
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      if (/GitHub 404/.test(e.message)) return [];
+      throw e;
+    }
+  }
+  async function commitLokale(mutate, message) {
+    if (!session.bundle.token) throw new Error('Noch kein GitHub-Token hinterlegt. Unter 🔐 «Token ersetzen» eintragen.');
+    const list = await loadLokaleFresh();
+    const next = mutate(list);
+    next.sort(lokalSort);
+    await commitFiles(session.bundle.token, [{ path: LOKALE_PATH, base64: utf8B64(JSON.stringify(next, null, 1) + '\n') }], message);
+    LOKALE = next;
+    afterLokaleChange(true);
+  }
+  // Koordinaten aus «Breite, Länge» oder einem Karten-Link (Google Maps @lat,lon / OSM mlat/mlon)
+  function parseCoords(txt) {
+    const t = String(txt || '').trim();
+    if (!t) return null;
+    let m = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/[?&]q=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || t.match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/);
+    if (m) return [Math.round(parseFloat(m[2]) * 1e5) / 1e5, Math.round(parseFloat(m[1]) * 1e5) / 1e5];
+    const la = t.match(/mlat=(-?\d+\.\d+)/), lo = t.match(/mlon=(-?\d+\.\d+)/);
+    if (la && lo) return [Math.round(parseFloat(lo[1]) * 1e5) / 1e5, Math.round(parseFloat(la[1]) * 1e5) / 1e5];
+    return undefined;
+  }
+
+  function editLokal(id, stageId) {
+    if (!requireSession()) return;
+    const l = id ? LOKALE.find(x => x.id === id) : null;
+    lokalEditId = l ? l.id : null;
+    const cur = l || { stage: stageId || (STAGES[0] && STAGES[0].id), art: 'abend', status: 'vorschlag' };
+    const opt = (obj, sel) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${typeof v === 'string' ? v : v.icon + ' ' + v.label}</option>`).join('');
+    $('lokal-title').textContent = l ? '✎ Lokal bearbeiten' : '🍽️ Neuer Vorschlag';
+    $('lokal-body').innerHTML = `
+      <div class="grid grid-cols-2 gap-2">
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Tag
+          <select id="lk-stage" class="admin-input mt-1">${STAGES.map(s => `<option value="${s.id}" ${s.id === cur.stage ? 'selected' : ''}>${esc(s.day)} · ${esc(s.date)} ${esc(s.title)}</option>`).join('')}</select></label>
+        <label class="text-xs" style="color:var(--text-muted);">Art
+          <select id="lk-art" class="admin-input mt-1">${opt(LOKAL_ARTEN, cur.art)}</select></label>
+        <label class="text-xs" style="color:var(--text-muted);">Zeit (optional)
+          <input id="lk-zeit" class="admin-input mt-1" placeholder="z. B. 12:30" value="${esc(cur.zeit || '')}" /></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Name
+          <input id="lk-name" class="admin-input mt-1" placeholder="z. B. Chez Mike" value="${esc(cur.name || '')}" /></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Ort / Adresse
+          <input id="lk-ort" class="admin-input mt-1" placeholder="z. B. Saint-Malo, Rue …" value="${esc(cur.ort || '')}" /></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Position (Breite, Länge oder Karten-Link)
+          <div class="flex gap-2 mt-1">
+            <input id="lk-coords" class="admin-input" placeholder="48.6493, -2.0257" value="${cur.coords ? cur.coords[1] + ', ' + cur.coords[0] : ''}" />
+            <button type="button" onclick="AdminApp.findLokal()" id="lk-find" class="shrink-0 px-3 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">📍 Suchen</button>
+          </div>
+          <span id="lk-find-res" class="block text-[11px] mt-1"></span></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Link (Webseite, Google Maps …)
+          <input id="lk-link" class="admin-input mt-1" placeholder="https://…" value="${esc(cur.link || '')}" /></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Notiz (öffentlich sichtbar)
+          <textarea id="lk-notiz" rows="2" maxlength="400" class="admin-input mt-1" placeholder="z. B. Galettes, unbedingt reservieren">${esc(cur.notiz || '')}</textarea></label>
+        <label class="col-span-2 text-xs" style="color:var(--text-muted);">Status
+          <select id="lk-status" class="admin-input mt-1">${opt(LOKAL_STATUS, cur.status || 'vorschlag')}</select></label>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeModal('modal-lokal')" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Abbrechen</button>
+        <button id="lk-save" onclick="AdminApp.saveLokal()" class="admin-btn">Speichern</button>
+      </div>
+      <p class="text-[11px] mt-3" style="color:var(--text-muted);">Vorschläge sind öffentlich auf der Seite sichtbar. «📍 Suchen» fragt OpenStreetMap (Nominatim) nach Name und Ort.</p>`;
+    $('modal-lokal').classList.remove('hidden');
+    setTimeout(() => $('lk-name') && $('lk-name').focus(), 50);
+  }
+
+  async function findLokal() {
+    const q = [$('lk-name').value, $('lk-ort').value].map(x => x.trim()).filter(Boolean).join(', ');
+    const res = $('lk-find-res');
+    if (!q) { res.textContent = 'Bitte Name oder Ort eingeben.'; return; }
+    res.textContent = 'Suche …';
+    try {
+      const st = STAGES.find(s => s.id === $('lk-stage').value);
+      const vb = st && st.coords ? `&viewbox=${st.coords[0] - 0.6},${st.coords[1] + 0.4},${st.coords[0] + 0.6},${st.coords[1] - 0.4}` : '';
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=de${vb}&q=${encodeURIComponent(q)}`);
+      const a = await r.json();
+      if (!a.length) { res.textContent = 'Nichts gefunden. Position von Hand oder als Karten-Link eintragen.'; return; }
+      const lat = Math.round(parseFloat(a[0].lat) * 1e5) / 1e5, lon = Math.round(parseFloat(a[0].lon) * 1e5) / 1e5;
+      $('lk-coords').value = `${lat}, ${lon}`;
+      res.textContent = 'Gefunden: ' + a[0].display_name;
+    } catch (e) { res.textContent = 'Suche fehlgeschlagen: ' + e.message; }
+  }
+
+  async function saveLokal() {
+    const name = $('lk-name').value.trim();
+    if (!name) { showToast('Bitte einen Namen angeben.'); return; }
+    const coords = parseCoords($('lk-coords').value);
+    if (coords === undefined) { showToast('Position nicht erkannt: «Breite, Länge» oder einen Karten-Link eintragen.'); return; }
+    const link = $('lk-link').value.trim();
+    if (link && !/^https?:\/\//.test(link)) { showToast('Der Link muss mit https:// beginnen.'); return; }
+    const entry = {
+      id: lokalEditId || uid(),
+      stage: $('lk-stage').value, art: $('lk-art').value, name,
+      ort: $('lk-ort').value.trim(), zeit: $('lk-zeit').value.trim(), coords,
+      link, notiz: $('lk-notiz').value.trim(), status: $('lk-status').value
+    };
+    Object.keys(entry).forEach(k => { if (entry[k] === '' || entry[k] === null) delete entry[k]; });
+    const btn = $('lk-save');
+    btn.disabled = true; btn.textContent = 'Speichere …';
+    try {
+      const st = STAGES.find(s => s.id === entry.stage);
+      await commitLokale(list => [...list.filter(x => x.id !== entry.id), entry], `Kulinarik: ${entry.name} (${st ? st.day : entry.stage})`);
+      closeModal('modal-lokal');
+      showToast('Gespeichert. Öffentlich sichtbar in etwa 1–2 Minuten.');
+    } catch (e) {
+      showToast('Speichern fehlgeschlagen: ' + e.message);
+      btn.disabled = false; btn.textContent = 'Speichern';
+    }
+  }
+
+  async function deleteLokal(id) {
+    if (!requireSession()) return;
+    const l = LOKALE.find(x => x.id === id);
+    if (!l || !confirm(`«${l.name}» entfernen?`)) return;
+    try {
+      await commitLokale(list => list.filter(x => x.id !== id), `Kulinarik: ${l.name} entfernt`);
+      showToast('Entfernt.');
+    } catch (e) { showToast('Entfernen fehlgeschlagen: ' + e.message); }
+  }
+
   /* ---------------- Kosten ---------------- */
   function toChf(k) {
     const rate = Number(session.bundle.kurse[k.waehrung] ?? 0);
@@ -719,6 +859,7 @@
   window.AdminApp = {
     openCosts, closeCosts, saveCosts, exportCsv, publishPhotos, openSettings, changePassword, replaceToken, logout,
     requestDelete, submitDelete, withdrawDelete, rejectDelete, approveDelete, openDeleteRequests,
+    editLokal, findLokal, saveLokal, deleteLokal,
     setRate(c, v) { session.bundle.kurse[c] = Number(v) || 0; setDirty(true); renderCosts(); },
     editCost(id) { editId = id; renderCosts(); },
     cancelEdit() { editId = null; renderCosts(); },
