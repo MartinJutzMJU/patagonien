@@ -229,6 +229,7 @@
       display: flex;
     }
 
+    .hotel-in { display:block; width:100%; margin-top:3px; padding:6px 8px; border-radius:10px; font-size:12px; background:var(--surface-solid, #1c1c1e); color:var(--text); border:1px solid var(--hairline); }
     .pin-food {
       width: 26px;
       height: 26px;
@@ -1862,9 +1863,25 @@
 
         // 6. Foto-Pins (einzeln an ihrem GPS-Ort; die Gruppierung fasst sie zusammen)
         this.mountPhotoMarkers(false);
-        // 7. Lokale aus data/lokale.json
+        // 7. Lokale aus data/lokale.json, Hotels, Kosten (nur Admin)
         this.mountLokalMarkers();
+        mountHotelMarkers();
+        this.mountLayer('costs', COST_PINS);
 
+        this.applyFilter(appState.activeFilter);
+      },
+
+      mountLayer(type, items) {
+        if (!this.map || !this.markers.length) return;
+        this.markers.filter(m => m.type === type).forEach(m => { try { m.ref.remove(); } catch (e) {} });
+        this.markers = this.markers.filter(m => m.type !== type);
+        items.forEach(it => {
+          if (!Array.isArray(it.coords)) return;
+          const el = document.createElement('div');
+          el.className = 'map-pin ' + (it.cls || 'pin-food');
+          el.textContent = it.icon;
+          this.addDomMarker(type, type, it.id, it.coords, el, { badge: it.badge, title: it.title, sub: it.sub, photo: null }, it.onclick);
+        });
         this.applyFilter(appState.activeFilter);
       },
 
@@ -1911,7 +1928,9 @@
         appState.activeFilter = filterKey;
         this.markers.forEach(m => {
           let show = false;
-          if (filterKey === 'all') show = m.layer !== 'photos';
+          if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs';
+          else if (filterKey === 'hotels') show = m.layer === 'hotels';
+          else if (filterKey === 'costs') show = m.layer === 'costs';
           else if (filterKey === 'stages') show = m.layer === 'stages';
           else if (filterKey === 'stories') show = m.layer === 'stories' || m.layer === 'arcade';
           else if (filterKey === 'food') show = m.layer === 'food';
@@ -2126,7 +2145,9 @@
       { key: 'stories', label: `Storys (${STORYLINES.length})` },
       { key: 'food',    get label() { return `Kulinarik (${RESTAURANTS.length + LOKALE.filter(l => l.coords).length})`; } },
       { key: 'borders', label: `Grenzen (${BORDERS.length})` },
-      { key: 'photos',  label: 'Fotos' }
+      { key: 'photos',  label: 'Fotos' },
+      { key: 'hotels',  get label() { return TRIP.features.hotels ? `Hotels (${hotelStays().length})` : 'Hotels (0)'; } },
+      { key: 'costs',   get label() { return `Kosten (${COST_PINS.length})`; } }
     ];
 
     function renderFilterBars() {
@@ -2151,6 +2172,7 @@
       appState.activeFilter = key;
       renderFilterBars();
       MapEngine.applyFilter(key);
+      if (key === 'hotels') openHotels();
       if (key === 'photos') showToast('Fotos an ihrem Aufnahmeort — Gruppen antippen zum Hineinzoomen');
     }
 
@@ -2228,8 +2250,11 @@
     function openDrawer(kicker, bodyHtml, posText) {
       const dr = document.getElementById('photo-drawer');
       document.getElementById('drawer-kicker').textContent = kicker;
-      document.getElementById('drawer-scroll').innerHTML = bodyHtml;
-      document.getElementById('drawer-scroll').scrollTop = 0;
+      const sc = document.getElementById('drawer-scroll');
+      sc.innerHTML = bodyHtml;
+      sc.scrollTop = 0;
+      // Ohne Titelbild oben Platz für Kicker und Schliessen-Knopf lassen
+      sc.style.paddingTop = sc.querySelector(':scope > .ratio-hero, :scope > :first-child > .ratio-hero:first-child') ? '' : '52px';
       document.getElementById('drawer-step-pos').textContent = posText;
       dr.classList.add('open');
       document.body.classList.add('drawer-open');
@@ -2405,7 +2430,9 @@
           <p class="text-sm leading-relaxed" style="color:var(--text-muted);">${s.text}</p>
           ${altHtml}
           ${storyBtn}
+          ${TRIP.features.hotels ? hotelStageHtml(s) : ''}
           ${lokaleSectionHtml(LOKALE.filter(l => l.stage === s.id), { stage: s.id })}
+          ${IS_ADMIN && window.AdminApp.stageCostsHtml ? window.AdminApp.stageCostsHtml(s) : ''}
         </div>
         ${gridHtml}
         <div class="h-4"></div>
@@ -3361,9 +3388,210 @@
           ${IS_ADMIN ? `<div class="flex gap-2 pt-3" style="border-top:1px solid var(--hairline);">
             <button onclick="AdminApp.editLokal('${esc(l.id)}')" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">✎ Bearbeiten</button>
             <button onclick="AdminApp.deleteLokal('${esc(l.id)}')" class="px-3.5 py-2 rounded-full text-xs font-semibold text-white" style="background:#ff453a;">🗑 Entfernen</button>
-          </div>` : ''}
+            <button onclick="AdminApp.newCost({ lokal: '${esc(l.id)}' })" class="px-3.5 py-2 rounded-full text-xs font-semibold text-black bg-[#30D158]">💰 Kosten erfassen</button>
+          </div>
+          ${window.AdminApp.costBadge ? window.AdminApp.costBadge({ lokal: l.id }) : ''}` : ''}
         </div>`;
       openDrawer(`${a.icon} ${a.label}${st ? ' · ' + st.day : ''}`, html, st ? `${st.day} / ${STAGES.length}` : '');
+    }
+
+    /* Hotels: Übernachtungen aus den Etappen («Übernachtung in X»), gleiche Orte hintereinander als ein Aufenthalt.
+       Rahmenbedingungen (Frühstück, Zimmer, Sterne …) gehen als Filter an Booking.com.
+       Gespeichert öffentlich in data/hotels.json; ändern nur im Admin. */
+    const HOTEL_ARTEN = { hotel: ['Hotel', 204], apartment: ['Apartment', 201], bnb: ['Bed & Breakfast', 208], gaestehaus: ['Gästehaus', 216], ferienhaus: ['Ferienhaus', 220] };
+    const HOTEL_STATUS = { offen: 'Offen', option: 'Option', gebucht: 'Gebucht' };
+    const HOTEL_DEFAULT = { erwachsene: 2, einzelzimmer: false, zimmer: 1, fruehstueck: true, sterne: [3, 4], bewertung: 8, storno: true, parkplatz: true, arten: ['hotel'], preisMax: 0, waehrung: 'EUR' };
+    let HOTELS = { kriterien: { ...HOTEL_DEFAULT, ...(TRIP.hotelDefaults || {}) }, aufenthalte: {} };
+    let hotelDraft = null;   // ungespeicherte Kriterien (alle dürfen für die Suche anpassen)
+    async function loadHotels() {
+      if (!TRIP.features.hotels) return;
+      try {
+        const r = await fetch('data/hotels.json', { cache: 'no-cache' });
+        if (r.ok) {
+          const h = await r.json();
+          HOTELS = { kriterien: { ...HOTEL_DEFAULT, ...(TRIP.hotelDefaults || {}), ...(h.kriterien || {}) }, aufenthalte: h.aufenthalte || {} };
+        }
+      } catch (e) {}
+      afterHotelsChange(false);
+    }
+    function stageIso(s, plusDays = 0) {
+      const [d, m] = String(s.date).split('.');
+      const dt = new Date(Date.UTC(Number(TRIP.year), Number(m) - 1, Number(d) + plusDays));
+      return dt.toISOString().slice(0, 10);
+    }
+    function hotelStays() {
+      if (!TRIP.features.hotels) return [];
+      const stays = [];
+      STAGES.forEach((s, i) => {
+        const info = HOTELS.aufenthalte[s.id] || {};
+        const m = String(s.hotel || '').match(/^Übernachtung in\s+(.+)$/);
+        const ort = info.ort || (m ? m[1] : '');
+        if (!ort) return;
+        const last = stays[stays.length - 1];
+        if (last && last.ort === ort && last.lastIdx === i - 1 && !info.ort) { last.stages.push(s.id); last.lastIdx = i; return; }
+        stays.push({ id: s.id, ort, stages: [s.id], firstIdx: i, lastIdx: i, coords: s.coords });
+      });
+      stays.forEach(st => {
+        const first = STAGES[st.firstIdx], next = STAGES[st.lastIdx + 1];
+        st.checkin = stageIso(first);
+        st.checkout = next ? stageIso(next) : stageIso(STAGES[st.lastIdx], 1);
+        st.nights = Math.round((Date.parse(st.checkout) - Date.parse(st.checkin)) / 864e5);
+        st.info = HOTELS.aufenthalte[st.id] || {};
+        st.label = st.stages.length > 1 ? `${first.day}–${STAGES[st.lastIdx].day.replace(/^Tag\s*/, '')}` : first.day;
+      });
+      return stays;
+    }
+    function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}.${m}.`; }
+    // Booking.com übernimmt Filter über die Such-URL (nflt). Die Codes sind nicht offiziell dokumentiert.
+    function bookingUrl(stay, k = hotelDraft || HOTELS.kriterien) {
+      const adults = Math.max(1, Number(k.erwachsene) || 1);
+      const rooms = k.einzelzimmer ? adults : Math.max(1, Number(k.zimmer) || 1);
+      const p = new URLSearchParams({
+        ss: TRIP.country ? `${stay.ort}, ${TRIP.country}` : stay.ort,
+        checkin: stay.checkin, checkout: stay.checkout,
+        group_adults: adults, no_rooms: rooms, group_children: 0,
+        selected_currency: k.waehrung || 'EUR', lang: 'de'
+      });
+      const nflt = [];
+      (k.sterne || []).forEach(n => nflt.push('class=' + n));
+      if (k.fruehstueck) nflt.push('mealplan=1');
+      if (Number(k.bewertung)) nflt.push('review_score=' + Number(k.bewertung) * 10);
+      if (k.storno) nflt.push('fc=2');
+      if (k.parkplatz) nflt.push('hotelfacility=2');
+      (k.arten || []).forEach(a => HOTEL_ARTEN[a] && nflt.push('ht_id=' + HOTEL_ARTEN[a][1]));
+      if (Number(k.preisMax)) nflt.push(`price=${k.waehrung || 'EUR'}-min-${Number(k.preisMax) * stay.nights}-1`);
+      if (nflt.length) p.set('nflt', nflt.join(';'));
+      return 'https://www.booking.com/searchresults.de.html?' + p.toString();
+    }
+    function kriterienText(k) {
+      const adults = Math.max(1, Number(k.erwachsene) || 1);
+      const rooms = k.einzelzimmer ? adults : Math.max(1, Number(k.zimmer) || 1);
+      return [
+        `${adults} Erw. · ${rooms} Zimmer${k.einzelzimmer ? ' (Einzelzimmer)' : ''}`,
+        k.fruehstueck ? 'Frühstück inbegriffen' : '',
+        (k.sterne || []).length ? (k.sterne || []).map(n => n + '★').join('/') : '',
+        Number(k.bewertung) ? `Bewertung ${k.bewertung}+` : '',
+        k.storno ? 'kostenlos stornierbar' : '',
+        k.parkplatz ? 'Parkplatz' : '',
+        (k.arten || []).map(a => HOTEL_ARTEN[a] ? HOTEL_ARTEN[a][0] : a).join(', '),
+        Number(k.preisMax) ? `bis ${k.preisMax} ${k.waehrung}/Nacht` : ''
+      ].filter(Boolean).join(' · ');
+    }
+    function mountHotelMarkers() {
+      MapEngine.mountLayer('hotels', hotelStays().map(st => ({
+        id: st.id, coords: st.coords, icon: st.info.status === 'gebucht' ? '🏨' : '🛏️', cls: 'pin-food',
+        badge: `${st.label} · ${st.nights} ${st.nights === 1 ? 'Nacht' : 'Nächte'}`,
+        title: st.info.name || `Hotels in ${st.ort}`,
+        sub: `${fmtDay(st.checkin)}–${fmtDay(st.checkout)} · ${HOTEL_STATUS[st.info.status] || 'Offen'}`,
+        onclick: () => openHotels(st.id)
+      })));
+    }
+    function afterHotelsChange(reopen = true) {
+      mountHotelMarkers();
+      renderFilterBars();
+      if (!reopen || !document.getElementById('photo-drawer').classList.contains('open')) return;
+      if (drawerCtx.type === 'hotels') openHotels(drawerCtx.id);
+      else if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
+    }
+    function hotelStayHtml(st, compact) {
+      const i = st.info;
+      const nights = `${st.nights} ${st.nights === 1 ? 'Nacht' : 'Nächte'}`;
+      const stCol = { gebucht: '#30D158', option: '#FF9F0A' }[i.status];
+      return `
+        <div id="hotel-${st.id}" class="p-3 rounded-xl space-y-2" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] uppercase tracking-wide font-semibold" style="color:var(--text-muted);">${esc(st.label)} · ${fmtDay(st.checkin)}–${fmtDay(st.checkout)} · ${nights}</div>
+              <div class="text-sm font-semibold">🛏️ ${esc(st.ort)}${i.name ? ` <span class="font-normal" style="color:var(--text-muted);">· ${esc(i.name)}</span>` : ''}</div>
+              ${i.notiz ? `<div class="text-[11px] leading-snug mt-0.5" style="color:var(--text-muted);">${esc(i.notiz)}</div>` : ''}
+            </div>
+            ${i.status && i.status !== 'offen' ? `<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white" style="background:${stCol};">${HOTEL_STATUS[i.status]}</span>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a href="${esc(bookingUrl(st))}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-[11px] font-semibold text-white" style="background:#003580;">Booking: Hotels in ${esc(st.ort)} →</a>
+            ${/^https?:\/\//.test(i.link || '') ? `<a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">🔗 Unser Hotel</a>` : ''}
+            ${IS_ADMIN ? `<button onclick="AdminApp.editHotel('${st.id}')" class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">✎</button>
+              <button onclick="AdminApp.newCost({ etappe: '${st.firstIdx >= 0 ? STAGES[st.firstIdx].id : ''}', kategorie: 'Unterkunft', hotel: '${st.id}', beschreibung: ${esc(JSON.stringify((i.name || 'Hotel') + ' ' + st.ort))}, coords: ${JSON.stringify(i.coords || st.coords)}, ort: ${esc(JSON.stringify(st.ort))} })" class="px-3 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">💰 Kosten</button>` : ''}
+          </div>
+          ${IS_ADMIN && window.AdminApp.costBadge ? window.AdminApp.costBadge({ hotel: st.id }) : ''}
+        </div>`;
+    }
+    function openHotels(focusId) {
+      stopFlythrough();
+      if (!TRIP.features.hotels) return;
+      const k = hotelDraft || HOTELS.kriterien;
+      const stays = hotelStays();
+      drawerCtx = { type: 'hotels', id: focusId || null };
+      const chk = (key, label) => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" ${k[key] ? 'checked' : ''} onchange="setHotelCrit('${key}', this.checked)" /> ${label}</label>`;
+      const nights = stays.reduce((a, s) => a + s.nights, 0);
+      const html = `
+        <div class="p-5 space-y-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">🛏️ Hotels</h2>
+            <p class="text-xs mt-1" style="color:var(--text-muted);">${stays.length} Orte · ${nights} Nächte · ${stays.filter(s => s.info.status === 'gebucht').length} gebucht. Die Rahmenbedingungen gehen als Filter an Booking.com.</p>
+          </div>
+          <div class="p-3 rounded-xl space-y-3" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+            <div class="text-xs font-semibold">Rahmenbedingungen</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <label>Erwachsene <input type="number" min="1" max="12" value="${k.erwachsene}" onchange="setHotelCrit('erwachsene', +this.value)" class="hotel-in" /></label>
+              <label>Zimmer <input type="number" min="1" max="12" value="${k.einzelzimmer ? k.erwachsene : k.zimmer}" ${k.einzelzimmer ? 'disabled' : ''} onchange="setHotelCrit('zimmer', +this.value)" class="hotel-in" /></label>
+              <label>Mindestbewertung <select onchange="setHotelCrit('bewertung', +this.value)" class="hotel-in">${[0, 7, 8, 9].map(v => `<option value="${v}" ${Number(k.bewertung) === v ? 'selected' : ''}>${v ? v + '+' : 'egal'}</option>`).join('')}</select></label>
+              <label>Preis bis / Nacht <span class="flex gap-1"><input type="number" min="0" step="10" value="${k.preisMax || ''}" placeholder="egal" onchange="setHotelCrit('preisMax', +this.value)" class="hotel-in" />
+                <select onchange="setHotelCrit('waehrung', this.value)" class="hotel-in" style="width:76px;">${['EUR', 'CHF', 'USD', 'GBP'].map(c => `<option ${k.waehrung === c ? 'selected' : ''}>${c}</option>`).join('')}</select></span></label>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-2">
+              ${chk('einzelzimmer', 'Einzelzimmer (je Person ein Zimmer)')}
+              ${chk('fruehstueck', 'Frühstück inbegriffen')}
+              ${chk('storno', 'Kostenlos stornierbar')}
+              ${chk('parkplatz', 'Parkplatz')}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs"><span style="color:var(--text-muted);">Sterne</span>
+              ${[1, 2, 3, 4, 5].map(n => `<button onclick="toggleHotelList('sterne', ${n})" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${(k.sterne || []).includes(n) ? 'bg-[#0A84FF] text-white' : ''}" style="${(k.sterne || []).includes(n) ? '' : 'background:var(--pill-res-bg);'}">${n}★</button>`).join('')}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs"><span style="color:var(--text-muted);">Art</span>
+              ${Object.entries(HOTEL_ARTEN).map(([a, v]) => `<button onclick="toggleHotelList('arten', '${a}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${(k.arten || []).includes(a) ? 'bg-[#0A84FF] text-white' : ''}" style="${(k.arten || []).includes(a) ? '' : 'background:var(--pill-res-bg);'}">${v[0]}</button>`).join('')}
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              ${IS_ADMIN ? `<button onclick="AdminApp.saveHotelCriteria()" class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-white bg-[#30D158]" ${hotelDraft ? '' : 'disabled style="opacity:.5"'}>Als Standard speichern</button>` : ''}
+              ${hotelDraft ? `<button onclick="hotelDraft=null; openHotels(drawerCtx.id)" class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">Zurücksetzen</button>
+                <span class="text-[10px] text-[#ff9f0a]">● angepasst, gilt für die Links unten${IS_ADMIN ? '' : ' (nur auf diesem Gerät)'}</span>` : ''}
+            </div>
+          </div>
+          <div class="space-y-2">${stays.map(st => hotelStayHtml(st)).join('')}</div>
+          <p class="text-[10px] leading-snug" style="color:var(--text-muted);">Booking.com übernimmt Ort, Daten, Personen und Filter über den Link. Die Filtercodes sind nicht offiziell dokumentiert; fehlt ein Filter auf Booking, dort von Hand setzen.</p>
+        </div>`;
+      openDrawer('Unterkünfte', html, `${stays.length} Orte`);
+      if (focusId) setTimeout(() => { const el = document.getElementById('hotel-' + focusId); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.style.borderColor = '#0A84FF'; } }, 120);
+      const st = stays.find(x => x.id === focusId);
+      if (st) MapEngine.flyTo(st.coords, 12, true);
+    }
+    function setHotelCrit(key, val) {
+      hotelDraft = { ...(hotelDraft || HOTELS.kriterien), [key]: val };
+      openHotels(drawerCtx.id);
+    }
+    function toggleHotelList(key, v) {
+      const cur = (hotelDraft || HOTELS.kriterien)[key] || [];
+      setHotelCrit(key, cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v].sort());
+    }
+    function hotelStageHtml(s) {
+      const st = hotelStays().find(x => x.stages.includes(s.id));
+      if (!st) return '';
+      return `
+        <div class="space-y-2 pt-3" style="border-top:1px solid var(--hairline);">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold">🛏️ Übernachtung</div>
+            <button onclick="openHotels('${st.id}')" class="text-[11px] font-semibold text-[#0A84FF] hover:underline">Alle Hotels →</button>
+          </div>
+          ${hotelStayHtml(st)}
+        </div>`;
+    }
+
+    /* Kosten auf der Karte: nur im Admin nach der Anmeldung (admin/admin.js füllt COST_PINS) */
+    let COST_PINS = [];
+    function setCostPins(pins) {
+      COST_PINS = pins || [];
+      MapEngine.mountLayer('costs', COST_PINS);
+      renderFilterBars();
     }
 
     // Offene Löschanträge (Datei klein -> Antrag); kommen nach der Anmeldung aus dem verschlüsselten Bündel.
@@ -4199,14 +4427,15 @@
       MapEngine.init(appState.theme);
       tryLoadManifest();
       loadLokale();
+      loadHotels();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=6';
+        s.src = 'admin/admin.js?v=7';
         document.body.appendChild(s);
       }
     };
     // Platzhalter, bis admin/admin.js geladen ist (im freien Zugang nie)
-    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {} };
+    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {} };
   </script>
 </body>
 </html>

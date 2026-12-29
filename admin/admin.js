@@ -23,17 +23,18 @@
   const THUMB_EDGE = 360;      // Vorschaubild für Karten-Pins (img/thumb/)
   const JPEG_Q = 0.85;
 
-  const PERSONS = TRIP.persons;
-  const CATEGORIES = ['Motorradmiete', 'Treibstoff', 'Unterkunft', 'Essen & Trinken', 'Fähren & Maut',
+  const CATEGORIES = TRIP.costCategories || ['Motorradmiete', 'Treibstoff', 'Unterkunft', 'Essen & Trinken', 'Fähren & Maut',
     'Flüge', 'Parks & Eintritte', 'Service & Ausrüstung', 'Versicherung', 'Sonstiges'];
   // CHF pro 1 Einheit. Platzhalter, im Kostenbereich anpassen.
-  const DEFAULT_RATES = { CHF: 1, CLP: 0.00085, ARS: 0.0007, USD: 0.80, EUR: 0.94 };
+  const DEFAULT_RATES = { CHF: 1, CLP: 0.00085, ARS: 0.0007, USD: 0.80, EUR: 0.94, ...(TRIP.rates || {}) };
+  const DEFAULT_CUR = TRIP.currency || 'CLP';
   const TOTAL_KM = TRIP.totalKm;
   const TOTAL_DAYS = TRIP.totalDays;
 
   let session = null;          // { password, bundle: { token, kosten, kurse } }
   let costsDirty = false;
   let editId = null;
+  let draft = null;            // Vorbelegung einer neuen Ausgabe (aus Lokal, Tag oder Hotel)
 
   /* ---------------- Hilfen ---------------- */
   const $ = id => document.getElementById(id);
@@ -142,6 +143,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <span id="costs-dirty" class="hidden text-[11px] text-[#ff9f0a]">● nicht gespeichert</span>
               <button onclick="AdminApp.exportCsv()" class="px-3.5 py-2 rounded-full text-xs font-medium" style="background:var(--pill-res-bg);">↓ CSV</button>
+              <button onclick="AdminApp.exportJson()" class="px-3.5 py-2 rounded-full text-xs font-medium" style="background:var(--pill-res-bg);">↓ JSON</button>
               <button onclick="AdminApp.saveCosts()" id="btn-costs-save" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#30D158] text-black">🔒 Speichern</button>
               <button onclick="AdminApp.closeCosts()" class="w-8 h-8 rounded-full flex items-center justify-center text-sm" style="background:var(--pill-res-bg);">✕</button>
             </div>
@@ -303,8 +305,11 @@
     bundle.kosten = Array.isArray(bundle.kosten) ? bundle.kosten : [];
     bundle.kurse = { ...DEFAULT_RATES, ...(bundle.kurse || {}) };
     bundle.loeschantraege = Array.isArray(bundle.loeschantraege) ? bundle.loeschantraege : [];
+    if (!Array.isArray(bundle.personen) || !bundle.personen.length) bundle.personen = TRIP.persons.filter(p => p !== 'Gemeinsam');
     session = { password, bundle };
     $('admin-gate').remove();
+    refreshCostPins();
+    if (typeof afterLokaleChange === 'function') afterLokaleChange(true);
     syncDeleteRequests();
     // Aus der Fotogalerie oder Einzelansicht gekommen: dorthin zurück
     const q = new URLSearchParams(location.search);
@@ -404,7 +409,7 @@
       </div>
       ${open ? '' : `
       <label class="block text-xs mt-4" style="color:var(--text-muted);">Beantragt von</label>
-      <select id="delreq-von" class="admin-input mt-1">${PERSONS.filter(x => x !== 'Gemeinsam').map(x => `<option>${x}</option>`).join('')}</select>
+      <select id="delreq-von" class="admin-input mt-1">${members().map(x => `<option>${esc(x)}</option>`).join('')}</select>
       <label class="block text-xs mt-3" style="color:var(--text-muted);">Grund</label>
       <textarea id="delreq-grund" rows="3" maxlength="300" class="admin-input mt-1" placeholder="z. B. unscharf, Doppel, Person möchte nicht gezeigt werden"></textarea>`}
       <div class="flex justify-end gap-2 mt-4">
@@ -643,15 +648,143 @@
     } catch (e) { showToast('Entfernen fehlgeschlagen: ' + e.message); }
   }
 
-  /* ---------------- Kosten ---------------- */
+  /* ---------------- Kosten mit Aufteilung (wie Splid) ----------------
+     Jede Ausgabe: wer bezahlt hat, auf wen sie verteilt wird (gleich, nach Anteilen oder Beträgen),
+     Verknüpfung zu Tag, Lokal (Kulinarik) oder Hotel, Ort mit Koordinaten.
+     «Gemeinsam» = gemeinsame Kasse: zählt zu den Kosten, nicht zum Ausgleich zwischen Personen.
+     Ausgleichszahlungen sind Einträge mit typ 'ausgleich' (von bezahltVon an an). */
+  function members() {
+    const p = session && Array.isArray(session.bundle.personen) && session.bundle.personen.length ? session.bundle.personen : TRIP.persons;
+    return p.filter(x => x && x !== 'Gemeinsam');
+  }
+  function payers() { return [...members(), 'Gemeinsam']; }
   function toChf(k) {
     const rate = Number(session.bundle.kurse[k.waehrung] ?? 0);
     return Number(k.betrag || 0) * rate;
   }
-
+  function isTransfer(k) { return k.typ === 'ausgleich'; }
+  // Anteile einer Ausgabe in CHF je Person
+  function sharesOf(k) {
+    const tot = toChf(k);
+    if (isTransfer(k)) return { [k.an]: tot };
+    const t = k.teilen || {};
+    const ps = Array.isArray(t.personen) && t.personen.length ? t.personen : members();
+    const out = {};
+    if (t.modus === 'betraege') {
+      const rate = Number(session.bundle.kurse[k.waehrung] ?? 0);
+      ps.forEach(p => { out[p] = Number((t.werte || {})[p] || 0) * rate; });
+      return out;
+    }
+    const w = ps.map(p => (t.modus === 'anteile' ? Math.max(0, Number((t.werte || {})[p] ?? 1)) : 1));
+    const sum = w.reduce((a, b) => a + b, 0) || 1;
+    ps.forEach((p, i) => { out[p] = tot * w[i] / sum; });
+    return out;
+  }
+  function teilenText(k) {
+    if (isTransfer(k)) return `an ${k.an}`;
+    const t = k.teilen || {};
+    const ps = Array.isArray(t.personen) && t.personen.length ? t.personen : members();
+    const all = ps.length === members().length && members().every(p => ps.includes(p));
+    if (t.modus === 'anteile') return ps.map(p => `${p} ${(t.werte || {})[p] ?? 1}×`).join(', ');
+    if (t.modus === 'betraege') return ps.map(p => `${p} ${(t.werte || {})[p] || 0}`).join(', ');
+    return all ? `alle ${ps.length}` : ps.join(', ');
+  }
+  function balances() {
+    const bal = {}, paid = {}, owed = {};
+    members().forEach(p => { bal[p] = 0; paid[p] = 0; owed[p] = 0; });
+    session.bundle.kosten.forEach(k => {
+      if (!k.bezahltVon || k.bezahltVon === 'Gemeinsam') return;
+      const tot = toChf(k);
+      bal[k.bezahltVon] = (bal[k.bezahltVon] || 0) + tot;
+      if (!isTransfer(k)) paid[k.bezahltVon] = (paid[k.bezahltVon] || 0) + tot;
+      Object.entries(sharesOf(k)).forEach(([p, v]) => {
+        bal[p] = (bal[p] || 0) - v;
+        if (!isTransfer(k)) owed[p] = (owed[p] || 0) + v;
+      });
+    });
+    return { bal, paid, owed };
+  }
+  // Ausgleich mit möglichst wenigen Zahlungen (grösster Schuldner an grössten Gläubiger)
+  function settlements(bal) {
+    const cr = [], db = [];
+    Object.entries(bal).forEach(([p, v]) => { const c = Math.round(v * 100); if (c > 0) cr.push([p, c]); else if (c < 0) db.push([p, -c]); });
+    const out = [];
+    while (cr.length && db.length) {
+      cr.sort((a, b) => b[1] - a[1]); db.sort((a, b) => b[1] - a[1]);
+      const x = Math.min(cr[0][1], db[0][1]);
+      if (x >= 1) out.push({ von: db[0][0], an: cr[0][0], chf: x / 100 });
+      cr[0][1] -= x; db[0][1] -= x;
+      if (!cr[0][1]) cr.shift();
+      if (db.length && !db[0][1]) db.shift();
+    }
+    return out;
+  }
   function stageLabel(id) {
     const s = STAGES.find(x => x.id === id);
     return s ? `${s.label} · ${s.date}` : '—';
+  }
+  function stageDate(id) {
+    const s = STAGES.find(x => x.id === id);
+    return s && typeof stageIso === 'function' ? stageIso(s) : '';
+  }
+  function catForArt(art) {
+    if (['cafe', 'bar', 'divebar'].includes(art) && CATEGORIES.includes('Bar & Café')) return 'Bar & Café';
+    if (art === 'station') return CATEGORIES.includes('Sonstiges') ? 'Sonstiges' : CATEGORIES[0];
+    return CATEGORIES.find(c => /Essen/.test(c)) || CATEGORIES[0];
+  }
+  function costCoords(k) {
+    if (Array.isArray(k.coords)) return { coords: k.coords, wo: k.ort || '' };
+    const l = k.lokal && LOKALE.find(x => x.id === k.lokal);
+    if (l && l.coords) return { coords: l.coords, wo: l.name };
+    const st = k.hotel && typeof hotelStays === 'function' && hotelStays().find(x => x.id === k.hotel);
+    if (st) return { coords: (st.info && st.info.coords) || st.coords, wo: st.info.name || st.ort };
+    const s = STAGES.find(x => x.id === k.etappe);
+    if (s && s.coords) return { coords: s.coords, wo: 'Etappenziel ' + s.title };
+    return null;
+  }
+  function refreshCostPins() {
+    if (typeof setCostPins !== 'function') return;
+    setCostPins(session.bundle.kosten.filter(k => !isTransfer(k)).map(k => {
+      const c = costCoords(k);
+      if (!c) return null;
+      return {
+        id: 'k' + k.id, coords: c.coords, icon: '💶', cls: 'pin-food',
+        badge: `${esc(k.kategorie)} · ${esc(stageLabel(k.etappe))}`,
+        title: `${Number(k.betrag).toLocaleString('de-CH')} ${k.waehrung} · ${k.beschreibung || k.kategorie}`,
+        sub: `${k.bezahltVon} bezahlt · ${teilenText(k)}${c.wo ? ' · ' + c.wo : ''}`,
+        onclick: () => { editId = k.id; draft = null; openCosts(true); }
+      };
+    }).filter(Boolean));
+  }
+  function costsMatching(f) {
+    if (!session) return [];
+    return session.bundle.kosten.filter(k => !isTransfer(k) && Object.entries(f).every(([key, v]) => (key === 'etappe' ? k.etappe : k[key]) === v));
+  }
+  function costBadge(f) {
+    const list = costsMatching(f);
+    if (!list.length) return '';
+    const tot = list.reduce((a, k) => a + toChf(k), 0);
+    return `<button onclick="AdminApp.openCosts()" class="w-full text-left text-[11px] px-3 py-2 rounded-xl" style="background:rgba(48,209,88,.12); color:#30D158;">💰 ${list.length} ${list.length === 1 ? 'Ausgabe' : 'Ausgaben'} · ${chf(tot)} · ${esc([...new Set(list.map(k => k.bezahltVon))].join(', '))} bezahlt</button>`;
+  }
+  function stageCostsHtml(s) {
+    if (!session) return '';
+    const list = costsMatching({ etappe: s.id });
+    const tot = list.reduce((a, k) => a + toChf(k), 0);
+    const anreise = /Anreise|Rückreise/.test(s.kmLabel || '') ? CATEGORIES.find(c => /Anreise/.test(c)) : null;
+    const pre = JSON.stringify({ etappe: s.id, ...(anreise ? { kategorie: anreise } : {}) }).replace(/"/g, '&quot;');
+    return `
+      <div class="space-y-2 pt-3" style="border-top:1px solid var(--hairline);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-semibold">💰 Kosten des Tages${list.length ? ` · ${chf(tot)}` : ''}</div>
+          <button onclick="AdminApp.newCost(${pre})" class="text-[11px] font-semibold text-[#30D158] hover:underline">+ Ausgabe</button>
+        </div>
+        ${list.map(k => `
+          <button onclick="AdminApp.editCost('${k.id}', true)" class="w-full text-left text-[11px] px-3 py-2 rounded-xl flex justify-between gap-2" style="background:var(--surface-elevated);">
+            <span class="truncate">${esc(k.beschreibung || k.kategorie)} <span style="color:var(--text-muted);">· ${esc(k.bezahltVon)} · ${esc(teilenText(k))}</span></span>
+            <span class="shrink-0" style="font-variant-numeric:tabular-nums;">${Number(k.betrag).toLocaleString('de-CH')} ${esc(k.waehrung)}</span>
+          </button>`).join('')}
+        <p class="text-[10px]" style="color:var(--text-muted);">Nur im Admin sichtbar, verschlüsselt gespeichert.</p>
+      </div>`;
   }
 
   function setDirty(v) {
@@ -663,14 +796,14 @@
   function renderCosts() {
     const b = session.bundle;
     const list = [...b.kosten].sort((x, y) => String(x.datum).localeCompare(String(y.datum)));
-    const total = list.reduce((s, k) => s + toChf(k), 0);
-    const byCat = {}, byPerson = {}, byStage = {};
-    list.forEach(k => {
-      const v = toChf(k);
-      byCat[k.kategorie] = (byCat[k.kategorie] || 0) + v;
-      byPerson[k.bezahltVon] = (byPerson[k.bezahltVon] || 0) + v;
-      if (k.etappe) byStage[k.etappe] = (byStage[k.etappe] || 0) + v;
-    });
+    const ausg = list.filter(k => !isTransfer(k));
+    const total = ausg.reduce((s, k) => s + toChf(k), 0);
+    const byCat = {};
+    ausg.forEach(k => { byCat[k.kategorie] = (byCat[k.kategorie] || 0) + toChf(k); });
+    const { bal, paid, owed } = balances();
+    Object.keys(bal).forEach(p => { if (Math.abs(bal[p]) < 0.005) bal[p] = 0; });
+    const plan = settlements(bal);
+    const mem = members();
     const catMax = Math.max(1, ...Object.values(byCat));
     const tile = (label, val, sub = '') => `
       <div class="rounded-2xl p-4" style="background:var(--surface-elevated);">
@@ -680,18 +813,47 @@
       </div>`;
     const opt = (arr, sel) => arr.map(v => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
     const ed = editId ? b.kosten.find(k => k.id === editId) : null;
-    const today = new Date().toISOString().slice(0, 10);
+    const d0 = ed || draft || {};
     const curs = Object.keys(b.kurse);
+    const t = d0.teilen || {};
+    const tp = Array.isArray(t.personen) && t.personen.length ? t.personen : mem;
+    const modus = t.modus || 'gleich';
+    const lokOpts = LOKALE.map(l => `<option value="${esc(l.id)}" ${d0.lokal === l.id ? 'selected' : ''}>${esc((STAGES.find(s => s.id === l.stage) || {}).day || '')} · ${esc((LOKAL_ARTEN[l.art] || {}).label || '')} · ${esc(l.name)}</option>`).join('');
+    const stays = typeof hotelStays === 'function' ? hotelStays() : [];
+    const hotOpts = stays.map(s => `<option value="${s.id}" ${d0.hotel === s.id ? 'selected' : ''}>${esc(s.label)} · ${esc(s.info.name || s.ort)}</option>`).join('');
 
     $('costs-body').innerHTML = `
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        ${tile('Total', chf(total), `${list.length} Einträge`)}
-        ${tile('Pro Person', chf(total / 3), 'geteilt durch 3')}
+        ${tile('Total', chf(total), `${ausg.length} Ausgaben`)}
+        ${tile('Pro Person', chf(total / Math.max(1, mem.length)), `${mem.length} ${mem.length === 1 ? 'Person' : 'Personen'}`)}
         ${tile('Pro km', chf(total / TOTAL_KM), `${TOTAL_KM.toLocaleString('de-CH')} km`)}
         ${tile('Pro Tag', chf(total / TOTAL_DAYS), `${TOTAL_DAYS} Tage`)}
       </div>
 
       <div class="grid md:grid-cols-2 gap-6">
+        <div>
+          <h3 class="text-sm font-semibold mb-2">⚖️ Ausgleich</h3>
+          <div class="text-[11px] mb-2" style="color:var(--text-muted);">Bezahlt minus Anteil. Positiv: bekommt Geld zurück.</div>
+          ${mem.map(p => `
+            <div class="flex items-center justify-between py-1.5 text-xs gap-2" style="border-bottom:1px solid var(--hairline);">
+              <span class="font-medium">${esc(p)}</span>
+              <span style="color:var(--text-muted); font-variant-numeric:tabular-nums;">bezahlt ${chf(paid[p] || 0)} · Anteil ${chf(owed[p] || 0)}</span>
+              <span class="font-semibold" style="font-variant-numeric:tabular-nums; color:${(bal[p] || 0) >= 0.005 ? '#30D158' : (bal[p] || 0) <= -0.005 ? '#ff453a' : 'var(--text)'};">${(bal[p] || 0) >= 0 ? '+' : ''}${chf(bal[p] || 0)}</span>
+            </div>`).join('')}
+          <div class="mt-3 space-y-1.5">
+            ${plan.length ? plan.map((z, i) => `
+              <div class="flex items-center justify-between gap-2 text-xs p-2 rounded-xl" style="background:var(--surface-elevated);">
+                <span><b>${esc(z.von)}</b> → <b>${esc(z.an)}</b> · ${chf(z.chf)}</span>
+                <button onclick="AdminApp.settle(${i})" class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-black bg-[#30D158]">✓ Bezahlt</button>
+              </div>`).join('') : `<div class="text-xs" style="color:var(--text-muted);">${ausg.length ? '✓ Alles ausgeglichen.' : 'Noch keine Ausgaben.'}</div>`}
+          </div>
+          <h3 class="text-sm font-semibold mt-5 mb-2">Mitreisende</h3>
+          <div class="flex gap-2">
+            <input id="cost-members" value="${esc(mem.join(', '))}" class="admin-input" placeholder="Namen, mit Komma getrennt" />
+            <button onclick="AdminApp.setMembers()" class="admin-btn shrink-0">OK</button>
+          </div>
+          <div class="text-[10px] mt-1" style="color:var(--text-muted);">Namen bleiben verschlüsselt. «Gemeinsam» ist die gemeinsame Kasse.</div>
+        </div>
         <div>
           <h3 class="text-sm font-semibold mb-2">Nach Kategorie</h3>
           ${Object.keys(byCat).length ? Object.entries(byCat).sort((a, c) => c[1] - a[1]).map(([c, v]) => `
@@ -700,14 +862,8 @@
               <div class="flex-1"><div class="cost-bar" style="width:${Math.max(2, v / catMax * 100)}%;"></div></div>
               <div class="w-28 text-right" style="font-variant-numeric:tabular-nums;">${chf(v)}</div>
             </div>`).join('') : '<div class="text-xs" style="color:var(--text-muted);">Noch keine Einträge.</div>'}
-        </div>
-        <div>
-          <h3 class="text-sm font-semibold mb-2">Bezahlt von</h3>
-          ${PERSONS.map(p => `
-            <div class="flex items-center justify-between py-1 text-xs" style="border-bottom:1px solid var(--hairline);">
-              <span>${esc(p)}</span><span style="font-variant-numeric:tabular-nums;">${chf(byPerson[p] || 0)}</span>
-            </div>`).join('')}
-          <h3 class="text-sm font-semibold mt-5 mb-2">Wechselkurse <span class="font-normal" style="color:var(--text-muted);">(CHF pro Einheit)</span></h3>
+          <h3 class="text-sm font-semibold mt-5 mb-2 flex items-center gap-2">Wechselkurse <span class="font-normal" style="color:var(--text-muted);">(CHF pro Einheit${b.kurseStand ? ', EZB ' + esc(b.kurseStand) : ''})</span>
+            <button onclick="AdminApp.fetchRates()" class="ml-auto px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background:var(--pill-res-bg);">↻ EZB-Kurse</button></h3>
           <div class="flex flex-wrap gap-2">
             ${curs.filter(c => c !== 'CHF').map(c => `
               <label class="text-xs flex items-center gap-1.5">${c}
@@ -717,41 +873,69 @@
         </div>
       </div>
 
-      <div>
-        <h3 class="text-sm font-semibold mb-2">${ed ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</h3>
+      <div id="cost-form-wrap">
+        <h3 class="text-sm font-semibold mb-2">${ed ? (isTransfer(ed) ? 'Ausgleichszahlung bearbeiten' : 'Ausgabe bearbeiten') : 'Neue Ausgabe'}</h3>
         <form id="cost-form" class="grid grid-cols-2 md:grid-cols-8 gap-2 items-end">
-          <input name="datum" type="date" value="${esc(ed ? ed.datum : today)}" class="admin-input md:col-span-1" required />
-          <select name="etappe" class="admin-input md:col-span-1"><option value="">Etappe —</option>${STAGES.map(s => `<option value="${s.id}" ${ed && ed.etappe === s.id ? 'selected' : ''}>${s.label} · ${s.date}</option>`).join('')}</select>
-          <select name="kategorie" class="admin-input md:col-span-1">${opt(CATEGORIES, ed ? ed.kategorie : 'Treibstoff')}</select>
-          <input name="beschreibung" value="${esc(ed ? ed.beschreibung : '')}" placeholder="Beschreibung" class="admin-input col-span-2 md:col-span-2" />
-          <input name="betrag" type="number" step="any" min="0" value="${ed ? ed.betrag : ''}" placeholder="Betrag" class="admin-input" required />
-          <select name="waehrung" class="admin-input">${opt(curs, ed ? ed.waehrung : 'CLP')}</select>
-          <select name="bezahltVon" class="admin-input">${opt(PERSONS, ed ? ed.bezahltVon : 'Gemeinsam')}</select>
-          <div class="col-span-2 md:col-span-8 flex gap-2">
+          <input name="datum" type="date" value="${esc(d0.datum || stageDate(d0.etappe) || new Date().toISOString().slice(0, 10))}" class="admin-input md:col-span-1" required />
+          <select name="etappe" class="admin-input md:col-span-1"><option value="">Etappe —</option>${STAGES.map(s => `<option value="${s.id}" ${d0.etappe === s.id ? 'selected' : ''}>${s.label} · ${s.date}</option>`).join('')}</select>
+          <select name="kategorie" class="admin-input md:col-span-1">${opt(isTransfer(d0) ? ['Ausgleich'] : CATEGORIES, d0.kategorie || CATEGORIES[0])}</select>
+          <input name="beschreibung" value="${esc(d0.beschreibung || '')}" placeholder="Beschreibung (z. B. TGV Zürich–Paris)" class="admin-input col-span-2 md:col-span-2" />
+          <input name="betrag" type="number" step="any" min="0" value="${d0.betrag ?? ''}" placeholder="Betrag" class="admin-input" required />
+          <select name="waehrung" class="admin-input">${opt(curs, d0.waehrung || DEFAULT_CUR)}</select>
+          <label class="text-[10px]" style="color:var(--text-muted);">Bezahlt von<select name="bezahltVon" class="admin-input">${opt(payers(), d0.bezahltVon || mem[0] || 'Gemeinsam')}</select></label>
+          ${isTransfer(d0) ? `<label class="col-span-2 text-[10px]" style="color:var(--text-muted);">an<select name="an" class="admin-input">${opt(mem, d0.an)}</select></label>` : `
+          <div class="col-span-2 md:col-span-8 p-3 rounded-xl space-y-2" style="background:var(--surface-elevated);">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <span class="font-semibold">Aufteilen</span>
+              ${[['gleich', 'gleich'], ['anteile', 'nach Anteilen'], ['betraege', 'nach Beträgen']].map(([v, l]) => `<label class="flex items-center gap-1"><input type="radio" name="modus" value="${v}" ${modus === v ? 'checked' : ''} onchange="AdminApp.modusChanged()" /> ${l}</label>`).join('')}
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${mem.map(p => `
+                <label class="flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg" style="border:1px solid var(--hairline);">
+                  <input type="checkbox" name="teil" value="${esc(p)}" ${tp.includes(p) ? 'checked' : ''} /> ${esc(p)}
+                  <input type="number" step="any" min="0" name="wert_${esc(p)}" value="${(t.werte || {})[p] ?? (modus === 'betraege' ? '' : 1)}" class="admin-input cost-wert" style="width:74px; padding:4px 6px; ${modus === 'gleich' ? 'display:none;' : ''}" />
+                </label>`).join('')}
+            </div>
+          </div>
+          <label class="col-span-2 md:col-span-3 text-[10px]" style="color:var(--text-muted);">Lokal (Kulinarik)
+            <select name="lokal" onchange="AdminApp.lokalChanged(this.value)" class="admin-input"><option value="">—</option>${lokOpts}</select></label>
+          ${stays.length ? `<label class="col-span-2 md:col-span-2 text-[10px]" style="color:var(--text-muted);">Hotel
+            <select name="hotel" class="admin-input"><option value="">—</option>${hotOpts}</select></label>` : ''}`}
+          <label class="col-span-2 md:col-span-${stays.length ? 3 : 5} text-[10px]" style="color:var(--text-muted);">Ort und Position (Breite, Länge oder Karten-Link)
+            <span class="flex gap-1">
+              <input name="ort" value="${esc(d0.ort || '')}" placeholder="Ort" class="admin-input" />
+              <input name="coords" value="${Array.isArray(d0.coords) ? d0.coords[1] + ', ' + d0.coords[0] : ''}" placeholder="48.85, 2.35" class="admin-input" />
+              <button type="button" onclick="AdminApp.hereCoords()" title="Aktuelle Position" class="shrink-0 px-2.5 rounded-full text-xs" style="background:var(--pill-res-bg);">📍</button>
+            </span></label>
+          <div class="col-span-2 md:col-span-8 flex flex-wrap gap-2">
             <button class="admin-btn">${ed ? 'Übernehmen' : '+ Hinzufügen'}</button>
-            ${ed ? '<button type="button" onclick="AdminApp.cancelEdit()" class="admin-btn" style="background:var(--pill-res-bg); color:var(--text);">Abbrechen</button>' : ''}
+            ${ed || draft ? '<button type="button" onclick="AdminApp.cancelEdit()" class="admin-btn" style="background:var(--pill-res-bg); color:var(--text);">Abbrechen</button>' : ''}
           </div>
         </form>
       </div>
 
       <div class="overflow-x-auto">
         <table class="cost-table w-full text-xs">
-          <thead><tr><th>Datum</th><th>Etappe</th><th>Kategorie</th><th>Beschreibung</th><th class="num">Betrag</th><th class="num">CHF</th><th>Bezahlt von</th><th></th></tr></thead>
+          <thead><tr><th>Datum</th><th>Etappe</th><th>Kategorie</th><th>Beschreibung</th><th class="num">Betrag</th><th class="num">CHF</th><th>Bezahlt von</th><th>Aufteilung</th><th>Ort</th><th></th></tr></thead>
           <tbody>
-            ${list.map(k => `
-              <tr>
+            ${list.map(k => {
+              const c = costCoords(k);
+              return `
+              <tr style="${isTransfer(k) ? 'opacity:.7;' : ''}">
                 <td>${esc(k.datum)}</td>
                 <td>${esc(stageLabel(k.etappe))}</td>
                 <td>${esc(k.kategorie)}</td>
-                <td class="max-w-[240px] truncate">${esc(k.beschreibung || '')}</td>
+                <td class="max-w-[220px] truncate">${k.lokal ? '🍽️ ' : ''}${k.hotel ? '🛏️ ' : ''}${esc(k.beschreibung || '')}</td>
                 <td class="num">${Number(k.betrag).toLocaleString('de-CH')} ${esc(k.waehrung)}</td>
                 <td class="num">${chf(toChf(k))}</td>
                 <td>${esc(k.bezahltVon)}</td>
+                <td class="max-w-[160px] truncate">${esc(teilenText(k))}</td>
+                <td>${c && !isTransfer(k) ? `<button onclick="AdminApp.showCostOnMap('${k.id}')" title="${esc(c.wo)}">📍</button>` : ''}</td>
                 <td class="num">
                   <button onclick="AdminApp.editCost('${k.id}')" title="Bearbeiten">✎</button>
                   <button onclick="AdminApp.deleteCost('${k.id}')" title="Löschen" class="ml-2 text-[#ff453a]">✕</button>
                 </td>
-              </tr>`).join('') || '<tr><td colspan="8" style="color:var(--text-muted);">Noch keine Kosten erfasst.</td></tr>'}
+              </tr>`; }).join('') || '<tr><td colspan="10" style="color:var(--text-muted);">Noch keine Kosten erfasst.</td></tr>'}
           </tbody>
         </table>
       </div>`;
@@ -759,6 +943,8 @@
     $('cost-form').addEventListener('submit', ev => {
       ev.preventDefault();
       const f = new FormData(ev.target);
+      const coords = parseCoords(f.get('coords'));
+      if (coords === undefined) return showToast('Position nicht erkannt: «Breite, Länge» oder einen Karten-Link eintragen.');
       const entry = {
         id: editId || uid(),
         datum: f.get('datum'),
@@ -770,19 +956,64 @@
         bezahltVon: f.get('bezahltVon')
       };
       if (!(entry.betrag >= 0)) return showToast('Bitte einen gültigen Betrag eingeben.');
+      if (isTransfer(d0)) { entry.typ = 'ausgleich'; entry.an = f.get('an'); }
+      else {
+        const m = f.get('modus') || 'gleich';
+        const personen = f.getAll('teil');
+        if (!personen.length) return showToast('Mindestens eine Person zum Aufteilen wählen.');
+        const teilen = { modus: m, personen };
+        if (m !== 'gleich') {
+          teilen.werte = {};
+          personen.forEach(p => { teilen.werte[p] = Number(f.get('wert_' + p)) || 0; });
+          if (m === 'betraege') {
+            const sum = Object.values(teilen.werte).reduce((a, v) => a + v, 0);
+            if (Math.abs(sum - entry.betrag) > 0.011) return showToast(`Die Beträge ergeben ${sum.toLocaleString('de-CH')}, die Ausgabe ${entry.betrag.toLocaleString('de-CH')}.`);
+          }
+        }
+        const allEqual = m === 'gleich' && personen.length === members().length;
+        if (!allEqual) entry.teilen = teilen;
+        if (f.get('lokal')) entry.lokal = f.get('lokal');
+        if (f.get('hotel')) entry.hotel = f.get('hotel');
+      }
+      const ort = String(f.get('ort') || '').trim();
+      if (ort) entry.ort = ort;
+      if (coords) entry.coords = coords;
       if (editId) b.kosten = b.kosten.map(k => (k.id === editId ? entry : k));
       else b.kosten.push(entry);
-      editId = null;
+      editId = null; draft = null;
       setDirty(true);
-      renderCosts();
+      afterCostChange();
     });
     setDirty(costsDirty);
   }
+  function afterCostChange() {
+    renderCosts();
+    refreshCostPins();
+    if (typeof afterLokaleChange === 'function') afterLokaleChange(true);
+  }
 
-  function openCosts() {
+  function openCosts(toForm) {
     if (!requireSession()) return;
     $('modal-costs').classList.remove('hidden');
     renderCosts();
+    if (toForm) setTimeout(() => { const w = $('cost-form-wrap'); if (w) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+  }
+  function newCost(pre = {}) {
+    if (!requireSession()) return;
+    const d = { ...pre };
+    if (d.lokal) {
+      const l = LOKALE.find(x => x.id === d.lokal);
+      if (l) {
+        d.etappe = d.etappe || l.stage;
+        d.beschreibung = d.beschreibung || `${(LOKAL_ARTEN[l.art] || {}).label || ''} ${l.name}`.trim();
+        d.kategorie = d.kategorie || catForArt(l.art);
+        d.ort = d.ort || l.ort || '';
+      }
+    }
+    if (d.kategorie && !CATEGORIES.includes(d.kategorie)) d.kategorie = CATEGORIES.find(c => c.startsWith(d.kategorie.slice(0, 4))) || CATEGORIES[0];
+    editId = null;
+    draft = d;
+    openCosts(true);
   }
   function closeCosts() {
     if (costsDirty && !confirm('Es gibt ungespeicherte Änderungen. Trotzdem schliessen?')) return;
@@ -805,13 +1036,127 @@
   function exportCsv() {
     if (!requireSession()) return;
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['Datum', 'Etappe', 'Kategorie', 'Beschreibung', 'Betrag', 'Währung', 'CHF', 'Bezahlt von']]
-      .concat(session.bundle.kosten.map(k => [k.datum, k.etappe, k.kategorie, k.beschreibung, k.betrag, k.waehrung, toChf(k).toFixed(2), k.bezahltVon]));
-    const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const mem = members();
+    const rows = [['Datum', 'Etappe', 'Kategorie', 'Beschreibung', 'Betrag', 'Währung', 'CHF', 'Bezahlt von', 'Aufteilung', ...mem.map(p => 'Anteil ' + p + ' CHF'), 'Lokal', 'Ort', 'Breite', 'Länge']]
+      .concat(session.bundle.kosten.map(k => {
+        const sh = sharesOf(k), c = costCoords(k) || {};
+        const l = k.lokal && LOKALE.find(x => x.id === k.lokal);
+        return [k.datum, k.etappe, k.kategorie, k.beschreibung, k.betrag, k.waehrung, toChf(k).toFixed(2), k.bezahltVon, teilenText(k),
+          ...mem.map(p => (sh[p] || 0).toFixed(2)), l ? l.name : '', k.ort || c.wo || '', c.coords ? c.coords[1] : '', c.coords ? c.coords[0] : ''];
+      }));
+    const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'Kosten_Patagonien_2026.csv';
+    a.download = `Kosten_${TRIP.id}_${TRIP.year}.csv`;
     a.click();
+  }
+
+  // Austauschformat nach dem Muster des Spliit-Exports (participants, expenses mit paidBy/paidFor/splitMode),
+  // ergänzt um Ort und Bezug (Etappe, Lokal, Hotel)
+  function exportJson() {
+    if (!requireSession()) return;
+    const mode = { gleich: 'EVENLY', anteile: 'BY_SHARES', betraege: 'BY_AMOUNT' };
+    const out = {
+      name: `${TRIP.title} ${TRIP.subtitle || ''}`.trim(), currency: 'CHF', exportiert: new Date().toISOString(),
+      participants: members().map(p => ({ name: p })),
+      expenses: session.bundle.kosten.map(k => {
+        const t = k.teilen || {}, sh = sharesOf(k), c = costCoords(k);
+        return {
+          title: k.beschreibung || k.kategorie, expenseDate: k.datum, category: k.kategorie,
+          isReimbursement: isTransfer(k), paidBy: k.bezahltVon,
+          originalAmount: Number(k.betrag), originalCurrency: k.waehrung, conversionRate: Number(session.bundle.kurse[k.waehrung] ?? 0),
+          amountChf: Math.round(toChf(k) * 100) / 100,
+          splitMode: isTransfer(k) ? 'BY_AMOUNT' : (mode[t.modus] || 'EVENLY'),
+          paidFor: Object.entries(sh).map(([p, v]) => ({ participant: p, amountChf: Math.round(v * 100) / 100, ...(t.werte && t.werte[p] != null ? { shares: t.werte[p] } : {}) })),
+          bezug: { etappe: k.etappe || null, lokal: k.lokal || null, hotel: k.hotel || null },
+          ort: c ? { name: k.ort || c.wo || '', coords: c.coords } : null
+        };
+      })
+    };
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Kosten_${TRIP.id}_${TRIP.year}.json`;
+    a.click();
+  }
+  // Tageskurse der EZB über die Frankfurter-API (frei, CORS). Nicht abgedeckte Währungen (z. B. CLP, ARS) bleiben unverändert.
+  async function fetchRates() {
+    try {
+      const r = await fetch('https://api.frankfurter.dev/v1/latest?base=CHF');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const k = session.bundle.kurse, done = [], skip = [];
+      Object.keys(k).forEach(c => {
+        if (c === 'CHF') return;
+        if (j.rates && j.rates[c]) { k[c] = Math.round(1 / j.rates[c] * 1e6) / 1e6; done.push(c); } else skip.push(c);
+      });
+      session.bundle.kurseStand = j.date;
+      setDirty(true); afterCostChange();
+      showToast(`Kurse vom ${j.date}: ${done.join(', ') || '–'}${skip.length ? ` · ohne EZB-Kurs: ${skip.join(', ')}` : ''}`);
+    } catch (e) { showToast('Kurse nicht abrufbar: ' + e.message); }
+  }
+
+  /* ---------------- Hotels (data/hotels.json, öffentlich) ---------------- */
+  let hotelEditId = null;
+  function editHotel(stayId) {
+    if (!requireSession()) return;
+    const st = hotelStays().find(x => x.id === stayId);
+    if (!st) return;
+    hotelEditId = stayId;
+    const i = st.info;
+    $('lokal-title').textContent = `🛏️ ${st.label} · ${st.ort}`;
+    $('lokal-body').innerHTML = `
+      <div class="space-y-2">
+        <label class="block text-xs" style="color:var(--text-muted);">Hotel<input id="ht-name" class="admin-input mt-1" value="${esc(i.name || '')}" placeholder="Name des Hotels" /></label>
+        <label class="block text-xs" style="color:var(--text-muted);">Link<input id="ht-link" class="admin-input mt-1" value="${esc(i.link || '')}" placeholder="https://www.booking.com/hotel/…" /></label>
+        <label class="block text-xs" style="color:var(--text-muted);">Position (Breite, Länge oder Karten-Link)<input id="ht-coords" class="admin-input mt-1" value="${i.coords ? i.coords[1] + ', ' + i.coords[0] : ''}" /></label>
+        <label class="block text-xs" style="color:var(--text-muted);">Status<select id="ht-status" class="admin-input mt-1">${Object.entries(HOTEL_STATUS).map(([k, v]) => `<option value="${k}" ${k === (i.status || 'offen') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="block text-xs" style="color:var(--text-muted);">Notiz (öffentlich)<textarea id="ht-notiz" rows="2" maxlength="300" class="admin-input mt-1">${esc(i.notiz || '')}</textarea></label>
+        <p class="text-[11px]" style="color:var(--text-muted);">Preise nicht hier, sondern als Ausgabe (💰 Kosten, Kategorie Unterkunft): die bleiben verschlüsselt.</p>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeModal('modal-lokal')" class="px-3.5 py-2 rounded-full text-xs font-semibold" style="background:var(--pill-res-bg);">Abbrechen</button>
+        <button id="ht-save" onclick="AdminApp.saveHotel()" class="admin-btn">Speichern</button>
+      </div>`;
+    $('modal-lokal').classList.remove('hidden');
+  }
+  async function saveHotel() {
+    const coords = parseCoords($('ht-coords').value);
+    if (coords === undefined) return showToast('Position nicht erkannt.');
+    const link = $('ht-link').value.trim();
+    if (link && !/^https?:\/\//.test(link)) return showToast('Der Link muss mit https:// beginnen.');
+    const info = { name: $('ht-name').value.trim(), link, status: $('ht-status').value, notiz: $('ht-notiz').value.trim(), coords };
+    Object.keys(info).forEach(k => { if (!info[k] || info[k] === 'offen') delete info[k]; });
+    const btn = $('ht-save'); btn.disabled = true; btn.textContent = 'Speichere …';
+    try {
+      await commitHotels(h => { h.aufenthalte = h.aufenthalte || {}; if (Object.keys(info).length) h.aufenthalte[hotelEditId] = info; else delete h.aufenthalte[hotelEditId]; return h; },
+        `Hotels: ${info.name || 'Aufenthalt'} (${hotelEditId})`);
+      closeModal('modal-lokal');
+      showToast('Gespeichert. Öffentlich sichtbar in etwa 1–2 Minuten.');
+    } catch (e) { showToast('Speichern fehlgeschlagen: ' + e.message); btn.disabled = false; btn.textContent = 'Speichern'; }
+  }
+  async function saveHotelCriteria() {
+    if (!requireSession() || !hotelDraft) return;
+    try {
+      const k = { ...hotelDraft };
+      await commitHotels(h => ({ ...h, kriterien: k }), 'Hotels: Rahmenbedingungen');
+      hotelDraft = null;
+      afterHotelsChange(true);
+      showToast('Rahmenbedingungen gespeichert.');
+    } catch (e) { showToast('Speichern fehlgeschlagen: ' + e.message); }
+  }
+  async function commitHotels(mutate, message) {
+    if (!session.bundle.token) throw new Error('Noch kein GitHub-Token hinterlegt. Unter 🔐 «Token ersetzen» eintragen.');
+    let cur = { kriterien: {}, aufenthalte: {} };
+    try {
+      const r = await gh(session.bundle.token, repoPath(`/contents/data/hotels.json?ref=${REPO.branch}`));
+      cur = JSON.parse(dec.decode(b64ToBytes(r.content.replace(/\n/g, ''))));
+    } catch (e) { if (!/GitHub 404/.test(e.message)) throw e; }
+    const next = mutate(cur);
+    await commitFiles(session.bundle.token, [{ path: 'data/hotels.json', base64: utf8B64(JSON.stringify(next, null, 1) + '\n') }], message);
+    HOTELS = { kriterien: { ...HOTEL_DEFAULT, ...(TRIP.hotelDefaults || {}), ...(next.kriterien || {}) }, aufenthalte: next.aufenthalte || {} };
+    afterHotelsChange(true);
+    refreshCostPins();
   }
 
   /* ---------------- Einstellungen ---------------- */
@@ -860,15 +1205,55 @@
     openCosts, closeCosts, saveCosts, exportCsv, publishPhotos, openSettings, changePassword, replaceToken, logout,
     requestDelete, submitDelete, withdrawDelete, rejectDelete, approveDelete, openDeleteRequests,
     editLokal, findLokal, saveLokal, deleteLokal,
+    exportJson, fetchRates, newCost, costBadge, stageCostsHtml, editHotel, saveHotel, saveHotelCriteria,
+    settle(i) {
+      const z = settlements(balances().bal)[i];
+      if (!z) return;
+      session.bundle.kosten.push({ id: uid(), typ: 'ausgleich', datum: new Date().toISOString().slice(0, 10), etappe: '', kategorie: 'Ausgleich',
+        beschreibung: `Ausgleich ${z.von} an ${z.an}`, betrag: z.chf, waehrung: 'CHF', bezahltVon: z.von, an: z.an });
+      setDirty(true); afterCostChange();
+    },
+    setMembers() {
+      const list = [...new Set($('cost-members').value.split(',').map(x => x.trim()).filter(x => x && x !== 'Gemeinsam'))];
+      if (!list.length) return showToast('Mindestens eine Person eintragen.');
+      session.bundle.personen = list; setDirty(true); afterCostChange();
+    },
+    modusChanged() {
+      const m = (document.querySelector('#cost-form input[name=modus]:checked') || {}).value;
+      document.querySelectorAll('#cost-form .cost-wert').forEach(el => { el.style.display = m === 'gleich' ? 'none' : ''; if (m === 'betraege' && el.value === '1') el.value = ''; if (m === 'anteile' && el.value === '') el.value = '1'; });
+    },
+    lokalChanged(id) {
+      const l = LOKALE.find(x => x.id === id);
+      const f = $('cost-form');
+      if (!l || !f) return;
+      if (!f.beschreibung.value) f.beschreibung.value = `${(LOKAL_ARTEN[l.art] || {}).label || ''} ${l.name}`.trim();
+      if (l.stage) f.etappe.value = l.stage;
+      if (!f.ort.value) f.ort.value = l.ort || '';
+      f.kategorie.value = catForArt(l.art);
+      if (!f.datum.value || f.datum.value === new Date().toISOString().slice(0, 10)) f.datum.value = stageDate(l.stage) || f.datum.value;
+    },
+    hereCoords() {
+      if (!navigator.geolocation) return showToast('Standort wird nicht unterstützt.');
+      navigator.geolocation.getCurrentPosition(p => {
+        $('cost-form').coords.value = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`;
+      }, e => showToast('Standort nicht verfügbar: ' + e.message), { enableHighAccuracy: true, timeout: 10000 });
+    },
+    showCostOnMap(id) {
+      const k = session.bundle.kosten.find(x => x.id === id), c = k && costCoords(k);
+      if (!c) return;
+      $('modal-costs').classList.add('hidden');
+      selectFilter('costs');
+      MapEngine.flyTo(c.coords, 15, true);
+    },
     setRate(c, v) { session.bundle.kurse[c] = Number(v) || 0; setDirty(true); renderCosts(); },
-    editCost(id) { editId = id; renderCosts(); },
-    cancelEdit() { editId = null; renderCosts(); },
+    editCost(id, open) { editId = id; draft = null; if (open) openCosts(true); else renderCosts(); },
+    cancelEdit() { editId = null; draft = null; renderCosts(); },
     deleteCost(id) {
       const k = session.bundle.kosten.find(x => x.id === id);
       if (!k || !confirm(`Eintrag «${k.beschreibung || k.kategorie}» löschen?`)) return;
       session.bundle.kosten = session.bundle.kosten.filter(x => x.id !== id);
       setDirty(true);
-      renderCosts();
+      afterCostChange();
     }
   };
 
