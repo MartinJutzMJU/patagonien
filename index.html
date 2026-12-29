@@ -230,6 +230,9 @@
     }
 
     .hotel-in { display:block; width:100%; margin-top:3px; padding:6px 8px; border-radius:10px; font-size:12px; background:var(--surface-solid, #1c1c1e); color:var(--text); border:1px solid var(--hairline); }
+    .pin-plan { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 9999px; font-size: 12px; font-weight: 700; color: #fff; border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+    .pin-plan-stop { width: 20px; height: 20px; font-size: 11px; background: #1c1c1e; border: 1.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); border-radius: 9999px; }
+    body.map-picking #map-container { outline: 3px solid #0A84FF; outline-offset: -3px; }
     .pin-anreise { width: 26px; height: 26px; border-radius: 9999px; font-size: 13px; background: #2a1736; border: 1.5px solid #BF5AF2; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
     .pin-anreise-mid { width: 30px; height: 30px; font-size: 15px; background: #BF5AF2; border-color: #fff; }
     .pin-food {
@@ -1550,6 +1553,7 @@
             // langsamen oder fehlenden Kacheln zu spät oder gar nicht.
             const ready = () => {
               this.addMapLibreRouteLayers();
+              if (this.planGeo) this.drawPlan(this.planGeo, this.planItems);
               this.drawSection();
               this.drawOverlay();
               if (!this.markers.length) this.mountAllMarkers();
@@ -1757,6 +1761,48 @@
         }
         this.mountLayer('anreise', anreiseMarkers());
       },
+      /* Reiseplanung (Admin): Tagesrouten farbig, ohne berechnete Route gestrichelt; nur im Filter «Planung» sichtbar. */
+      drawPlan(geo, items) {
+        if (!this.map) return;
+        this.planGeo = geo || { type: 'FeatureCollection', features: [] };
+        this.planItems = items || [];
+        if (this.mode === 'maplibre') {
+          const src = this.map.getSource('plan');
+          if (src) src.setData(this.planGeo);
+          else if (this.map.getSource('patagonia-route')) {
+            this.map.addSource('plan', { type: 'geojson', data: this.planGeo });
+            const L0 = { 'line-cap': 'round', 'line-join': 'round' };
+            this.map.addLayer({ id: 'plan-casing', type: 'line', source: 'plan', layout: L0, paint: { 'line-color': '#000', 'line-width': 7, 'line-opacity': 0.3 } });
+            this.map.addLayer({ id: 'plan-line', type: 'line', source: 'plan', filter: ['==', ['get', 'routed'], true], layout: L0, paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'hl'], true], 6, 4] } });
+            this.map.addLayer({ id: 'plan-gerade', type: 'line', source: 'plan', filter: ['!=', ['get', 'routed'], true], paint: { 'line-color': ['get', 'c'], 'line-width': 3, 'line-dasharray': [1.5, 1.5] } });
+          }
+        } else if (this.mode === 'leaflet') {
+          if (this.planLL) this.map.removeLayer(this.planLL);
+          this.planLL = L.layerGroup(this.planGeo.features.map(f => L.polyline(f.geometry.coordinates.map(c => [c[1], c[0]]),
+            { color: f.properties.c, weight: f.properties.hl ? 6 : 4, opacity: 0.95, dashArray: f.properties.routed ? null : '6, 6' })));
+        }
+        this.mountLayer('plan', this.planItems);
+        this.setPlanVisible(appState.activeFilter === 'plan');
+      },
+      setPlanVisible(v) {
+        if (!this.map) return;
+        if (this.mode === 'maplibre') ['plan-casing', 'plan-line', 'plan-gerade'].forEach(id => { if (this.map.getLayer(id)) this.map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); });
+        else if (this.planLL) { if (v) this.planLL.addTo(this.map); else this.map.removeLayer(this.planLL); }
+      },
+      // Einen Punkt auf der Karte wählen (nächster Klick), Rückgabe [lon, lat]
+      pickOnce(cb) {
+        if (!this.map) return;
+        const el = this.mode === 'maplibre' ? this.map.getCanvas() : document.getElementById('map-container');
+        el.style.cursor = 'crosshair';
+        document.body.classList.add('map-picking');
+        this.map.once('click', e => {
+          el.style.cursor = '';
+          document.body.classList.remove('map-picking');
+          const ll = e.lngLat || e.latlng;
+          cb([Math.round(ll.lng * 1e5) / 1e5, Math.round(ll.lat * 1e5) / 1e5]);
+        });
+      },
+
       addAnreiseLayers(data) {
         const before = this.map.getLayer('route-asphalt') ? 'route-asphalt' : undefined;
         this.map.addSource('anreise', { type: 'geojson', data: data || anreiseGeoJSON() });
@@ -1978,6 +2024,7 @@
           const el = document.createElement('div');
           el.className = 'map-pin ' + (it.cls || 'pin-food');
           el.textContent = it.icon;
+          if (it.bg) el.style.background = it.bg;
           this.addDomMarker(type, type, it.id, it.coords, el, { badge: it.badge, title: it.title, sub: it.sub, photo: null }, it.onclick);
         });
         this.applyFilter(appState.activeFilter);
@@ -2026,7 +2073,8 @@
         appState.activeFilter = filterKey;
         this.markers.forEach(m => {
           let show = false;
-          if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs';
+          if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs' && m.layer !== 'plan';
+          else if (filterKey === 'plan') show = m.layer === 'plan';
           else if (filterKey === 'hotels') show = m.layer === 'hotels';
           else if (filterKey === 'anreise') show = m.layer === 'anreise';
           else if (filterKey === 'costs') show = m.layer === 'costs';
@@ -2037,6 +2085,7 @@
           else if (filterKey === 'photos') show = m.layer === 'photos';
           m.filterShow = show;
         });
+        this.setPlanVisible(filterKey === 'plan');
         this.recluster();
       },
 
@@ -2087,12 +2136,12 @@
           if (used.has(a)) return;
           used.add(a);
           const group = [a];
-          // Anreise-Pins nie bündeln: sie liegen oft weit weg und zeigen das Verkehrsmittel
-          if (a.m.type === 'anreise') { a.m.el.style.display = 'flex'; return; }
+          // Anreise- und Planungs-Pins nie bündeln: sie zeigen Verkehrsmittel bzw. Tagesziele
+          if (a.m.type === 'anreise' || a.m.type === 'plan') { a.m.el.style.display = 'flex'; return; }
           // Ein aktiver Pin (offene Etappe/Story) bleibt immer einzeln sichtbar
           if (!a.m.el.classList.contains('is-active')) {
             vis.forEach(b => {
-              if (used.has(b) || b.m.type === 'anreise' || b.m.el.classList.contains('is-active')) return;
+              if (used.has(b) || b.m.type === 'anreise' || b.m.type === 'plan' || b.m.el.classList.contains('is-active')) return;
               const dx = a.p.x - b.p.x, dy = a.p.y - b.p.y;
               if (dx * dx + dy * dy < r2) { used.add(b); group.push(b); }
             });
@@ -2249,7 +2298,9 @@
       { key: 'photos',  label: 'Fotos' },
       { key: 'anreise', get label() { return !TRIP.features.anreise ? 'Anreise (0)' : (IS_ADMIN && !ANREISE.length ? 'Anreise' : `Anreise (${ANREISE.length})`); } },
       { key: 'hotels',  get label() { return TRIP.features.hotels ? `Hotels (${visibleStays().length})` : 'Hotels (0)'; } },
-      { key: 'costs',   get label() { return `Kosten (${COST_PINS.length})`; } }
+      { key: 'costs',   get label() { return `Kosten (${COST_PINS.length})`; } },
+      // Reiseplanung mit KI: nur im Admin (öffentlich «(0)» und damit ausgeblendet)
+      { key: 'plan',    get label() { return IS_ADMIN ? '🧭 Planung' : 'Planung (0)'; } }
     ];
 
     function renderFilterBars() {
@@ -2275,6 +2326,7 @@
       renderFilterBars();
       MapEngine.applyFilter(key);
       if (key === 'hotels') openHotels();
+      if (key === 'plan' && window.AdminApp.openPlanner) AdminApp.openPlanner();
       if (key === 'anreise') { openAnreise(); const pts = ANREISE.flatMap(anreisePts); if (pts.length) setTimeout(() => MapEngine.fitPts(pts, 7), 80); }
       if (key === 'photos') showToast('Fotos an ihrem Aufnahmeort — Gruppen antippen zum Hineinzoomen');
     }
@@ -2412,6 +2464,7 @@
       else if (drawerCtx.type === 'story') openStory((drawerCtx.index + dir + STORYLINES.length) % STORYLINES.length);
       else if (drawerCtx.type === 'food') openRestaurant((drawerCtx.index + dir + RESTAURANTS.length) % RESTAURANTS.length);
       else if (drawerCtx.type === 'border') openBorder((drawerCtx.index + dir + BORDERS.length) % BORDERS.length);
+      else if (drawerCtx.type === 'plan' && window.AdminApp.planStep) AdminApp.planStep(dir);
     }
 
     function berryHtml(n) {
@@ -4724,12 +4777,12 @@
       loadAnreise();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=10';
+        s.src = 'admin/admin.js?v=12';
         document.body.appendChild(s);
       }
     };
     // Platzhalter, bis admin/admin.js geladen ist (im freien Zugang nie)
-    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {}, editAnreise() {} };
+    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {}, editAnreise() {}, openPlanner() {} };
   </script>
 </body>
 </html>

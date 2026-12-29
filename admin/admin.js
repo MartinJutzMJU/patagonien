@@ -1931,7 +1931,483 @@
   }
 
   /* ---------------- Start ---------------- */
+  /* ---------------- Reiseplanung mit KI (Admin, privat im verschlüsselten Bündel) ----------------
+     Wunsch (Art, Verkehrsmittel, Ziele, Aktivitäten, Attraktionen) -> Vorschlag von Claude (strukturierte Ausgabe)
+     -> Tage mit Tagesziel und Zwischenzielen bearbeiten (Suche oder Wahl auf der Karte) -> Routen über OSRM (OpenStreetMap). */
+  const PLAN_ART = { rundreise: 'Rundreise', oneway: 'One-Way', stern: 'Sternfahrt' };
+  const PLAN_MITTEL = {
+    motorrad: ['🏍️', 'Motorrad', 'car'], auto: ['🚗', 'Auto', 'car'], wohnmobil: ['🚐', 'Wohnmobil', 'car'],
+    velo: ['🚲', 'Velo', 'bike'], ebike: ['⚡', 'E-Bike', 'bike'], fuss: ['🥾', 'Zu Fuss', 'foot'], oev: ['🚆', 'Zug & ÖV', null]
+  };
+  const PLAN_AKT = ['Wandern', 'Natur & Parks', 'Pässe & Kurven', 'Strände & Küste', 'Kultur & Geschichte', 'Städte', 'Kulinarik', 'Wein & Bier',
+    'Fotografie', 'Märkte', 'Wellness', 'Abenteuer & Sport', 'Mit Kindern'];
+  const PLAN_UNTERKUNFT = { hotel: 'Hotel', bnb: 'B&B / Gästehaus', camping: 'Camping', huette: 'Hütte', egal: 'egal' };
+  const PLAN_TEMPO = { gemuetlich: 'gemütlich', normal: 'normal', sportlich: 'sportlich' };
+  const PLAN_STOP = { attraktion: '🏛️', aussicht: '📸', natur: '🌿', pause: '☕', aktivitaet: '🥾', essen: '🍽️', ort: '•' };
+  const PLAN_COLORS = ['#FF375F', '#FF9F0A', '#FFD60A', '#30D158', '#64D2FF', '#0A84FF', '#5E5CE6', '#BF5AF2'];
+  const PLAN_MODEL = 'claude-opus-5-5';
+  const PLAN_SDK = 'https://esm.sh/@anthropic-ai/sdk@1.25.0';
+  let planUi = { tab: 'wunsch', open: null, busy: false, chars: 0, keyOpen: false, routing: false };
+
+  function planState() {
+    const b = session.bundle;
+    b.planung = b.planung || {};
+    b.planung.wunsch = {
+      art: 'rundreise', mittel: 'auto', start: '', ziel: '', von: '', tage: 7, tagesKm: 250, tempo: 'normal',
+      regionen: '', aktivitaeten: [], attraktionen: '', unterkunft: 'hotel', personen: members().length, hinweise: '',
+      ...(b.planung.wunsch || {})
+    };
+    return b.planung;
+  }
+  const ORT_SCHEMA = { type: 'object', additionalProperties: false, required: ['name', 'lat', 'lon'],
+    properties: { name: { type: 'string' }, lat: { type: 'number' }, lon: { type: 'number' } } };
+  const PLAN_SCHEMA = {
+    type: 'object', additionalProperties: false, required: ['titel', 'zusammenfassung', 'start', 'tage'],
+    properties: {
+      titel: { type: 'string' }, zusammenfassung: { type: 'string' }, start: ORT_SCHEMA,
+      tage: { type: 'array', items: {
+        type: 'object', additionalProperties: false,
+        required: ['titel', 'ziel', 'zwischenziele', 'km', 'fahrzeit', 'highlights', 'aktivitaeten', 'uebernachtung', 'notiz'],
+        properties: {
+          titel: { type: 'string' }, ziel: ORT_SCHEMA,
+          zwischenziele: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'lat', 'lon', 'art'],
+            properties: { name: { type: 'string' }, lat: { type: 'number' }, lon: { type: 'number' },
+              art: { type: 'string', enum: Object.keys(PLAN_STOP) } } } },
+          km: { type: 'number' }, fahrzeit: { type: 'string' },
+          highlights: { type: 'array', items: { type: 'string' } }, aktivitaeten: { type: 'array', items: { type: 'string' } },
+          uebernachtung: { type: 'string' }, notiz: { type: 'string' }
+        }
+      } }
+    }
+  };
+  const PLAN_SYSTEM = `Du planst Reisen für eine kleine Gruppe und antwortest auf Deutsch (Schweizer Rechtschreibung, «ss» statt «ß»).
+Erstelle einen Tagesplan, der zum Wunsch passt: realistische Tagesdistanzen für das Verkehrsmittel und das Tempo, Zeit für die gewünschten Aktivitäten und Attraktionen, sinnvolle Reihenfolge ohne unnötige Umwege.
+Jeder Tag endet am Übernachtungsort («ziel»); der Tag beginnt am Ziel des Vortags, Tag 1 am Start. Bei einer Rundreise endet der letzte Tag am Start. Bei einer Sternfahrt bleibt das Ziel jeden Tag der Standort, die Ausflüge sind Zwischenziele. Ein Ruhetag hat das gleiche Ziel wie der Vortag und 0 km.
+Zwischenziele sind konkrete Orte unterwegs (Attraktion, Aussichtspunkt, Pause, Aktivität, Essen), höchstens fünf pro Tag, in Fahrreihenfolge.
+Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die Attraktion. «km» ist die geschätzte Tagesdistanz, «fahrzeit» z. B. «3 h 30».
+«highlights» und «aktivitaeten» kurz und konkret; «uebernachtung» nennt eine passende Art und Lage, kein erfundenes Hotel. «notiz» für praktische Hinweise (Fähre, Pass offen, Reservation nötig), sonst leer.`;
+
+  function planPrompt(w) {
+    const m = PLAN_MITTEL[w.mittel] || PLAN_MITTEL.auto;
+    return [
+      `Reiseart: ${PLAN_ART[w.art] || w.art}`,
+      `Verkehrsmittel: ${m[1]}`,
+      `Start: ${w.start}`,
+      w.art === 'oneway' && w.ziel ? `Ziel: ${w.ziel}` : '',
+      w.von ? `Beginn: ${w.von}` : '',
+      `Anzahl Tage: ${w.tage}`,
+      w.tagesKm ? `Höchstens etwa ${w.tagesKm} km pro Tag` : '',
+      `Tempo: ${PLAN_TEMPO[w.tempo] || w.tempo}`,
+      `Personen: ${w.personen}`,
+      w.regionen ? `Gewünschte Ziele und Regionen: ${w.regionen}` : '',
+      (w.aktivitaeten || []).length ? `Gewünschte Aktivitäten: ${w.aktivitaeten.join(', ')}` : '',
+      w.attraktionen ? `Zu besichtigende Attraktionen: ${w.attraktionen}` : '',
+      `Unterkunft: ${PLAN_UNTERKUNFT[w.unterkunft] || w.unterkunft}`,
+      w.hinweise ? `Weitere Wünsche: ${w.hinweise}` : ''
+    ].filter(Boolean).join('\n');
+  }
+  const okCoord = o => o && Number.isFinite(+o.lat) && Number.isFinite(+o.lon) && Math.abs(+o.lat) <= 90 && Math.abs(+o.lon) <= 180;
+  const toOrt = o => (okCoord(o) ? { name: String(o.name || '').trim() || 'Ort', coords: [Math.round(+o.lon * 1e5) / 1e5, Math.round(+o.lat * 1e5) / 1e5] } : null);
+  function normalizePlan(out) {
+    return {
+      titel: String(out.titel || ''), zusammenfassung: String(out.zusammenfassung || ''), start: toOrt(out.start),
+      tage: (out.tage || []).map(d => ({
+        id: uid(), titel: String(d.titel || ''), ziel: toOrt(d.ziel),
+        zwischen: (d.zwischenziele || []).map(z => ({ id: uid(), art: PLAN_STOP[z.art] ? z.art : 'ort', ...toOrt(z) })).filter(z => z.coords),
+        kiKm: Math.round(Number(d.km) || 0), fahrzeit: String(d.fahrzeit || ''),
+        highlights: (d.highlights || []).map(String), aktivitaeten: (d.aktivitaeten || []).map(String),
+        uebernachtung: String(d.uebernachtung || ''), notiz: String(d.notiz || '')
+      }))
+    };
+  }
+
+  async function planAi() {
+    const p = planState(), w = p.wunsch;
+    if (!session.bundle.anthropicKey) { planUi.keyOpen = true; renderPlanner(); return showToast('Bitte zuerst den Claude-API-Schlüssel eintragen.'); }
+    if (!String(w.start).trim()) return showToast('Bitte den Startort angeben.');
+    if (p.vorschlag && !confirm('Einen neuen Vorschlag erstellen? Der bisherige Plan mit deinen Änderungen wird ersetzt.')) return;
+    planUi.busy = true; planUi.chars = 0; renderPlanner();
+    let Anthropic = null;
+    try {
+      ({ default: Anthropic } = await import(PLAN_SDK));
+      // Eigener Schlüssel, nur in diesem Browser verwendet (liegt verschlüsselt im Bündel)
+      const client = new Anthropic({ apiKey: session.bundle.anthropicKey, dangerouslyAllowBrowser: true });
+      const stream = client.beta.messages.stream({
+        model: PLAN_MODEL,
+        max_tokens: 64000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'high', format: { type: 'json_schema', schema: PLAN_SCHEMA } },
+        system: PLAN_SYSTEM,
+        messages: [{ role: 'user', content: planPrompt(w) }]
+      });
+      stream.on('text', t => { planUi.chars += t.length; const el = $('plan-progress'); if (el) el.textContent = `Schreibt den Plan … ${Math.round(planUi.chars / 100) / 10}k Zeichen`; });
+      const msg = await stream.finalMessage();
+      if (msg.stop_reason === 'refusal') throw new Error('Claude hat die Anfrage abgelehnt. Wunsch anders formulieren.');
+      if (msg.stop_reason === 'max_tokens') throw new Error('Die Antwort war zu lang. Weniger Tage oder weniger Details wählen.');
+      const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
+      const plan = normalizePlan(JSON.parse(text));
+      if (!plan.tage.length) throw new Error('Der Vorschlag enthält keine Tage.');
+      p.vorschlag = plan; p.stand = new Date().toISOString(); p.modell = msg.model;
+      planUi.busy = false; planUi.tab = 'plan'; planUi.open = 0;
+      markChanged(); renderPlanner(); drawPlanMap(true);
+      planRouteAll();
+    } catch (e) {
+      planUi.busy = false; renderPlanner();
+      let m = e && e.message || String(e);
+      if (Anthropic && e instanceof Anthropic.AuthenticationError) m = 'Der API-Schlüssel ist ungültig.';
+      else if (Anthropic && e instanceof Anthropic.PermissionDeniedError) m = 'Der Schlüssel hat keinen Zugriff auf dieses Modell.';
+      else if (Anthropic && e instanceof Anthropic.RateLimitError) m = 'Zu viele Anfragen. Bitte in einer Minute nochmals.';
+      else if (Anthropic && e instanceof Anthropic.APIConnectionError) m = 'Keine Verbindung zur Claude-API.';
+      else if (Anthropic && e instanceof Anthropic.APIError) m = `Claude-API: ${e.status || ''} ${m}`;
+      showToast('Vorschlag fehlgeschlagen: ' + m);
+    }
+  }
+
+  /* Routen: OSRM auf routing.openstreetmap.de (Auto-, Velo- und Fussprofil; Motorrad und Wohnmobil fahren mit dem Autoprofil).
+     Zug & ÖV: gerade Linien. Die Geometrie wird ausgedünnt, damit das Bündel klein bleibt. */
+  function dayPoints(v, i) {
+    const d = v.tage[i], prev = i ? v.tage[i - 1].ziel : v.start;
+    return [prev, ...(d.zwischen || []), d.ziel].filter(x => x && Array.isArray(x.coords));
+  }
+  function thin(coords, max = 300) {
+    const step = Math.max(1, Math.ceil(coords.length / max));
+    const out = coords.filter((c, i) => i % step === 0 || i === coords.length - 1);
+    return out.map(c => [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5]);
+  }
+  async function planRouteDay(i) {
+    const p = planState(), v = p.vorschlag, d = v && v.tage[i];
+    if (!d) return;
+    const pts = dayPoints(v, i);
+    const prof = (PLAN_MITTEL[p.wunsch.mittel] || PLAN_MITTEL.auto)[2];
+    const same = pts.length === 2 && distM(pts[0].coords, pts[1].coords) < 50;
+    if (pts.length < 2 || same) { d.route = null; d.routeKm = 0; d.routeMin = 0; return; }
+    if (!prof) {
+      d.route = null; d.routeMin = null;
+      d.routeKm = Math.round(pts.slice(1).reduce((a, x, k) => a + distM(pts[k].coords, x.coords), 0) / 1000);
+      return;
+    }
+    const url = `https://routing.openstreetmap.de/routed-${prof}/route/v1/driving/${pts.map(x => x.coords.join(',')).join(';')}?overview=full&geometries=geojson`;
+    const r = await fetch(url);
+    const j = await r.json();
+    if (j.code !== 'Ok' || !j.routes || !j.routes[0]) throw new Error(j.message || j.code || 'keine Route');
+    d.route = thin(j.routes[0].geometry.coordinates);
+    d.routeKm = Math.round(j.routes[0].distance / 1000);
+    d.routeMin = Math.round(j.routes[0].duration / 60);
+  }
+  async function planRouteAll(only) {
+    const p = planState(), v = p.vorschlag;
+    if (!v || planUi.routing) return;
+    planUi.routing = true; renderPlanner();
+    const idx = only || v.tage.map((_, i) => i);
+    let fail = 0;
+    for (const i of idx) {
+      try { await planRouteDay(i); } catch (e) { fail++; }
+      drawPlanMap(false);
+      await new Promise(r => setTimeout(r, 400)); // öffentlicher Dienst: nicht drängeln
+    }
+    planUi.routing = false;
+    markChanged(); renderPlanner(); drawPlanMap(false);
+    if (fail) showToast(`${fail} ${fail === 1 ? 'Tag' : 'Tage'} ohne Route (Dienst nicht erreichbar oder kein Weg). Gerade Linie gezeigt.`);
+  }
+  // Nach einer Änderung an Tag i: Tag i und der Folgetag (sein Start ist das Ziel von Tag i)
+  let planRouteTimer = null;
+  function planChanged(i) {
+    markChanged(); renderPlanner(); drawPlanMap(false);
+    const v = planState().vorschlag;
+    if (!v || i == null) return;
+    clearTimeout(planRouteTimer);
+    planRouteTimer = setTimeout(() => planRouteAll([i, i + 1].filter(k => k < v.tage.length)), 600);
+  }
+
+  function drawPlanMap(fit) {
+    const p = planState(), v = p.vorschlag;
+    if (!v) { MapEngine.drawPlan(null, []); return; }
+    const features = [], items = [], seen = {};
+    v.tage.forEach((d, i) => {
+      const c = PLAN_COLORS[i % PLAN_COLORS.length];
+      const pts = dayPoints(v, i);
+      const coords = d.route && d.route.length > 1 ? d.route : pts.map(x => x.coords);
+      if (coords.length > 1) features.push({ type: 'Feature', properties: { c, routed: !!(d.route && d.route.length > 1), hl: planUi.open === i, day: i }, geometry: { type: 'LineString', coordinates: coords } });
+      (d.zwischen || []).forEach(z => items.push({ id: 'pz-' + z.id, coords: z.coords, icon: PLAN_STOP[z.art] || '•', cls: 'pin-plan-stop',
+        badge: `Tag ${i + 1} · Zwischenziel`, title: z.name, sub: d.titel, onclick: () => planFocus(i) }));
+      if (d.ziel) {
+        const key = d.ziel.coords.map(x => x.toFixed(3)).join(',');
+        if (seen[key]) { seen[key].icon += ',' + (i + 1); seen[key].sub += ` · Tag ${i + 1}`; return; }
+        seen[key] = { id: 'pd-' + d.id, coords: d.ziel.coords, icon: String(i + 1), cls: 'pin-plan', bg: c,
+          badge: `Tag ${i + 1} · Tagesziel`, title: d.ziel.name, sub: d.titel, onclick: () => planFocus(i) };
+        items.push(seen[key]);
+      }
+    });
+    if (v.start && !seen[v.start.coords.map(x => x.toFixed(3)).join(',')]) items.push({ id: 'pd-start', coords: v.start.coords, icon: '🏁', cls: 'pin-plan', bg: '#1c1c1e', badge: 'Start', title: v.start.name, sub: v.titel, onclick: () => planFocus(0) });
+    MapEngine.drawPlan({ type: 'FeatureCollection', features }, items);
+    if (fit) {
+      const all = features.flatMap(f => f.geometry.coordinates).concat(items.map(x => x.coords));
+      if (all.length) MapEngine.fitPts(all, 10);
+    }
+  }
+  function planFocus(i) {
+    planUi.tab = 'plan'; planUi.open = i;
+    if (!document.getElementById('photo-drawer').classList.contains('open') || drawerCtx.type !== 'plan') openPlanner();
+    else renderPlanner();
+    drawPlanMap(false);
+    const v = planState().vorschlag, d = v && v.tage[i];
+    if (d) MapEngine.fitPts((d.route && d.route.length ? d.route : dayPoints(v, i).map(x => x.coords)), 12);
+    setTimeout(() => { const el = $('plan-day-' + i); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80);
+  }
+
+  // Ort suchen (Nominatim) oder auf der Karte wählen (Name per Rückwärtssuche)
+  async function geocode(q) {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'de' } });
+    const j = await r.json();
+    return j[0] ? { name: String(j[0].name || j[0].display_name.split(',')[0]), coords: [Math.round(+j[0].lon * 1e5) / 1e5, Math.round(+j[0].lat * 1e5) / 1e5] } : null;
+  }
+  async function reverseName(c) {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&lat=${c[1]}&lon=${c[0]}`, { headers: { 'Accept-Language': 'de' } });
+      const j = await r.json();
+      const a = j.address || {};
+      return a.city || a.town || a.village || a.hamlet || a.municipality || j.name || (j.display_name || '').split(',')[0] || 'Punkt';
+    } catch (e) { return 'Punkt'; }
+  }
+  // Ziel: { day, what: 'ziel' | 'stop' | 'start' }
+  function planApplyOrt(target, ort) {
+    const v = planState().vorschlag;
+    if (!v || !ort) return;
+    if (target.what === 'start') v.start = ort;
+    else if (target.what === 'ziel') v.tage[target.day].ziel = ort;
+    else {
+      // dort einfügen, wo der Umweg am kleinsten ist
+      const v0 = v.tage[target.day], z = v0.zwischen;
+      const a0 = target.day ? v.tage[target.day - 1].ziel : v.start;
+      const seq = [a0, ...z, v0.ziel].map(x => (x && x.coords) || null);
+      let best = z.length, cost = Infinity;
+      for (let k = 0; k <= z.length; k++) {
+        const a = seq[k], b = seq[k + 1];
+        const c = a && b ? distM(a, ort.coords) + distM(ort.coords, b) - distM(a, b) : a ? distM(a, ort.coords) : b ? distM(ort.coords, b) : 0;
+        if (c < cost) { cost = c; best = k; }
+      }
+      z.splice(best, 0, { id: uid(), art: 'ort', ...ort });
+    }
+    planUi.open = target.day || 0;
+    planChanged(target.what === 'start' ? 0 : target.day);
+  }
+  async function planSearch(day, what) {
+    const inp = $(`plan-q-${what}-${day}`);
+    const q = inp && inp.value.trim();
+    if (!q) return showToast('Bitte einen Ort eingeben.');
+    const ort = await geocode(q).catch(() => null);
+    if (!ort) return showToast(`«${q}» nicht gefunden.`);
+    planApplyOrt({ day, what }, ort);
+  }
+  function planPick(day, what) {
+    showToast(what === 'stop' ? 'Auf der Karte tippen: Zwischenziel' : what === 'start' ? 'Auf der Karte tippen: Start' : `Auf der Karte tippen: Ziel Tag ${day + 1}`);
+    MapEngine.pickOnce(async c => planApplyOrt({ day, what }, { name: await reverseName(c), coords: c }));
+  }
+
+  function planGpx() {
+    const v = planState().vorschlag;
+    if (!v) return;
+    const x = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const wpt = (o, t) => `<wpt lat="${o.coords[1]}" lon="${o.coords[0]}"><name>${x(o.name)}</name>${t ? `<type>${x(t)}</type>` : ''}</wpt>`;
+    const w = [v.start && wpt(v.start, 'Start'), ...v.tage.flatMap((d, i) => [...(d.zwischen || []).map(z => wpt(z, `Tag ${i + 1}`)), d.ziel && wpt(d.ziel, `Ziel Tag ${i + 1}`)])].filter(Boolean);
+    const trk = v.tage.map((d, i) => {
+      const pts = d.route && d.route.length > 1 ? d.route : dayPoints(v, i).map(o => o.coords);
+      return `<trk><name>${x(`Tag ${i + 1}: ${d.titel}`)}</name><trkseg>${pts.map(c => `<trkpt lat="${c[1]}" lon="${c[0]}"/>`).join('')}</trkseg></trk>`;
+    });
+    const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="${x(TRIP.title)}" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>${x(v.titel)}</name></metadata>${w.join('')}${trk.join('')}</gpx>`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
+    a.download = `Planung_${TRIP.id}.gpx`;
+    a.click();
+  }
+
+  function fmtMin(m) { if (!m) return ''; const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h ${String(r).padStart(2, '0')}` : `${r} min`; }
+  function planDate(i) {
+    const w = planState().wunsch;
+    if (!w.von) return '';
+    const d = new Date(w.von + 'T12:00:00'); d.setDate(d.getDate() + i);
+    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+  }
+  function planerHtml() {
+    const p = planState(), w = p.wunsch, v = p.vorschlag;
+    const pill = (on, label, click) => `<button type="button" onclick="${click}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${on ? 'bg-[#0A84FF] text-white' : ''}" style="${on ? '' : 'background:var(--pill-res-bg);'}">${label}</button>`;
+    const lab = 'text-xs block';
+    const inp = (key, val, ph, type = 'text', extra = '') => `<input type="${type}" value="${esc(val ?? '')}" placeholder="${esc(ph)}" onchange="AdminApp.planSet('${key}', this.value)" class="admin-input mt-1" ${extra} />`;
+    const tabs = `<div class="flex gap-1.5">${pill(planUi.tab === 'wunsch', '1 · Wunsch', "AdminApp.planTab('wunsch')")}${pill(planUi.tab === 'plan', `2 · Vorschlag${v ? ` (${v.tage.length} Tage)` : ''}`, "AdminApp.planTab('plan')")}</div>`;
+    const keyCard = (!session.bundle.anthropicKey || planUi.keyOpen) ? `
+      <div class="p-3 rounded-xl space-y-2" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+        <div class="text-xs font-semibold">Claude-API-Schlüssel</div>
+        <p class="text-[11px] leading-snug" style="color:var(--text-muted);">Für die Vorschläge braucht es einen eigenen Schlüssel aus der Claude Console (console.anthropic.com → API Keys). Er wird verschlüsselt im Admin-Bündel gespeichert und nur von diesem Browser direkt an die Claude-API geschickt. Ein Vorschlag kostet je nach Länge etwa 0.20–1 USD (Modell Claude Opus 5.5).</p>
+        <div class="flex gap-2"><input id="plan-key" type="password" autocomplete="off" placeholder="sk-ant-…" class="admin-input" /><button type="button" onclick="AdminApp.planKey(document.getElementById('plan-key').value)" class="admin-btn">Speichern</button></div>
+        ${session.bundle.anthropicKey ? `<button type="button" onclick="AdminApp.planKey('')" class="text-[11px] text-[#ff453a]">Schlüssel entfernen</button>` : ''}
+      </div>` : `<button type="button" onclick="AdminApp.planUiSet('keyOpen', true)" class="text-[11px]" style="color:var(--text-muted);">🔑 API-Schlüssel hinterlegt · ändern</button>`;
+    let body;
+    if (planUi.tab === 'wunsch') {
+      body = `
+        <div class="space-y-3">
+          <div><span class="${lab}" style="color:var(--text-muted);">Reiseart</span><div class="flex flex-wrap gap-1.5 mt-1">${Object.entries(PLAN_ART).map(([k, l]) => pill(w.art === k, l, `AdminApp.planSet('art','${k}')`)).join('')}</div></div>
+          <div><span class="${lab}" style="color:var(--text-muted);">Verkehrsmittel</span><div class="flex flex-wrap gap-1.5 mt-1">${Object.entries(PLAN_MITTEL).map(([k, m]) => pill(w.mittel === k, `${m[0]} ${m[1]}`, `AdminApp.planSet('mittel','${k}')`)).join('')}</div></div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="${lab} ${w.art === 'oneway' ? '' : 'col-span-2'}" style="color:var(--text-muted);">${w.art === 'stern' ? 'Standort' : 'Start'}${inp('start', w.start, 'z. B. Zürich')}</label>
+            ${w.art === 'oneway' ? `<label class="${lab}" style="color:var(--text-muted);">Ziel${inp('ziel', w.ziel, 'z. B. Lissabon')}</label>` : ''}
+            <label class="${lab}" style="color:var(--text-muted);">Beginn${inp('von', w.von, '', 'date')}</label>
+            <label class="${lab}" style="color:var(--text-muted);">Tage${inp('tage', w.tage, '7', 'number', 'min="1" max="60"')}</label>
+            <label class="${lab}" style="color:var(--text-muted);">Höchstens km pro Tag${inp('tagesKm', w.tagesKm, 'egal', 'number', 'min="0" step="10"')}</label>
+            <label class="${lab}" style="color:var(--text-muted);">Personen${inp('personen', w.personen, '2', 'number', 'min="1" max="30"')}</label>
+          </div>
+          <div><span class="${lab}" style="color:var(--text-muted);">Tempo</span><div class="flex flex-wrap gap-1.5 mt-1">${Object.entries(PLAN_TEMPO).map(([k, l]) => pill(w.tempo === k, l, `AdminApp.planSet('tempo','${k}')`)).join('')}</div></div>
+          <label class="${lab}" style="color:var(--text-muted);">Ziele und Regionen<textarea rows="2" onchange="AdminApp.planSet('regionen', this.value)" class="admin-input mt-1" placeholder="z. B. Normandie, Bretagne, Côte de Granit Rose">${esc(w.regionen)}</textarea></label>
+          <div><span class="${lab}" style="color:var(--text-muted);">Aktivitäten</span><div class="flex flex-wrap gap-1.5 mt-1">${PLAN_AKT.map(a => pill((w.aktivitaeten || []).includes(a), esc(a), `AdminApp.planAkt(${esc(JSON.stringify(a))})`)).join('')}</div></div>
+          <label class="${lab}" style="color:var(--text-muted);">Attraktionen, die wir sehen wollen<textarea rows="2" onchange="AdminApp.planSet('attraktionen', this.value)" class="admin-input mt-1" placeholder="z. B. Mont-Saint-Michel, Étretat, Carnac">${esc(w.attraktionen)}</textarea></label>
+          <div><span class="${lab}" style="color:var(--text-muted);">Unterkunft</span><div class="flex flex-wrap gap-1.5 mt-1">${Object.entries(PLAN_UNTERKUNFT).map(([k, l]) => pill(w.unterkunft === k, esc(l), `AdminApp.planSet('unterkunft','${k}')`)).join('')}</div></div>
+          <label class="${lab}" style="color:var(--text-muted);">Weitere Wünsche<textarea rows="2" onchange="AdminApp.planSet('hinweise', this.value)" class="admin-input mt-1" placeholder="z. B. keine Autobahn, ein Ruhetag pro Woche, Fähre erlaubt">${esc(w.hinweise)}</textarea></label>
+          ${keyCard}
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="AdminApp.planAi()" class="admin-btn" ${planUi.busy ? 'disabled' : ''}>${planUi.busy ? '⏳ Claude plant …' : v ? '✨ Neu vorschlagen' : '✨ Vorschlag erstellen'}</button>
+            <span id="plan-progress" class="text-[11px]" style="color:var(--text-muted);">${planUi.busy ? 'Denkt nach … (das dauert meist 1–3 Minuten)' : ''}</span>
+          </div>
+        </div>`;
+    } else if (!v) {
+      body = `<p class="text-xs" style="color:var(--text-muted);">Noch kein Vorschlag. Unter «1 · Wunsch» die Reise beschreiben und «✨ Vorschlag erstellen».</p>`;
+    } else {
+      const totKm = v.tage.reduce((a, d) => a + (d.routeKm ?? d.kiKm ?? 0), 0);
+      const totMin = v.tage.reduce((a, d) => a + (d.routeMin || 0), 0);
+      const small = 'px-2 py-1 rounded-full text-[11px] font-semibold';
+      body = `
+        <div class="space-y-3">
+          <div>
+            <div class="text-sm font-semibold">${esc(v.titel)}</div>
+            <p class="text-[12px] leading-snug mt-1" style="color:var(--text-muted);">${esc(v.zusammenfassung)}</p>
+            <p class="text-[11px] mt-1" style="color:var(--text-muted);">${v.tage.length} Tage · ${totKm.toLocaleString('de-CH')} km${totMin ? ' · ' + fmtMin(totMin) + ' unterwegs' : ''} · ${(PLAN_MITTEL[w.mittel] || [])[0] || ''} ${esc((PLAN_MITTEL[w.mittel] || [])[1] || '')}${planUi.routing ? ' · <span class="text-[#FF9F0A]">berechnet Routen …</span>' : ''}</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="AdminApp.planRouteAll()" class="${small}" style="background:var(--pill-res-bg);" ${planUi.routing ? 'disabled' : ''}>🛣️ Routen neu berechnen</button>
+            <button type="button" onclick="AdminApp.planGpx()" class="${small}" style="background:var(--pill-res-bg);">⇩ GPX</button>
+            <button type="button" onclick="AdminApp.planFit()" class="${small}" style="background:var(--pill-res-bg);">🗺️ Ganze Reise</button>
+          </div>
+          <div class="p-2.5 rounded-xl text-[12px] flex items-center justify-between gap-2" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+            <span class="min-w-0 truncate">🏁 <b>${esc(v.start ? v.start.name : 'Start fehlt')}</b></span>
+            <span class="flex gap-1 shrink-0"><input id="plan-q-start-0" placeholder="Ort" class="admin-input" style="width:110px; padding:4px 8px;" /><button type="button" onclick="AdminApp.planSearch(0,'start')" class="${small}" style="background:var(--pill-res-bg);">🔎</button><button type="button" onclick="AdminApp.planPick(0,'start')" class="${small}" style="background:var(--pill-res-bg);">📍</button></span>
+          </div>
+          ${v.tage.map((d, i) => {
+            const open = planUi.open === i, c = PLAN_COLORS[i % PLAN_COLORS.length];
+            const km = d.routeKm != null ? `${d.routeKm} km${d.routeMin ? ' · ' + fmtMin(d.routeMin) : ''}` : `ca. ${d.kiKm} km`;
+            const prev = i ? v.tage[i - 1].ziel : v.start;
+            return `
+            <div id="plan-day-${i}" class="rounded-xl overflow-hidden" style="background:var(--surface-elevated); border:1px solid ${open ? c : 'var(--hairline)'};">
+              <button type="button" onclick="AdminApp.planOpen(${i})" class="w-full text-left p-2.5 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full text-[11px] font-bold text-white flex items-center justify-center shrink-0" style="background:${c};">${i + 1}</span>
+                <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold truncate">${esc(d.titel || 'Tag ' + (i + 1))}</span>
+                  <span class="block text-[11px] truncate" style="color:var(--text-muted);">${planDate(i) ? planDate(i) + ' · ' : ''}${esc(prev ? prev.name : '?')} → ${esc(d.ziel ? d.ziel.name : '?')} · ${km}</span></span>
+                <span class="text-[11px]" style="color:var(--text-muted);">${open ? '▾' : '▸'}</span>
+              </button>
+              ${open ? `
+              <div class="px-3 pb-3 space-y-2 text-[12px]">
+                <input value="${esc(d.titel)}" onchange="AdminApp.planDaySet(${i}, 'titel', this.value)" class="admin-input" placeholder="Titel des Tages" />
+                <div class="text-[11px] font-semibold" style="color:var(--text-muted);">Zwischenziele</div>
+                ${(d.zwischen || []).map((z, j) => `
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-5 text-center">${PLAN_STOP[z.art] || '•'}</span><span class="flex-1 min-w-0 truncate">${esc(z.name)}</span>
+                    <button type="button" onclick="AdminApp.planStopMove(${i}, ${j}, -1)" class="${small}" style="background:var(--pill-res-bg);" ${j ? '' : 'disabled'} aria-label="nach oben">↑</button>
+                    <button type="button" onclick="AdminApp.planStopMove(${i}, ${j}, 1)" class="${small}" style="background:var(--pill-res-bg);" ${j < d.zwischen.length - 1 ? '' : 'disabled'} aria-label="nach unten">↓</button>
+                    <button type="button" onclick="AdminApp.planStopDel(${i}, ${j})" class="${small} text-[#ff453a]" style="background:var(--pill-res-bg);" aria-label="entfernen">✕</button>
+                  </div>`).join('') || '<div class="text-[11px]" style="color:var(--text-muted);">keine</div>'}
+                <div class="flex gap-1"><input id="plan-q-stop-${i}" placeholder="+ Zwischenziel (Ort, Attraktion)" class="admin-input flex-1" style="padding:5px 9px;" onkeydown="if(event.key==='Enter')AdminApp.planSearch(${i},'stop')" />
+                  <button type="button" onclick="AdminApp.planSearch(${i},'stop')" class="${small}" style="background:var(--pill-res-bg);" title="Suchen">🔎</button><button type="button" onclick="AdminApp.planPick(${i},'stop')" class="${small}" style="background:var(--pill-res-bg);" title="Auf der Karte wählen">📍</button></div>
+                <div class="text-[11px] font-semibold pt-1" style="color:var(--text-muted);">Tagesziel · Übernachtung</div>
+                <div class="flex items-center gap-1"><span class="flex-1 min-w-0 truncate font-semibold">${esc(d.ziel ? d.ziel.name : '–')}</span></div>
+                <div class="flex gap-1"><input id="plan-q-ziel-${i}" placeholder="anderes Ziel suchen" class="admin-input flex-1" style="padding:5px 9px;" onkeydown="if(event.key==='Enter')AdminApp.planSearch(${i},'ziel')" />
+                  <button type="button" onclick="AdminApp.planSearch(${i},'ziel')" class="${small}" style="background:var(--pill-res-bg);">🔎</button><button type="button" onclick="AdminApp.planPick(${i},'ziel')" class="${small}" style="background:var(--pill-res-bg);">📍</button></div>
+                ${d.highlights.length ? `<div class="flex flex-wrap gap-1">${d.highlights.map(h => `<span class="text-[10px] px-2 py-0.5 rounded-full" style="background:var(--pill-res-bg);">${esc(h)}</span>`).join('')}</div>` : ''}
+                ${d.aktivitaeten.length ? `<p class="text-[11px]" style="color:var(--text-muted);">🎯 ${esc(d.aktivitaeten.join(' · '))}</p>` : ''}
+                ${d.uebernachtung ? `<p class="text-[11px]" style="color:var(--text-muted);">🛏️ ${esc(d.uebernachtung)}</p>` : ''}
+                <textarea rows="2" onchange="AdminApp.planDaySet(${i}, 'notiz', this.value)" class="admin-input" placeholder="Notiz">${esc(d.notiz)}</textarea>
+                <p class="text-[10px]" style="color:var(--text-muted);">KI-Schätzung: ${d.kiKm} km${d.fahrzeit ? ' · ' + esc(d.fahrzeit) : ''}${d.routeKm != null ? ` · Route: ${km}` : ''}</p>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  <button type="button" onclick="AdminApp.planDayAdd(${i})" class="${small}" style="background:var(--pill-res-bg);">+ Tag danach</button>
+                  <button type="button" onclick="AdminApp.planDayDel(${i})" class="${small} text-[#ff453a]" style="background:var(--pill-res-bg);">🗑 Tag entfernen</button>
+                </div>
+              </div>` : ''}
+            </div>`;
+          }).join('')}
+          <p class="text-[10px] leading-snug" style="color:var(--text-muted);">Routen: OSRM auf OpenStreetMap-Daten (© OpenStreetMap-Mitwirkende, ODbL); Motorrad und Wohnmobil mit dem Autoprofil, Zug & ÖV als Luftlinie. Fahrzeiten ohne Pausen. Der Plan liegt verschlüsselt im Admin-Bündel.</p>
+        </div>`;
+    }
+    return `<div class="p-5 space-y-4"><div><h2 class="text-xl sm:text-2xl font-semibold tracking-tight">🧭 Reise planen</h2>
+      <p class="text-xs mt-1" style="color:var(--text-muted);">Wunsch beschreiben, Claude macht einen Vorschlag, danach Route und Tagesziele hier oder auf der Karte anpassen.</p></div>${tabs}${body}</div>`;
+  }
+  function openPlanner() {
+    if (!requireSession()) return;
+    if (appState.activeFilter !== 'plan') { appState.activeFilter = 'plan'; renderFilterBars(); MapEngine.applyFilter('plan'); }
+    openDrawer('Planung', planerHtml(), 'Wunsch');
+    drawerCtx = { type: 'plan', id: null };
+    renderPlanner();
+    drawPlanMap(!!planState().vorschlag);
+  }
+  function renderPlanner() {
+    if (drawerCtx.type !== 'plan' || !document.getElementById('photo-drawer').classList.contains('open')) return;
+    const sc = document.getElementById('drawer-scroll'), top = sc.scrollTop;
+    sc.innerHTML = planerHtml();
+    sc.scrollTop = top;
+    const v = planState().vorschlag, pos = document.getElementById('drawer-step-pos');
+    if (pos) pos.textContent = planUi.tab === 'plan' && v ? (planUi.open != null ? `Tag ${planUi.open + 1}/${v.tage.length}` : `${v.tage.length} Tage`) : 'Wunsch';
+  }
+  const planApi = {
+    openPlanner, planAi, planGpx,
+    planRouteAll() { planRouteAll(); },
+    planTab(t) { planUi.tab = t; renderPlanner(); },
+    planUiSet(k, v) { planUi[k] = v; renderPlanner(); },
+    planSet(key, val) {
+      const w = planState().wunsch;
+      w[key] = ['tage', 'tagesKm', 'personen'].includes(key) ? Math.max(0, Number(val) || 0) : val;
+      markChanged();
+      if (['art', 'mittel', 'tempo', 'unterkunft'].includes(key)) renderPlanner();
+      if (key === 'mittel' && planState().vorschlag) planRouteAll();
+    },
+    planAkt(a) {
+      const w = planState().wunsch;
+      w.aktivitaeten = (w.aktivitaeten || []).includes(a) ? w.aktivitaeten.filter(x => x !== a) : [...(w.aktivitaeten || []), a];
+      markChanged(); renderPlanner();
+    },
+    planKey(v) {
+      v = String(v || '').trim();
+      if (v && !/^sk-ant-/.test(v)) return showToast('Das sieht nicht nach einem Claude-API-Schlüssel aus (beginnt mit sk-ant-).');
+      if (v) session.bundle.anthropicKey = v; else delete session.bundle.anthropicKey;
+      planUi.keyOpen = false; markChanged(); renderPlanner();
+      showToast(v ? 'Schlüssel verschlüsselt gespeichert.' : 'Schlüssel entfernt.');
+    },
+    planOpen(i) { planUi.open = planUi.open === i ? null : i; renderPlanner(); drawPlanMap(false); if (planUi.open === i) planFocus(i); },
+    planFit() { planUi.open = null; renderPlanner(); drawPlanMap(true); },
+    // «Zurück» / «Weiter» der Detailansicht: durch die Tage blättern
+    planStep(dir) {
+      const v = planState().vorschlag;
+      if (!v) return;
+      const n = v.tage.length, cur = planUi.open == null ? (dir > 0 ? -1 : n) : planUi.open;
+      planFocus((cur + dir + n) % n);
+    },
+    planSearch, planPick,
+    planDaySet(i, k, val) { const d = planState().vorschlag.tage[i]; d[k] = val; markChanged(); },
+    planStopMove(i, j, dir) {
+      const z = planState().vorschlag.tage[i].zwischen, k = j + dir;
+      if (k < 0 || k >= z.length) return;
+      [z[j], z[k]] = [z[k], z[j]]; planChanged(i);
+    },
+    planStopDel(i, j) { planState().vorschlag.tage[i].zwischen.splice(j, 1); planChanged(i); },
+    planDayAdd(i) {
+      const v = planState().vorschlag, d = v.tage[i];
+      v.tage.splice(i + 1, 0, { id: uid(), titel: 'Ruhetag', ziel: d.ziel ? { ...d.ziel } : null, zwischen: [], kiKm: 0, fahrzeit: '', highlights: [], aktivitaeten: [], uebernachtung: d.uebernachtung, notiz: '' });
+      planUi.open = i + 1; planChanged(i + 1);
+    },
+    planDayDel(i) {
+      const v = planState().vorschlag;
+      if (v.tage.length < 2 || !confirm(`Tag ${i + 1} «${v.tage[i].titel}» entfernen?`)) return;
+      v.tage.splice(i, 1); planUi.open = null; planChanged(Math.min(i, v.tage.length - 1));
+    }
+  };
+
   window.AdminApp = {
+    ...planApi,
     openCosts, closeCosts, saveCosts, exportCsv, publishPhotos, openSettings, changePassword, replaceToken, logout,
     requestDelete, submitDelete, withdrawDelete, rejectDelete, approveDelete, openDeleteRequests,
     editLokal, findLokal, saveLokal, deleteLokal,
