@@ -2,7 +2,13 @@
 <html lang="de" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wilder Süden" />
+  <meta name="format-detection" content="telephone=no" />
   <title>Im Wilden Süden 2026 — Patagonien Map-as-the-OS (Variante A)</title>
   <meta name="description" content="4.626 km Patagonien & Feuerland auf drei BMW GS: Martin (BMW F 900 GS), Amos & Walti (2× BMW R 1300 GS). 19.11.–06.12.2026." />
 
@@ -339,18 +345,48 @@
         top: auto;
         left: 0;
         right: 0;
-        bottom: 66px;
+        bottom: 0;
         width: 100% !important;
         max-width: 100%;
-        height: 75%;
+        height: 60%;
         border-radius: 20px 20px 0 0;
         border-left: none;
         border-right: none;
+        border-bottom: none;
         transform: translateY(115%);
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s ease;
       }
-      #photo-drawer.open {
-        transform: translateY(0);
-      }
+      #photo-drawer.open { transform: translateY(0); }
+      #photo-drawer.is-full { height: calc(100% - 12px - env(safe-area-inset-top)); }
+      #photo-drawer.dragging { transition: none; }
+      #drawer-handle { display: flex; }
+      #photo-drawer > .absolute.top-3 { top: 20px; }
+      #drawer-footer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+      /* Timeline-Leiste weg, solange die Detailansicht offen ist */
+      body.drawer-open > footer { transform: translateY(140%); pointer-events: none; }
+      /* Ungerade Fotozahl: letztes Foto über die ganze Breite statt schwarzem Loch */
+      #drawer-scroll .grid.grid-cols-2 > :last-child:nth-child(odd) { grid-column: span 2; }
+      #drawer-scroll .grid.grid-cols-2 > :last-child:nth-child(odd).ratio-4-3 { aspect-ratio: 16 / 9; }
+      .ratio-hero { aspect-ratio: 16 / 9; }
+      /* Grössere Tippflächen */
+      #drawer-footer button { min-height: 38px; }
+      #timeline-pills button { min-height: 34px; }
+    }
+    #drawer-handle {
+      display: none;
+      position: absolute; top: 0; left: 0; right: 0; height: 20px; z-index: 30;
+      align-items: center; justify-content: center; cursor: grab; touch-action: none;
+    }
+    #drawer-handle span { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.45); }
+    [data-theme="light"] #drawer-handle span { background: rgba(0,0,0,.25); }
+    body > footer { transition: transform 0.24s ease; }
+    /* Sichere Bereiche (Notch, Home-Balken, Querformat) */
+    body > header { top: calc(12px + env(safe-area-inset-top)) !important; left: calc(12px + env(safe-area-inset-left)) !important; right: calc(12px + env(safe-area-inset-right)) !important; }
+    body > footer { bottom: calc(12px + env(safe-area-inset-bottom)) !important; left: calc(12px + env(safe-area-inset-left)) !important; right: calc(12px + env(safe-area-inset-right)) !important; }
+    @media (max-width: 420px) {
+      .hdr-year { display: none; }
+      body > header .gap-1\.5 { gap: 4px; }
+      body > header button.px-2\.5 { padding-left: 8px; padding-right: 8px; }
     }
 
     /* =====================================================================
@@ -649,7 +685,7 @@
       <!-- Links: Titel -->
       <button onclick="resetOverview()" class="text-left shrink-0 flex items-center gap-2.5" title="Gesamtübersicht Patagonien">
         <div class="leading-tight">
-          <div class="text-xs sm:text-[13px] font-bold tracking-tight">IM WILDEN SÜDEN · 2026</div>
+          <div class="text-xs sm:text-[13px] font-bold tracking-tight whitespace-nowrap">IM WILDEN SÜDEN<span class="hdr-year"> · 2026</span></div>
           <div class="text-[10px] hidden sm:block" style="color:var(--text-muted);">4.626 km · 18 Tage · 19.11.–06.12.2026 · 3× BMW GS</div>
         </div>
       </button>
@@ -701,6 +737,7 @@
        3. RANDLOSER APPLE PHOTO-FIRST FOTO-DRAWER
        ===================================================================== -->
   <aside id="photo-drawer" aria-label="Detailansicht">
+    <div id="drawer-handle" onclick="toggleDrawerFull()" title="Vergrössern / verkleinern"><span></span></div>
     <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
       <span id="drawer-kicker" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-black/80 text-white pointer-events-auto"></span>
       <div class="flex items-center gap-1.5 pointer-events-auto">
@@ -717,11 +754,11 @@
 
     <div id="drawer-footer" class="shrink-0 px-4 py-3 flex items-center justify-between gap-2 text-xs" style="background:var(--surface-solid); border-top:1px solid var(--hairline);">
       <button onclick="stepDrawer(-1)" class="px-3 py-1.5 rounded-full font-medium hover:opacity-85" style="background:var(--pill-res-bg); color:var(--text);">
-        ← Vorheriger Stopp
+        ← <span class="hidden sm:inline">Vorheriger Stopp</span><span class="sm:hidden">Zurück</span>
       </button>
       <span id="drawer-step-pos" class="text-[11px] font-mono" style="color:var(--text-muted);"></span>
       <button onclick="stepDrawer(1)" class="px-3 py-1.5 rounded-full font-medium bg-[#0A84FF] text-white hover:opacity-90">
-        Nächster Stopp →
+        <span class="hidden sm:inline">Nächster Stopp</span><span class="sm:hidden">Weiter</span> →
       </button>
     </div>
   </aside>
@@ -1651,12 +1688,9 @@
         const pts = multi ? coords.flat() : coords;
         const lngs = pts.map(c => c[0]), lats = pts.map(c => c[1]);
         const sw = [Math.min(...lngs), Math.min(...lats)], ne = [Math.max(...lngs), Math.max(...lats)];
-        const isDesktop = window.innerWidth >= 768;
-        const open = document.getElementById('photo-drawer').classList.contains('open');
-        const right = (open && isDesktop) ? (drawerWide ? 735 : 535) : 60;
-        const bottom = (open && !isDesktop) ? 280 : 120;
+        const { right, bottom, top, left } = this.drawerPad(true);
         if (this.mode === 'maplibre') {
-          this.map.fitBounds([sw, ne], { padding: { top: 110, bottom, left: 60, right }, maxZoom: 12, duration: 900 });
+          this.map.fitBounds([sw, ne], { padding: { top, bottom, left, right }, maxZoom: 12, duration: 900 });
         } else {
           this.map.flyToBounds([[sw[1], sw[0]], [ne[1], ne[0]]], { paddingTopLeft: [60, 110], paddingBottomRight: [right, bottom], maxZoom: 12, duration: 0.9 });
         }
@@ -1778,12 +1812,9 @@
         if (!this.map || !pts.length) return;
         const lngs = pts.map(c => c[0]), lats = pts.map(c => c[1]);
         const sw = [Math.min(...lngs), Math.min(...lats)], ne = [Math.max(...lngs), Math.max(...lats)];
-        const isDesktop = window.innerWidth >= 768;
-        const open = document.getElementById('photo-drawer').classList.contains('open');
-        const right = (open && isDesktop) ? (drawerWide ? 735 : 535) : 60;
-        const bottom = (open && !isDesktop) ? 280 : 120;
+        const { right, bottom, top, left } = this.drawerPad(true);
         if (this.mode === 'maplibre') {
-          this.map.fitBounds([sw, ne], { padding: { top: 110, bottom, left: 60, right }, maxZoom, duration: 900 });
+          this.map.fitBounds([sw, ne], { padding: { top, bottom, left, right }, maxZoom, duration: 900 });
         } else {
           this.map.flyToBounds([[sw[1], sw[0]], [ne[1], ne[0]]], { paddingTopLeft: [60, 110], paddingBottomRight: [right, bottom], maxZoom, duration: 0.9 });
         }
@@ -1833,11 +1864,25 @@
         }
       },
 
+      /* Freier Kartenbereich neben (Desktop) bzw. über (Mobil) der Detailansicht. */
+      drawerPad(withDrawer = true) {
+        const isDesktop = window.innerWidth >= 768;
+        const dr = document.getElementById('photo-drawer');
+        const mobH = dr && dr.classList.contains('is-full') ? window.innerHeight * 0.9 : window.innerHeight * 0.6;
+        return {
+          right: (withDrawer && isDesktop) ? (drawerWide ? 735 : 535) : (isDesktop ? 60 : 24),
+          bottom: (withDrawer && !isDesktop) ? Math.round(mobH) + 16 : (isDesktop ? 120 : 90),
+          top: isDesktop ? 110 : 120,
+          left: isDesktop ? 60 : 24
+        };
+      },
+
       flyTo(coords, zoom = 7.3, withDrawerPadding = true) {
         if (!this.map || !coords) return;
         const isDesktop = window.innerWidth >= 768;
-        const rightPad = (withDrawerPadding && isDesktop) ? (drawerWide ? 715 : 515) : 20;
-        const bottomPad = (withDrawerPadding && !isDesktop) ? 260 : 80;
+        const pad = this.drawerPad(withDrawerPadding);
+        const rightPad = isDesktop ? (withDrawerPadding ? pad.right - 20 : 20) : 20;
+        const bottomPad = isDesktop ? 80 : pad.bottom;
 
         if (this.mode === 'maplibre') {
           this.map.flyTo({
@@ -2309,11 +2354,42 @@
       document.getElementById('drawer-scroll').scrollTop = 0;
       document.getElementById('drawer-step-pos').textContent = posText;
       dr.classList.add('open');
+      document.body.classList.add('drawer-open');
       renderTimelinePills();
     }
 
+    /* Mobil: Detailansicht per Griff vergrössern, nach unten wischen schliesst. */
+    function toggleDrawerFull(force) {
+      const dr = document.getElementById('photo-drawer');
+      dr.classList.toggle('is-full', force === undefined ? !dr.classList.contains('is-full') : force);
+    }
+    (function initDrawerSwipe() {
+      const dr = document.getElementById('photo-drawer');
+      const sc = document.getElementById('drawer-scroll');
+      let y0 = null, dy = 0, fromHandle = false;
+      dr.addEventListener('touchstart', e => {
+        if (window.innerWidth >= 768) return;
+        fromHandle = !!e.target.closest('#drawer-handle, #drawer-kicker');
+        if (!fromHandle && sc.scrollTop > 0) { y0 = null; return; }
+        y0 = e.touches[0].clientY; dy = 0;
+      }, { passive: true });
+      dr.addEventListener('touchmove', e => {
+        if (y0 === null) return;
+        dy = e.touches[0].clientY - y0;
+        if (dy > 0 && (fromHandle || sc.scrollTop <= 0)) { dr.classList.add('dragging'); dr.style.transform = `translateY(${dy}px)`; }
+      }, { passive: true });
+      dr.addEventListener('touchend', () => {
+        if (y0 === null) return;
+        dr.classList.remove('dragging'); dr.style.transform = '';
+        if (dy > 110) { if (dr.classList.contains('is-full')) toggleDrawerFull(false); else closeDrawer(); }
+        else if (dy < -60 && fromHandle) toggleDrawerFull(true);
+        y0 = null; dy = 0;
+      });
+    })();
+
     function closeDrawer() {
-      document.getElementById('photo-drawer').classList.remove('open');
+      document.getElementById('photo-drawer').classList.remove('open', 'is-full');
+      document.body.classList.remove('drawer-open');
       drawerCtx = { type: null, index: 0 };
       MapEngine.setActivePin(null, null);
       renderTimelinePills();
