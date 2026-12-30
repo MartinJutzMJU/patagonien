@@ -2094,7 +2094,7 @@
         RESTAURANTS.forEach((r, idx) => {
           const el = document.createElement('div');
           el.className = 'map-pin pin-food';
-          el.textContent = '🍽️';
+          el.textContent = (LOKAL_ARTEN[restArt(r)] || {}).icon || '🍽️';
           this.addDomMarker('food', 'food', r.id, r.coords, el, {
             badge: `Kulinarik · ${r.date}${TRIP.year}`,
             title: r.name,
@@ -2207,7 +2207,7 @@
           else if (filterKey === 'costs') show = m.layer === 'costs';
           else if (filterKey === 'stages') show = m.layer === 'stages';
           else if (filterKey === 'stories') show = m.layer === 'stories' || m.layer === 'arcade';
-          else if (filterKey === 'food') show = m.layer === 'food';
+          else if (filterKey === 'food') show = m.layer === 'food' && kuliShowsMarker(m);
           else if (filterKey === 'borders') show = m.layer === 'borders';
           else if (filterKey === 'photos') show = m.layer === 'photos';
           m.filterShow = show;
@@ -2420,7 +2420,7 @@
       { key: 'all',     label: 'Alle' },
       { key: 'stages',  label: `Etappen (${STAGES.length})` },
       { key: 'stories', label: `Storys (${STORYLINES.length})` },
-      { key: 'food',    get label() { return `Kulinarik (${RESTAURANTS.length + LOKALE.filter(l => l.coords).length})`; } },
+      { key: 'food',    get label() { const n = kuliItems().length; return IS_ADMIN && !n ? 'Kulinarik' : `Kulinarik (${n})`; } },
       { key: 'borders', label: `Grenzen (${BORDERS.length})` },
       { key: 'photos',  label: 'Fotos' },
       { key: 'anreise', get label() { return !TRIP.features.anreise ? 'Anreise (0)' : (IS_ADMIN && !ANREISE.length ? 'Anreise' : `Anreise (${ANREISE.length})`); } },
@@ -2457,6 +2457,7 @@
       renderFilterBars();
       MapEngine.applyFilter(key);
       if (key === 'hotels') openHotels();
+      if (key === 'food') openKulinarik();
       if (key === 'plan' && window.AdminApp.openPlanner) AdminApp.openPlanner();
       if (key === 'stats' && window.AdminApp.openStats) AdminApp.openStats();
       if (key === 'route' && window.AdminApp.openRouteEditor) AdminApp.openRouteEditor();
@@ -2597,7 +2598,7 @@
     function stepDrawer(dir) {
       if (drawerCtx.type === 'stage') openStage((drawerCtx.index + dir + STAGES.length) % STAGES.length);
       else if (drawerCtx.type === 'story') openStory((drawerCtx.index + dir + STORYLINES.length) % STORYLINES.length);
-      else if (drawerCtx.type === 'food') openRestaurant((drawerCtx.index + dir + RESTAURANTS.length) % RESTAURANTS.length);
+      else if (['food', 'lokal', 'kulinarik'].includes(drawerCtx.type)) kuliStep(dir);
       else if (drawerCtx.type === 'border') openBorder((drawerCtx.index + dir + BORDERS.length) % BORDERS.length);
       else if (drawerCtx.type === 'plan' && window.AdminApp.planStep) AdminApp.planStep(dir);
       else if (drawerCtx.type === 'stats' && window.AdminApp.statsStep) AdminApp.statsStep(dir);
@@ -2725,7 +2726,7 @@
           ${storyBtn}
           ${TRIP.features.anreise ? anreiseStageHtml(s) : ''}
           ${TRIP.features.hotels ? hotelStageHtml(s) : ''}
-          ${lokaleSectionHtml(LOKALE.filter(l => l.stage === s.id), { stage: s.id })}
+          ${lokaleSectionHtml(kuliItems().filter(it => it.stage === s.id), { stage: s.id })}
           ${IS_ADMIN && window.AdminApp.stageCostsHtml ? window.AdminApp.stageCostsHtml(s) : ''}
         </div>
         ${gridHtml}
@@ -3319,7 +3320,7 @@
               ${st.facts.map(fct => `<li><strong style="color:var(--text);">${fct[0]}:</strong> ${fct[1]}</li>`).join('')}
             </ul>
           </div>` : ''}
-          ${st.showLokale ? lokaleSectionHtml(LOKALE, { withDay: true, title: '🍽️ Unsere Vorschläge: Restaurants und Stationen' }) : ''}
+          ${st.showLokale ? lokaleSectionHtml(kuliItems(), { withDay: true, title: '🍽️ Restaurants, Cafés, Bars und Stationen' }) : ''}
           ${st.points && st.points.length ? `<div class="space-y-2 pt-3" style="border-top:1px solid var(--hairline);">
             <div class="text-xs font-semibold">📍 ${st.pointsTitle || 'Orte auf der Karte'}</div>
             ${st.points.map((p, i) => `
@@ -3525,16 +3526,17 @@
             <span class="text-xs px-2.5 py-0.5 rounded-full" style="background:var(--pill-res-bg);">${r.meal}</span>
           </div>
           <div>
-            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">🍽️ ${r.name}</h2>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">${(LOKAL_ARTEN[restArt(r)] || {}).icon || '🍽️'} ${r.name}</h2>
             <p class="text-xs mt-1" style="color:var(--text-muted);">${r.place}</p>
           </div>
           <p class="text-sm leading-relaxed" style="color:var(--text-muted);">${r.dish}</p>
-          <button onclick="openStory(${STORYLINES.findIndex(s => s.id === 'kulinarik')})" class="w-full py-2.5 rounded-xl text-xs font-semibold" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
-            🥩 Zur Kulinarik-Storyline & allen 12 Lokalen →
-          </button>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            ${kuliBackHtml()}
+            ${STORYLINES.some(s => s.id === 'kulinarik') ? `<button onclick="openStory(${STORYLINES.findIndex(s => s.id === 'kulinarik')})" class="text-[11px] font-semibold text-[#0A84FF] hover:underline">🥩 Zur Kulinarik-Story →</button>` : ''}
+          </div>
         </div>
       `;
-      openDrawer(`Kulinarik · ${r.date}`, html, `Lokal ${idx + 1} / ${RESTAURANTS.length}`);
+      openDrawer(`Kulinarik · ${r.date}`, html, kuliPos('r:' + r.id));
     }
 
     function openBorder(idx) {
@@ -3625,8 +3627,118 @@
       if (!reopen || !document.getElementById('photo-drawer').classList.contains('open')) return;
       if (drawerCtx.type === 'stage') openStage(drawerCtx.index);
       else if (drawerCtx.type === 'story') openStory(drawerCtx.index);
-      else if (drawerCtx.type === 'lokal') { if (LOKALE.some(l => l.id === drawerCtx.id)) openLokal(drawerCtx.id); else closeDrawer(); }
+      else if (drawerCtx.type === 'lokal') { if (LOKALE.some(l => l.id === drawerCtx.id)) openLokal(drawerCtx.id); else openKulinarik(); }
+      else if (drawerCtx.type === 'kulinarik') openKulinarik();
     }
+    /* Kulinarik: Restaurants aus trip.js (besucht) und Lokale/Stationen aus data/lokale.json in einer Liste.
+       Gruppen filtern Übersicht und Pins; «Zurück»/«Weiter» blättern durch die ganze (gefilterte) Liste. */
+    const KULI_GRUPPEN = {
+      alle:    { label: 'Alle' },
+      essen:   { label: '🍽️ Essen', arten: ['mittag', 'abend'] },
+      bar:     { label: '☕ Café & Bar', arten: ['cafe', 'bar', 'divebar'] },
+      station: { label: '📍 Stationen', arten: ['station'] }
+    };
+    let kuliGruppe = 'alle';
+    function restArt(r) {
+      const m = String(r && r.meal || '');
+      return /mittag|lunch/i.test(m) ? 'mittag' : /divebar/i.test(m) ? 'divebar' : /bar|pub/i.test(m) ? 'bar' : /caf|frühstück|kaffee/i.test(m) ? 'cafe' : 'abend';
+    }
+    function kuliItems() {
+      const order = Object.keys(LOKAL_ARTEN), stIdx = id => { const k = STAGES.findIndex(s => s.id === id); return k < 0 ? 999 : k; };
+      const rest = RESTAURANTS.map((r, idx) => {
+        const st = STAGES.find(s => s.date === r.date);
+        return { key: 'r:' + r.id, src: 'r', idx, id: r.id, art: restArt(r), name: r.name, ort: r.place, notiz: r.dish, stage: st ? st.id : null, status: 'besucht', coords: r.coords, zeit: '' };
+      });
+      const lok = LOKALE.filter(l => IS_ADMIN || l.status !== 'verworfen').map(l => ({ key: 'l:' + l.id, src: 'l', id: l.id, art: LOKAL_ARTEN[l.art] ? l.art : 'station', name: l.name, ort: l.ort, notiz: l.notiz, stage: l.stage, status: l.status || 'vorschlag', coords: l.coords, zeit: l.zeit || '' }));
+      return [...rest, ...lok].sort((a, b) => (stIdx(a.stage) - stIdx(b.stage)) || (order.indexOf(a.art) - order.indexOf(b.art)) || a.zeit.localeCompare(b.zeit) || String(a.name).localeCompare(String(b.name)));
+    }
+    const kuliIn = (it, g = kuliGruppe) => !KULI_GRUPPEN[g] || !KULI_GRUPPEN[g].arten || KULI_GRUPPEN[g].arten.includes(it.art);
+    function kuliList() { return kuliItems().filter(it => kuliIn(it)); }
+    // Pin der Karte im Filter «Kulinarik» zeigen? (Restaurant-Pins: Typ food, Lokale: Typ lokal)
+    function kuliShowsMarker(m) {
+      if (kuliGruppe === 'alle') return true;
+      const art = m.type === 'food' ? restArt(RESTAURANTS.find(r => r.id === m.id)) : ((LOKALE.find(l => l.id === m.id) || {}).art || 'station');
+      return kuliIn({ art });
+    }
+    function kuliCurrentKey() {
+      if (drawerCtx.type === 'food' && RESTAURANTS[drawerCtx.index]) return 'r:' + RESTAURANTS[drawerCtx.index].id;
+      if (drawerCtx.type === 'lokal') return 'l:' + drawerCtx.id;
+      return null;
+    }
+    function openKuli(key) {
+      const [src, id] = [key.slice(0, 1), key.slice(2)];
+      if (src === 'r') { const i = RESTAURANTS.findIndex(r => r.id === id); if (i >= 0) openRestaurant(i); }
+      else openLokal(id);
+    }
+    function kuliPos(key) {
+      let list = kuliList(), i = list.findIndex(it => it.key === key);
+      if (i < 0) { list = kuliItems(); i = list.findIndex(it => it.key === key); }
+      return i < 0 ? '' : `${i + 1} / ${list.length}`;
+    }
+    function kuliStep(dir) {
+      let list = kuliList();
+      const key = kuliCurrentKey();
+      if (key && !list.some(it => it.key === key)) list = kuliItems();
+      if (!list.length) return;
+      const i = list.findIndex(it => it.key === key), n = list.length;
+      openKuli(list[i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n].key);
+    }
+    function setKuliGruppe(g) {
+      kuliGruppe = KULI_GRUPPEN[g] ? g : 'alle';
+      if (appState.activeFilter === 'food') MapEngine.applyFilter('food');
+      openKulinarik();
+    }
+    function kuliRowHtml(it, withDay) {
+      const a = LOKAL_ARTEN[it.art] || LOKAL_ARTEN.station;
+      const st = STAGES.find(s => s.id === it.stage);
+      const stCol = { reserviert: '#30D158', besucht: '#0A84FF', verworfen: '#8E8E93' }[it.status];
+      return `
+        <button onclick="openKuli('${esc(it.key)}')" class="w-full text-left p-3 rounded-xl flex gap-3 items-start ${it.status === 'verworfen' ? 'opacity-50' : ''}" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+          <span class="text-lg leading-none mt-0.5">${a.icon}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-[10px] uppercase tracking-wide font-semibold" style="color:var(--text-muted);">${a.label}${it.zeit ? ' · ' + esc(it.zeit) : ''}${withDay && st ? ' · ' + esc(st.day) : ''}</span>
+            <span class="block text-xs font-semibold">${esc(it.name)}${it.ort ? ` <span class="font-normal" style="color:var(--text-muted);">· ${esc(it.ort)}</span>` : ''}</span>
+            ${it.notiz ? `<span class="block text-[11px] leading-snug mt-0.5" style="color:var(--text-muted);">${esc(it.notiz)}</span>` : ''}
+          </span>
+          ${it.status && it.status !== 'vorschlag' ? `<span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full text-white" style="background:${stCol};">${LOKAL_STATUS[it.status]}</span>` : ''}
+        </button>`;
+    }
+    // Übersicht im Reiter «Kulinarik»: Gruppen, nach Tagen
+    function openKulinarik() {
+      stopFlythrough();
+      const all = kuliItems(), list = all.filter(it => kuliIn(it));
+      const chips = Object.entries(KULI_GRUPPEN).map(([k, g]) => {
+        const n = all.filter(it => kuliIn(it, k)).length;
+        if (!n && k !== 'alle' && k !== kuliGruppe) return '';
+        const on = kuliGruppe === k;
+        return `<button onclick="setKuliGruppe('${k}')" class="px-3 py-1 rounded-full text-[11px] font-semibold ${on ? 'bg-[#0A84FF] text-white' : ''}" style="${on ? '' : 'background:var(--pill-res-bg);'}">${g.label} ${n}</button>`;
+      }).join('');
+      const groups = [];
+      list.forEach(it => { const g = groups[groups.length - 1]; if (g && g.stage === it.stage) g.items.push(it); else groups.push({ stage: it.stage, items: [it] }); });
+      const body = groups.map(g => {
+        const st = STAGES.find(s => s.id === g.stage);
+        return `<div class="space-y-1.5">
+          <div class="text-[11px] font-semibold pt-1" style="color:var(--text-muted);">${st ? `${esc(st.day)} · ${esc(st.date)}${TRIP.year} · ${esc(st.title)}` : 'Ohne Etappe'}</div>
+          ${g.items.map(it => kuliRowHtml(it, false)).join('')}
+        </div>`;
+      }).join('');
+      const html = `
+        <div class="p-5 space-y-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">🍽️ Kulinarik</h2>
+            <p class="text-xs mt-1" style="color:var(--text-muted);">Restaurants, Cafés, Bars und Stationen der Reise, nach Tagen. Antippen öffnet die Details, «Weiter» blättert durch die Liste.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+          ${IS_ADMIN ? `<button onclick="AdminApp.editLokal(null, null)" class="text-[11px] font-semibold text-[#0A84FF] hover:underline">+ Vorschlag (Restaurant, Café, Bar oder Station)</button>` : ''}
+          ${body || `<p class="text-[11px]" style="color:var(--text-muted);">${all.length ? 'In dieser Gruppe gibt es keine Einträge.' : 'Noch keine Einträge.'}</p>`}
+        </div>`;
+      openDrawer('Kulinarik', html, `${list.length} ${list.length === 1 ? 'Eintrag' : 'Einträge'}`);
+      drawerCtx = { type: 'kulinarik', id: null };
+    }
+    function kuliBackHtml() {
+      return `<button onclick="openKulinarik()" class="text-[11px] font-semibold text-[#0A84FF] hover:underline">← Alle Kulinarik (${kuliItems().length})</button>`;
+    }
+
     function lokalRowHtml(l, withDay) {
       const a = LOKAL_ARTEN[l.art] || LOKAL_ARTEN.station;
       const st = STAGES.find(s => s.id === l.stage);
@@ -3650,7 +3762,7 @@
           <div class="flex items-center justify-between gap-2">
             <div class="text-xs font-semibold">${opts.title || '🍽️ Essen & Stationen'}</div>${add}
           </div>
-          ${list.map(l => lokalRowHtml(l, opts.withDay)).join('')}
+          ${list.map(it => it.key ? kuliRowHtml(it, opts.withDay) : lokalRowHtml(it, opts.withDay)).join('')}
           ${!list.length ? '<p class="text-[11px]" style="color:var(--text-muted);">Noch keine Vorschläge. Mit «+ Vorschlag» Restaurants zu Mittag- und Abendessen oder Stationen wie Bars, Cafés und Divebars erfassen.</p>' : ''}
         </div>`;
     }
@@ -3665,6 +3777,7 @@
       if (l.coords) MapEngine.flyTo(l.coords, 15, true);
       const html = `
         <div class="p-5 space-y-4">
+          ${kuliBackHtml()}
           <div>
             <div class="text-[11px] font-semibold uppercase tracking-wide" style="color:var(--text-muted);">${a.icon} ${a.label}${l.zeit ? ' · ' + esc(l.zeit) : ''}</div>
             <h2 class="text-xl sm:text-2xl font-semibold tracking-tight leading-snug mt-1">${esc(l.name)}</h2>
@@ -3686,7 +3799,7 @@
           </div>
           ${window.AdminApp.costBadge ? window.AdminApp.costBadge({ lokal: l.id }) : ''}` : ''}
         </div>`;
-      openDrawer(`${a.icon} ${a.label}${st ? ' · ' + st.day : ''}`, html, st ? `${st.day} / ${STAGES.length}` : '');
+      openDrawer(`${a.icon} ${a.label}${st ? ' · ' + st.day : ''}`, html, kuliPos('l:' + id));
     }
 
     /* Hotels: Übernachtungen aus den Etappen («Übernachtung in X»), gleiche Orte hintereinander als ein Aufenthalt.
@@ -4970,7 +5083,7 @@
       loadRouteEdits();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=15';
+        s.src = 'admin/admin.js?v=16';
         document.body.appendChild(s);
       }
     };
