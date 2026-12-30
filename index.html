@@ -231,6 +231,14 @@
 
     .hotel-in { display:block; width:100%; margin-top:3px; padding:6px 8px; border-radius:10px; font-size:12px; background:var(--surface-solid, #1c1c1e); color:var(--text); border:1px solid var(--hairline); }
     .pin-plan { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 9999px; font-size: 12px; font-weight: 700; color: #fff; border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+    .pin-poi { width: 24px; height: 24px; font-size: 12px; border-radius: 9999px; background: #fff; border: 1.5px solid #FF9F0A; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+    .pin-poi-found { border-color: #0A84FF; }
+    .pin-plan-via { width: 14px; height: 14px; border-radius: 9999px; background: #fff; border: 3px solid #1c1c1e; box-shadow: 0 1px 4px rgba(0,0,0,.5); font-size: 0; }
+    .map-pin.is-dragging { transform: scale(1.25); cursor: grabbing; }
+    .plan-popup .maplibregl-popup-content, .plan-popup .leaflet-popup-content-wrapper { background: var(--surface-elevated, #1c1c1e); color: var(--text, #fff); border-radius: 14px; padding: 12px 14px; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+    .plan-popup .maplibregl-popup-tip { border-top-color: var(--surface-elevated, #1c1c1e); border-bottom-color: var(--surface-elevated, #1c1c1e); }
+    .plan-popup .leaflet-popup-tip { background: var(--surface-elevated, #1c1c1e); }
+    .plan-popup .maplibregl-popup-close-button { color: var(--text-muted, #aaa); font-size: 18px; padding: 2px 8px; }
     .pin-plan-stop { width: 20px; height: 20px; font-size: 11px; background: #1c1c1e; border: 1.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); border-radius: 9999px; }
     body.map-picking #map-container { outline: 3px solid #0A84FF; outline-offset: -3px; }
     .pin-anreise { width: 26px; height: 26px; border-radius: 9999px; font-size: 13px; background: #2a1736; border: 1.5px solid #BF5AF2; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
@@ -1772,30 +1780,81 @@
           else if (this.map.getSource('patagonia-route')) {
             this.map.addSource('plan', { type: 'geojson', data: this.planGeo });
             const L0 = { 'line-cap': 'round', 'line-join': 'round' };
-            this.map.addLayer({ id: 'plan-casing', type: 'line', source: 'plan', layout: L0, paint: { 'line-color': '#000', 'line-width': 7, 'line-opacity': 0.3 } });
-            this.map.addLayer({ id: 'plan-line', type: 'line', source: 'plan', filter: ['==', ['get', 'routed'], true], layout: L0, paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'hl'], true], 6, 4] } });
-            this.map.addLayer({ id: 'plan-gerade', type: 'line', source: 'plan', filter: ['!=', ['get', 'routed'], true], paint: { 'line-color': ['get', 'c'], 'line-width': 3, 'line-dasharray': [1.5, 1.5] } });
+            const main = ['!=', ['get', 'alt'], true];
+            this.map.addLayer({ id: 'plan-alt', type: 'line', source: 'plan', filter: ['==', ['get', 'alt'], true], layout: L0, paint: { 'line-color': '#8e8e93', 'line-width': 5, 'line-opacity': 0.7 } });
+            this.map.addLayer({ id: 'plan-casing', type: 'line', source: 'plan', filter: main, layout: L0, paint: { 'line-color': '#000', 'line-width': 7, 'line-opacity': 0.3 } });
+            this.map.addLayer({ id: 'plan-line', type: 'line', source: 'plan', filter: ['all', main, ['==', ['get', 'routed'], true]], layout: L0, paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'hl'], true], 6, 4] } });
+            this.map.addLayer({ id: 'plan-gerade', type: 'line', source: 'plan', filter: ['all', main, ['!=', ['get', 'routed'], true]], paint: { 'line-color': ['get', 'c'], 'line-width': 3, 'line-dasharray': [1.5, 1.5] } });
+            // Mauszeiger über der Route: Hinweis, dass ein Klick einen Wegpunkt setzt
+            ['plan-line', 'plan-gerade', 'plan-alt'].forEach(id => {
+              this.map.on('mouseenter', id, () => { if (!this.picking) this.map.getCanvas().style.cursor = 'copy'; });
+              this.map.on('mouseleave', id, () => { if (!this.picking) this.map.getCanvas().style.cursor = ''; });
+            });
           }
         } else if (this.mode === 'leaflet') {
           if (this.planLL) this.map.removeLayer(this.planLL);
-          this.planLL = L.layerGroup(this.planGeo.features.map(f => L.polyline(f.geometry.coordinates.map(c => [c[1], c[0]]),
-            { color: f.properties.c, weight: f.properties.hl ? 6 : 4, opacity: 0.95, dashArray: f.properties.routed ? null : '6, 6' })));
+          this.planLL = L.layerGroup(this.planGeo.features.map(f => {
+            const pl = L.polyline(f.geometry.coordinates.map(c => [c[1], c[0]]),
+              { color: f.properties.alt ? '#8e8e93' : f.properties.c, weight: f.properties.hl ? 6 : 4, opacity: f.properties.alt ? 0.7 : 0.95, dashArray: f.properties.routed || f.properties.alt ? null : '6, 6' });
+            pl.on('click', ev => {
+              L.DomEvent.stop(ev);
+              if (!this.picking && window.AdminApp.planMapClick) AdminApp.planMapClick([Math.round(ev.latlng.lng * 1e5) / 1e5, Math.round(ev.latlng.lat * 1e5) / 1e5], f.properties);
+            });
+            return pl;
+          }));
         }
         this.mountLayer('plan', this.planItems);
+        this.bindPlanEvents();
         this.setPlanVisible(appState.activeFilter === 'plan');
       },
       setPlanVisible(v) {
         if (!this.map) return;
-        if (this.mode === 'maplibre') ['plan-casing', 'plan-line', 'plan-gerade'].forEach(id => { if (this.map.getLayer(id)) this.map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); });
+        if (this.mode === 'maplibre') ['plan-alt', 'plan-casing', 'plan-line', 'plan-gerade'].forEach(id => { if (this.map.getLayer(id)) this.map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); });
         else if (this.planLL) { if (v) this.planLL.addTo(this.map); else this.map.removeLayer(this.planLL); }
       },
+      // Klicks und Kartenbewegung im Filter «Planung» an den Planer melden (einmal pro Karte)
+      bindPlanEvents() {
+        if (!this.map || this.map.__planBound) return;
+        this.map.__planBound = true;
+        this.map.on('click', e => {
+          if (this.picking || appState.activeFilter !== 'plan' || !window.AdminApp.planMapClick) return;
+          const ll = e.lngLat || e.latlng;
+          let hit = null;
+          if (this.mode === 'maplibre' && e.point) {
+            const layers = ['plan-alt', 'plan-line', 'plan-gerade'].filter(id => this.map.getLayer(id));
+            const p = e.point;
+            const fs = layers.length ? this.map.queryRenderedFeatures([[p.x - 7, p.y - 7], [p.x + 7, p.y + 7]], { layers }) : [];
+            const main = fs.find(f => !f.properties.alt);
+            hit = fs.length ? (main || fs[0]).properties : null;
+          }
+          AdminApp.planMapClick([Math.round(ll.lng * 1e5) / 1e5, Math.round(ll.lat * 1e5) / 1e5], hit);
+        });
+        this.map.on('moveend', () => { if (appState.activeFilter === 'plan' && this.onPlanMove) this.onPlanMove(); });
+      },
+      popup(coords, html) {
+        this.closePopup();
+        if (!this.map) return null;
+        if (this.mode === 'maplibre') this.pop = new maplibregl.Popup({ closeButton: true, maxWidth: '280px', className: 'plan-popup', offset: 14 }).setLngLat(coords).setHTML(html).addTo(this.map);
+        else this.pop = L.popup({ maxWidth: 280, className: 'plan-popup' }).setLatLng([coords[1], coords[0]]).setContent(html).openOn(this.map);
+        return this.pop;
+      },
+      closePopup() { if (this.pop) { try { this.pop.remove ? this.pop.remove() : this.map.closePopup(this.pop); } catch (e) {} this.pop = null; } },
+      viewBounds() {
+        if (!this.map) return null;
+        const b = this.map.getBounds();
+        return this.mode === 'maplibre' ? { w: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth(), z: this.map.getZoom() }
+          : { w: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth(), z: this.map.getZoom() - 1 };
+      },
+
       // Einen Punkt auf der Karte wählen (nächster Klick), Rückgabe [lon, lat]
       pickOnce(cb) {
         if (!this.map) return;
         const el = this.mode === 'maplibre' ? this.map.getCanvas() : document.getElementById('map-container');
         el.style.cursor = 'crosshair';
         document.body.classList.add('map-picking');
+        this.picking = true;
         this.map.once('click', e => {
+          setTimeout(() => { this.picking = false; }, 0);
           el.style.cursor = '';
           document.body.classList.remove('map-picking');
           const ll = e.lngLat || e.latlng;
@@ -1910,22 +1969,36 @@
         }
       },
 
-      addDomMarker(layer, type, id, coords, el, tooltipData, onClick) {
+      addDomMarker(layer, type, id, coords, el, tooltipData, onClick, opts = {}) {
         el.addEventListener('mouseenter', ev => showTooltip(ev, tooltipData));
         el.addEventListener('mousemove', ev => moveTooltip(ev));
         el.addEventListener('mouseleave', () => hideTooltip());
         el.addEventListener('click', ev => {
           ev.stopPropagation();
           hideTooltip();
+          if (el._dragged && Date.now() - el._dragged < 400) return; // Klick nach dem Ziehen ignorieren
           onClick();
         });
 
         let ref = null;
         if (this.mode === 'maplibre') {
-          ref = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(coords).addTo(this.map);
+          ref = new maplibregl.Marker({ element: el, anchor: 'center', draggable: !!opts.draggable }).setLngLat(coords).addTo(this.map);
+          if (opts.draggable) {
+            ref.on('dragstart', () => { hideTooltip(); el.classList.add('is-dragging'); });
+            ref.on('dragend', () => {
+              el._dragged = Date.now(); el.classList.remove('is-dragging');
+              const ll = ref.getLngLat();
+              if (opts.ondragend) opts.ondragend([Math.round(ll.lng * 1e5) / 1e5, Math.round(ll.lat * 1e5) / 1e5]);
+            });
+          }
         } else if (this.mode === 'leaflet') {
           const icon = L.divIcon({ html: '', className: '', iconSize: [0, 0] });
-          ref = L.marker([coords[1], coords[0]], { icon }).addTo(this.map);
+          ref = L.marker([coords[1], coords[0]], { icon, draggable: !!opts.draggable }).addTo(this.map);
+          if (opts.draggable) ref.on('dragend', () => {
+            el._dragged = Date.now();
+            const ll = ref.getLatLng();
+            if (opts.ondragend) opts.ondragend([Math.round(ll.lng * 1e5) / 1e5, Math.round(ll.lat * 1e5) / 1e5]);
+          });
           const paneEl = ref.getElement();
           if (paneEl) {
             paneEl.style.overflow = 'visible';
@@ -2025,7 +2098,7 @@
           el.className = 'map-pin ' + (it.cls || 'pin-food');
           el.textContent = it.icon;
           if (it.bg) el.style.background = it.bg;
-          this.addDomMarker(type, type, it.id, it.coords, el, { badge: it.badge, title: it.title, sub: it.sub, photo: null }, it.onclick);
+          this.addDomMarker(type, type, it.id, it.coords, el, { badge: it.badge, title: it.title, sub: it.sub, photo: null }, it.onclick, { draggable: it.draggable, ondragend: it.ondragend });
         });
         this.applyFilter(appState.activeFilter);
       },
@@ -2073,8 +2146,8 @@
         appState.activeFilter = filterKey;
         this.markers.forEach(m => {
           let show = false;
-          if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs' && m.layer !== 'plan';
-          else if (filterKey === 'plan') show = m.layer === 'plan';
+          if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs' && m.layer !== 'plan' && m.layer !== 'poi';
+          else if (filterKey === 'plan') show = m.layer === 'plan' || m.layer === 'poi';
           else if (filterKey === 'hotels') show = m.layer === 'hotels';
           else if (filterKey === 'anreise') show = m.layer === 'anreise';
           else if (filterKey === 'costs') show = m.layer === 'costs';
@@ -4778,7 +4851,7 @@
       loadAnreise();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=12';
+        s.src = 'admin/admin.js?v=13';
         document.body.appendChild(s);
       }
     };

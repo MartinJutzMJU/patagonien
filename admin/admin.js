@@ -1944,10 +1944,11 @@
   const PLAN_UNTERKUNFT = { hotel: 'Hotel', bnb: 'B&B / Gästehaus', camping: 'Camping', huette: 'Hütte', egal: 'egal' };
   const PLAN_TEMPO = { gemuetlich: 'gemütlich', normal: 'normal', sportlich: 'sportlich' };
   const PLAN_STOP = { attraktion: '🏛️', aussicht: '📸', natur: '🌿', pause: '☕', aktivitaet: '🥾', essen: '🍽️', ort: '•' };
+  const PLAN_STOP_ALL = { ...PLAN_STOP, via: '◦' };   // via: Wegpunkt, nur für die Linienführung
   const PLAN_COLORS = ['#FF375F', '#FF9F0A', '#FFD60A', '#30D158', '#64D2FF', '#0A84FF', '#5E5CE6', '#BF5AF2'];
   const PLAN_MODEL = 'claude-opus-5-5';
   const PLAN_SDK = 'https://esm.sh/@anthropic-ai/sdk@1.25.0';
-  let planUi = { tab: 'wunsch', open: null, busy: false, chars: 0, keyOpen: false, routing: false };
+  let planUi = { tab: 'wunsch', open: null, busy: false, chars: 0, keyOpen: false, routing: false, pois: [], sights: false, sightList: [], pt: null };
 
   function planState() {
     const b = session.bundle;
@@ -2081,25 +2082,29 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
     const pts = dayPoints(v, i);
     const prof = (PLAN_MITTEL[p.wunsch.mittel] || PLAN_MITTEL.auto)[2];
     const same = pts.length === 2 && distM(pts[0].coords, pts[1].coords) < 50;
+    delete d.alts;
     if (pts.length < 2 || same) { d.route = null; d.routeKm = 0; d.routeMin = 0; return; }
     if (!prof) {
       d.route = null; d.routeMin = null;
       d.routeKm = Math.round(pts.slice(1).reduce((a, x, k) => a + distM(pts[k].coords, x.coords), 0) / 1000);
       return;
     }
-    const url = `https://routing.openstreetmap.de/routed-${prof}/route/v1/driving/${pts.map(x => x.coords.join(',')).join(';')}?overview=full&geometries=geojson`;
+    // Varianten gibt OSRM nur ohne Zwischenpunkte
+    const url = `https://routing.openstreetmap.de/routed-${prof}/route/v1/driving/${pts.map(x => x.coords.join(',')).join(';')}?overview=full&geometries=geojson${pts.length === 2 ? '&alternatives=2' : ''}`;
     const r = await fetch(url);
     const j = await r.json();
     if (j.code !== 'Ok' || !j.routes || !j.routes[0]) throw new Error(j.message || j.code || 'keine Route');
-    d.route = thin(j.routes[0].geometry.coordinates);
-    d.routeKm = Math.round(j.routes[0].distance / 1000);
-    d.routeMin = Math.round(j.routes[0].duration / 60);
+    const alts = j.routes.map(x => ({ coords: thin(x.geometry.coordinates), km: Math.round(x.distance / 1000), min: Math.round(x.duration / 60) }));
+    if (alts.length > 1) d.alts = alts; else delete d.alts;
+    d.altIdx = 0;
+    d.route = alts[0].coords; d.routeKm = alts[0].km; d.routeMin = alts[0].min;
+    d.importiert = false;
   }
   async function planRouteAll(only) {
     const p = planState(), v = p.vorschlag;
     if (!v || planUi.routing) return;
     planUi.routing = true; renderPlanner();
-    const idx = only || v.tage.map((_, i) => i);
+    const idx = only || v.tage.map((_, i) => i).filter(i => !v.tage[i].importiert);
     let fail = 0;
     for (const i of idx) {
       try { await planRouteDay(i); } catch (e) { fail++; }
@@ -2128,19 +2133,24 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
       const c = PLAN_COLORS[i % PLAN_COLORS.length];
       const pts = dayPoints(v, i);
       const coords = d.route && d.route.length > 1 ? d.route : pts.map(x => x.coords);
+      if (planUi.open === i && d.alts && d.alts.length > 1) d.alts.forEach((a, k) => { if (k !== (d.altIdx || 0)) features.push({ type: 'Feature', properties: { c: '#8e8e93', alt: true, idx: k, day: i }, geometry: { type: 'LineString', coordinates: a.coords } }); });
       if (coords.length > 1) features.push({ type: 'Feature', properties: { c, routed: !!(d.route && d.route.length > 1), hl: planUi.open === i, day: i }, geometry: { type: 'LineString', coordinates: coords } });
-      (d.zwischen || []).forEach(z => items.push({ id: 'pz-' + z.id, coords: z.coords, icon: PLAN_STOP[z.art] || '•', cls: 'pin-plan-stop',
-        badge: `Tag ${i + 1} · Zwischenziel`, title: z.name, sub: d.titel, onclick: () => planFocus(i) }));
+      (d.zwischen || []).forEach(z => items.push({ id: 'pz-' + z.id, coords: z.coords, icon: PLAN_STOP_ALL[z.art] || '•', cls: z.art === 'via' ? 'pin-plan-via' : 'pin-plan-stop',
+        badge: `Tag ${i + 1} · ${z.art === 'via' ? 'Wegpunkt (ziehen)' : 'Zwischenziel (ziehen)'}`, title: z.name, sub: d.titel, onclick: () => planFocus(i),
+        draggable: true, ondragend: c2 => planMoved({ day: i, stop: z.id }, c2) }));
       if (d.ziel) {
         const key = d.ziel.coords.map(x => x.toFixed(3)).join(',');
         if (seen[key]) { seen[key].icon += ',' + (i + 1); seen[key].sub += ` · Tag ${i + 1}`; return; }
         seen[key] = { id: 'pd-' + d.id, coords: d.ziel.coords, icon: String(i + 1), cls: 'pin-plan', bg: c,
-          badge: `Tag ${i + 1} · Tagesziel`, title: d.ziel.name, sub: d.titel, onclick: () => planFocus(i) };
+          badge: `Tag ${i + 1} · Tagesziel (ziehen)`, title: d.ziel.name, sub: d.titel, onclick: () => planFocus(i),
+          draggable: true, ondragend: c2 => planMoved({ day: i, ziel: key }, c2) };
         items.push(seen[key]);
       }
     });
-    if (v.start && !seen[v.start.coords.map(x => x.toFixed(3)).join(',')]) items.push({ id: 'pd-start', coords: v.start.coords, icon: '🏁', cls: 'pin-plan', bg: '#1c1c1e', badge: 'Start', title: v.start.name, sub: v.titel, onclick: () => planFocus(0) });
+    if (v.start && !seen[v.start.coords.map(x => x.toFixed(3)).join(',')]) items.push({ id: 'pd-start', coords: v.start.coords, icon: '🏁', cls: 'pin-plan', bg: '#1c1c1e', badge: 'Start (ziehen)', title: v.start.name, sub: v.titel, onclick: () => planFocus(0),
+      draggable: true, ondragend: c2 => planMoved({ start: true }, c2) });
     MapEngine.drawPlan({ type: 'FeatureCollection', features }, items);
+    drawPoiLayer();
     if (fit) {
       const all = features.flatMap(f => f.geometry.coordinates).concat(items.map(x => x.coords));
       if (all.length) MapEngine.fitPts(all, 10);
@@ -2187,7 +2197,7 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
         const c = a && b ? distM(a, ort.coords) + distM(ort.coords, b) - distM(a, b) : a ? distM(a, ort.coords) : b ? distM(ort.coords, b) : 0;
         if (c < cost) { cost = c; best = k; }
       }
-      z.splice(best, 0, { id: uid(), art: 'ort', ...ort });
+      z.splice(best, 0, { id: uid(), art: target.art || 'ort', ...ort });
     }
     planUi.open = target.day || 0;
     planChanged(target.what === 'start' ? 0 : target.day);
@@ -2203,6 +2213,313 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
   function planPick(day, what) {
     showToast(what === 'stop' ? 'Auf der Karte tippen: Zwischenziel' : what === 'start' ? 'Auf der Karte tippen: Start' : `Auf der Karte tippen: Ziel Tag ${day + 1}`);
     MapEngine.pickOnce(async c => planApplyOrt({ day, what }, { name: await reverseName(c), coords: c }));
+  }
+
+  /* ---- Bearbeiten auf der Karte ---- */
+  // Pin gezogen: Koordinate übernehmen, Name neu bestimmen (Wegpunkte bleiben «Wegpunkt»), betroffene Tage neu routen
+  async function planMoved(what, c) {
+    const v = planState().vorschlag;
+    if (!v) return;
+    if (what.start) { v.start = { name: await reverseName(c), coords: c }; planUi.open = 0; return planChanged(0); }
+    if (what.ziel) {
+      const name = await reverseName(c);
+      // gleiche Tagesziele (Sternfahrt, Ruhetag) wandern gemeinsam
+      let first = null;
+      v.tage.forEach((d, i) => { if (d.ziel && d.ziel.coords.map(x => x.toFixed(3)).join(',') === what.ziel) { d.ziel = { name, coords: c }; if (first == null) first = i; } });
+      planUi.open = first ?? what.day;
+      planChanged(first ?? what.day);
+      if (first != null) v.tage.forEach((d, i) => { if (i > first && d.ziel && d.ziel.coords === c) planRouteTimerExtra(i); });
+      return;
+    }
+    const d = v.tage[what.day], z = d && d.zwischen.find(x => x.id === what.stop);
+    if (!z) return;
+    z.coords = c;
+    if (z.art !== 'via') z.name = await reverseName(c);
+    planUi.open = what.day;
+    planChanged(what.day);
+  }
+  function planRouteTimerExtra(i) { setTimeout(() => planRouteAll([i, i + 1].filter(k => k < planState().vorschlag.tage.length)), 2500); }
+  function nearestDay(c) {
+    const v = planState().vorschlag;
+    let best = 0, dist = Infinity;
+    v.tage.forEach((d, i) => {
+      const pts = d.route && d.route.length ? d.route : dayPoints(v, i).map(x => x.coords);
+      pts.forEach(p => { const m = distM(p, c); if (m < dist) { dist = m; best = i; } });
+    });
+    return best;
+  }
+  // Klick auf der Karte (nur Filter «Planung»): auf der Route Wegpunkt setzen, auf einer Variante diese wählen, sonst Menü
+  function planMapClick(c, hit) {
+    const v = planState().vorschlag;
+    if (!v) return;
+    if (hit && hit.alt) return planAlt(+hit.day, +hit.idx);
+    if (hit && hit.day != null && !hit.alt) {
+      const day = +hit.day;
+      planApplyOrt({ day, what: 'stop', art: 'via' }, { name: 'Wegpunkt', coords: c });
+      return showToast('Wegpunkt eingefügt. Ziehen, um die Strecke anzupassen; in der Liste entfernen.');
+    }
+    planMenu({ name: '', coords: c, typ: '' }, true);
+  }
+  // Menü an einem Punkt: als Zwischenziel, neues Tagesziel oder Tagesziel ersetzen
+  function planMenu(pt, lookup) {
+    const v = planState().vorschlag;
+    planUi.pt = { ...pt };
+    const day = planUi.open != null ? planUi.open : nearestDay(pt.coords);
+    const btn = 'display:block; width:100%; text-align:left; padding:6px 10px; margin-top:5px; border-radius:9px; font-size:12px; font-weight:600; background:var(--pill-res-bg, #2c2c2e);';
+    const html = `<div style="font-size:12px;">
+      <div id="plan-pop-name" style="font-weight:700; font-size:13px;">${esc(pt.name || 'Ort wird gesucht …')}</div>
+      ${pt.typ ? `<div style="color:var(--text-muted,#999); font-size:11px;">${esc(pt.typ)}</div>` : ''}
+      ${pt.link ? `<a href="${esc(pt.link)}" target="_blank" rel="noopener noreferrer" style="color:#0A84FF; font-size:11px;">Wikipedia ↗</a>` : ''}
+      <label style="display:block; margin-top:8px; font-size:11px; color:var(--text-muted,#999);">Tag
+        <select id="plan-pop-day" class="admin-input" style="padding:4px 8px; margin-top:2px;">${v.tage.map((d, i) => `<option value="${i}" ${i === day ? 'selected' : ''}>Tag ${i + 1} · ${esc(d.titel || (d.ziel && d.ziel.name) || '')}</option>`).join('')}</select></label>
+      <button type="button" style="${btn}" onclick="AdminApp.planPtAdd('stop')">＋ Als Zwischenziel</button>
+      <button type="button" style="${btn}" onclick="AdminApp.planPtAdd('tag')">＋ Neues Tagesziel danach (neuer Tag)</button>
+      <button type="button" style="${btn}" onclick="AdminApp.planPtAdd('ziel')">⇄ Tagesziel dieses Tages hierher</button>
+    </div>`;
+    MapEngine.popup(pt.coords, html);
+    if (lookup && !pt.name) reverseName(pt.coords).then(n => { if (planUi.pt && planUi.pt.coords === pt.coords) { planUi.pt.name = n; const el = document.getElementById('plan-pop-name'); if (el) el.textContent = n; } });
+  }
+  function planPtAdd(kind) {
+    const v = planState().vorschlag, pt = planUi.pt;
+    if (!v || !pt) return;
+    const sel = document.getElementById('plan-pop-day');
+    const day = sel ? +sel.value : (planUi.open ?? 0);
+    const ort = { name: pt.name || 'Punkt', coords: pt.coords };
+    MapEngine.closePopup();
+    if (kind === 'stop') return planApplyOrt({ day, what: 'stop', art: pt.art || 'ort' }, ort);
+    if (kind === 'ziel') return planApplyOrt({ day, what: 'ziel' }, ort);
+    // neuer Tag nach «day» mit Ziel hier; der bisherige Folgetag startet dann hier
+    v.tage.splice(day + 1, 0, { id: uid(), titel: `Nach ${ort.name}`, ziel: ort, zwischen: [], kiKm: 0, fahrzeit: '', highlights: [], aktivitaeten: [], uebernachtung: '', notiz: '' });
+    planUi.open = day + 1;
+    planChanged(day + 1);
+  }
+  function planAlt(i, k) {
+    const d = planState().vorschlag.tage[i];
+    if (!d || !d.alts || !d.alts[k]) return;
+    d.altIdx = k; d.route = d.alts[k].coords; d.routeKm = d.alts[k].km; d.routeMin = d.alts[k].min;
+    planUi.open = i;
+    markChanged(); renderPlanner(); drawPlanMap(false);
+  }
+
+  /* ---- POIs: Suche im Kartenausschnitt (Nominatim) und Sehenswürdigkeiten (OpenStreetMap über Overpass) ---- */
+  const SIGHT_ICON = { attraction: '⭐', viewpoint: '📸', museum: '🏛️', castle: '🏰', ruins: '🏚️', monument: '🗿', archaeological_site: '🏺', memorial: '🪦',
+    peak: '⛰️', waterfall: '💧', glacier: '🧊', cave_entrance: '🕳️', beach: '🏖️', church: '⛪', fort: '🏰', zoo: '🦁', theme_park: '🎢' };
+  const SIGHT_LABEL = { attraction: 'Sehenswürdigkeit', viewpoint: 'Aussichtspunkt', museum: 'Museum', castle: 'Burg / Schloss', ruins: 'Ruine', monument: 'Denkmal',
+    archaeological_site: 'Archäologische Stätte', memorial: 'Gedenkstätte', peak: 'Gipfel', waterfall: 'Wasserfall', glacier: 'Gletscher', cave_entrance: 'Höhle', beach: 'Strand', fort: 'Festung', zoo: 'Zoo', theme_park: 'Freizeitpark' };
+  function drawPoiLayer() {
+    const items = [];
+    const toItem = (p, found) => ({ id: 'poi-' + p.id, coords: p.coords, icon: found ? '📌' : (SIGHT_ICON[p.kind] || '⭐'), cls: 'pin-poi' + (found ? ' pin-poi-found' : ''),
+      badge: found ? 'Suchtreffer' : (SIGHT_LABEL[p.kind] || 'Sehenswürdigkeit'), title: p.name, sub: 'Antippen zum Hinzufügen', onclick: () => planMenu({ name: p.name, coords: p.coords, typ: p.typ || SIGHT_LABEL[p.kind] || '', link: p.link, art: p.art }) });
+    planUi.pois.forEach(p => items.push(toItem(p, true)));
+    if (planUi.sights) planUi.sightList.forEach(p => items.push(toItem(p, false)));
+    MapEngine.mountLayer('poi', items);
+  }
+  async function planPoiSearch() {
+    const inp = $('plan-poi-q'), q = inp && inp.value.trim();
+    if (!q) return showToast('Bitte einen Suchbegriff eingeben, z. B. «Museum», «Crêperie» oder «Aussicht».');
+    const b = MapEngine.viewBounds();
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&addressdetails=0&q=' + encodeURIComponent(q) +
+      (b ? `&viewbox=${b.w},${b.n},${b.e},${b.s}&bounded=1` : '');
+    try {
+      const j = await (await fetch(url, { headers: { 'Accept-Language': 'de' } })).json();
+      planUi.pois = j.map(x => ({ id: x.osm_type + x.osm_id, name: x.name || x.display_name.split(',')[0], coords: [Math.round(+x.lon * 1e5) / 1e5, Math.round(+x.lat * 1e5) / 1e5], typ: x.type ? x.type.replace(/_/g, ' ') : '', art: 'attraktion' }));
+      renderPlanner(); drawPoiLayer();
+      if (!planUi.pois.length) showToast(`Keine Treffer für «${q}» im Kartenausschnitt. Karte verschieben oder herauszoomen.`);
+      else MapEngine.fitPts(planUi.pois.map(p => p.coords), 14);
+    } catch (e) { showToast('Suche nicht erreichbar: ' + e.message); }
+  }
+  let sightTimer = null, sightBusy = false;
+  async function loadSights() {
+    if (!planUi.sights || sightBusy) return;
+    const b = MapEngine.viewBounds();
+    if (!b) return;
+    if (b.z < 8) { planUi.sightList = []; drawPoiLayer(); const el = $('plan-sight-info'); if (el) el.textContent = 'Zum Einblenden näher heranzoomen.'; return; }
+    sightBusy = true;
+    const bb = `${b.s.toFixed(4)},${b.w.toFixed(4)},${b.n.toFixed(4)},${b.e.toFixed(4)}`;
+    const q = `[out:json][timeout:25];(
+      nwr["tourism"~"^(attraction|viewpoint|museum|zoo|theme_park)$"]["name"](${bb});
+      nwr["historic"~"^(castle|ruins|monument|archaeological_site|fort)$"]["name"](${bb});
+      nwr["historic"="memorial"]["name"]["wikidata"](${bb});
+      nwr["natural"~"^(peak|waterfall|glacier|cave_entrance|beach)$"]["name"]["wikidata"](${bb});
+    );out center tags 400;`;
+    try {
+      const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const list = j.elements.map(e => {
+        const t = e.tags || {}, lat = e.lat ?? (e.center && e.center.lat), lon = e.lon ?? (e.center && e.center.lon);
+        const kind = t.tourism && SIGHT_ICON[t.tourism] ? t.tourism : t.historic && SIGHT_ICON[t.historic] ? t.historic : t.natural || 'attraction';
+        const wp = String(t.wikipedia || '').match(/^([a-z-]+):(.+)$/);
+        return { id: e.type + e.id, name: t['name:de'] || t.name, coords: [Math.round(lon * 1e5) / 1e5, Math.round(lat * 1e5) / 1e5], kind,
+          art: kind === 'viewpoint' ? 'aussicht' : ['peak', 'waterfall', 'glacier', 'cave_entrance', 'beach'].includes(kind) ? 'natur' : 'attraktion',
+          link: wp ? `https://${wp[1]}.wikipedia.org/wiki/${encodeURIComponent(wp[2].replace(/ /g, '_'))}` : '', rank: (t.wikidata ? 2 : 0) + (t.wikipedia ? 1 : 0) };
+      }).filter(p => p.name && Number.isFinite(p.coords[0]) && Number.isFinite(p.coords[1]));
+      // bekannte zuerst (Wikidata/Wikipedia), höchstens 120
+      list.sort((a, b2) => b2.rank - a.rank);
+      planUi.sightList = list.slice(0, 120);
+      drawPoiLayer();
+      const el = $('plan-sight-info'); if (el) el.textContent = `${planUi.sightList.length} Sehenswürdigkeiten im Ausschnitt (© OpenStreetMap-Mitwirkende).`;
+    } catch (e) {
+      const el = $('plan-sight-info'); if (el) el.textContent = 'Sehenswürdigkeiten gerade nicht abrufbar (Overpass): ' + e.message;
+    } finally { sightBusy = false; }
+  }
+  MapEngine.onPlanMove = () => { if (!planUi.sights) return; clearTimeout(sightTimer); sightTimer = setTimeout(loadSights, 700); };
+
+  /* ---- Import und Export: Google Maps (Routenlink), GPX, KML ---- */
+  const GM_MODE = { car: 'driving', bike: 'bicycling', foot: 'walking' };
+  function gmTravel() { const p = (PLAN_MITTEL[planState().wunsch.mittel] || PLAN_MITTEL.auto)[2]; return p ? GM_MODE[p] : 'transit'; }
+  const ll = o => `${o.coords[1]},${o.coords[0]}`;
+  // Ein Tag als Google-Maps-Route (offizielles URL-Schema, bis 9 Zwischenpunkte)
+  function gmDayUrl(i) {
+    const v = planState().vorschlag, pts = dayPoints(v, i);
+    if (pts.length < 2) return '';
+    const mid = pts.slice(1, -1).slice(0, 9);
+    return `https://www.google.com/maps/dir/?api=1&origin=${ll(pts[0])}&destination=${ll(pts[pts.length - 1])}${mid.length ? '&waypoints=' + mid.map(ll).join('%7C') : ''}&travelmode=${gmTravel()}`;
+  }
+  // Ganze Reise: Start und Tagesziele (Google Maps nimmt höchstens 10 Punkte; bei mehr Tagen je Teilstrecke ein Link)
+  function gmTripUrls() {
+    const v = planState().vorschlag;
+    const pts = [v.start, ...v.tage.map(d => d.ziel)].filter(x => x && x.coords)
+      .filter((p, k, a) => !k || distM(p.coords, a[k - 1].coords) > 50);
+    const out = [];
+    for (let k = 0; k < pts.length - 1; k += 9) {
+      const part = pts.slice(k, k + 10);
+      if (part.length > 1) out.push(`https://www.google.com/maps/dir/${part.map(ll).join('/')}/`);
+    }
+    return out;
+  }
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name; a.click();
+  }
+  function planKml() {
+    const v = planState().vorschlag;
+    if (!v) return;
+    const x = s2 => String(s2 ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const pm = (o, n, d2) => `<Placemark><name>${x(n)}</name>${d2 ? `<description>${x(d2)}</description>` : ''}<Point><coordinates>${o.coords[0]},${o.coords[1]},0</coordinates></Point></Placemark>`;
+    const days = v.tage.map((d, i) => {
+      const pts = d.route && d.route.length > 1 ? d.route : dayPoints(v, i).map(o => o.coords);
+      return `<Folder><name>${x(`Tag ${i + 1}: ${d.titel}`)}</name>
+<Placemark><name>${x(`Route Tag ${i + 1}`)}</name><styleUrl>#r${i % PLAN_COLORS.length}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${pts.map(c => c.join(',') + ',0').join(' ')}</coordinates></LineString></Placemark>
+${(d.zwischen || []).filter(z => z.art !== 'via').map(z => pm(z, z.name, `Zwischenziel Tag ${i + 1}`)).join('')}${d.ziel ? pm(d.ziel, `Tag ${i + 1}: ${d.ziel.name}`, d.notiz) : ''}</Folder>`;
+    });
+    const styles = PLAN_COLORS.map((c, k) => `<Style id="r${k}"><LineStyle><color>ff${c.slice(5, 7)}${c.slice(3, 5)}${c.slice(1, 3)}</color><width>4</width></LineStyle></Style>`).join('');
+    download(`Planung_${TRIP.id}.kml`, `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(v.titel)}</name>${styles}${v.start ? pm(v.start, 'Start: ' + v.start.name) : ''}${days.join('')}</Document></kml>`, 'application/vnd.google-earth.kml+xml');
+  }
+
+  // Import: Google-Maps-Routenlink (Koordinaten oder Ortsnamen) oder GPX/KML (Spuren werden Tage, Punkte Ziele)
+  async function parseGmUrl(u) {
+    let url;
+    try { url = new URL(u.trim()); } catch (e) { throw new Error('Das ist kein gültiger Link.'); }
+    if (/goo\.gl|maps\.app/.test(url.hostname)) throw new Error('Kurzlinks (maps.app.goo.gl) kann der Browser nicht auflösen. Den Link in Google Maps öffnen und die lange Adresse aus der Adresszeile einfügen.');
+    const names = [];
+    if (url.searchParams.get('api') === '1') {
+      [url.searchParams.get('origin'), ...(url.searchParams.get('waypoints') || '').split('|'), url.searchParams.get('destination')].forEach(p => { if (p) names.push(p); });
+    } else {
+      const m = url.pathname.match(/\/maps\/dir\/(.+)/);
+      if (!m) throw new Error('Kein Routenlink. In Google Maps eine Route mit «Route» erstellen und den Link teilen.');
+      m[1].split('/').forEach(seg => { const t = decodeURIComponent(seg.replace(/\+/g, ' ')).trim(); if (t && !t.startsWith('@') && !t.startsWith('data=') && t !== 'am=t') names.push(t); });
+    }
+    // exakte Koordinaten stehen oft im data-Teil: !1d<lon>!2d<lat> je Punkt
+    const dataCoords = [...u.matchAll(/!1d(-?\d+\.\d+)!2d(-?\d+\.\d+)/g)].map(m2 => [+m2[1], +m2[2]]);
+    const out = [];
+    for (let k = 0; k < names.length; k++) {
+      const n = names[k], cm = n.match(/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/);
+      if (cm) { const c = [Math.round(+cm[2] * 1e5) / 1e5, Math.round(+cm[1] * 1e5) / 1e5]; out.push({ name: await reverseName(c), coords: c }); continue; }
+      const label = n.split(',')[0].trim();
+      if (dataCoords.length === names.length) { const c = dataCoords[k].map(z => Math.round(z * 1e5) / 1e5); out.push({ name: label, coords: c }); continue; }
+      const g = await geocode(n).catch(() => null);
+      if (g) out.push({ name: label || g.name, coords: g.coords });
+      await new Promise(r2 => setTimeout(r2, 1100)); // Nominatim: höchstens 1 Anfrage pro Sekunde
+    }
+    if (out.length < 2) throw new Error('Im Link wurden weniger als zwei Orte gefunden.');
+    return { points: out, tracks: [] };
+  }
+  function parseGeoFile(text, name) {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('Die Datei ist kein gültiges XML.');
+    const num = (el, a) => Math.round(parseFloat(el.getAttribute(a)) * 1e5) / 1e5;
+    const txt = (el, sel) => { const n = el.querySelector(sel); return n ? n.textContent.trim() : ''; };
+    const tracks = [], points = [];
+    if (/\.kml$/i.test(name) || doc.documentElement.nodeName === 'kml') {
+      const parseCoords = s2 => s2.trim().split(/\s+/).map(t => t.split(',').map(Number)).filter(c => c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1])).map(c => [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5]);
+      doc.querySelectorAll('Placemark').forEach(p => {
+        const nm = txt(p, 'name');
+        // Name der Spur: der des umgebenden Ordners (so exportiert der Planer die Tage), sonst der des Placemarks
+        const fo = p.parentElement && p.parentElement.nodeName === 'Folder' ? [...p.parentElement.children].find(c => c.nodeName === 'name') : null;
+        p.querySelectorAll('LineString > coordinates').forEach(c => { const cs = parseCoords(c.textContent); if (cs.length > 1) tracks.push({ name: fo ? fo.textContent.trim() : nm, coords: cs }); });
+        p.querySelectorAll('Point > coordinates').forEach(c => { const cs = parseCoords(c.textContent); if (cs[0]) points.push({ name: nm || 'Punkt', coords: cs[0] }); });
+      });
+    } else {
+      doc.querySelectorAll('trk').forEach(t => {
+        const cs = [...t.querySelectorAll('trkpt')].map(p => [num(p, 'lon'), num(p, 'lat')]);
+        if (cs.length > 1) tracks.push({ name: txt(t, 'name'), coords: cs });
+      });
+      doc.querySelectorAll('rte').forEach(r2 => {
+        const pts = [...r2.querySelectorAll('rtept')].map(p => ({ name: txt(p, 'name') || 'Punkt', coords: [num(p, 'lon'), num(p, 'lat')] }));
+        pts.forEach(p => points.push(p));
+      });
+      doc.querySelectorAll('gpx > wpt').forEach(p => points.push({ name: txt(p, 'name') || 'Punkt', coords: [num(p, 'lon'), num(p, 'lat')] }));
+    }
+    if (!tracks.length && points.length < 2) throw new Error('In der Datei sind keine Spuren und weniger als zwei Punkte.');
+    return { points, tracks };
+  }
+  function trackKm(cs) { return Math.round(cs.slice(1).reduce((a, c, k) => a + distM(cs[k], c), 0) / 1000); }
+  // Übernehmen: neuer Plan (Spur = Tag bzw. Punkt = Tagesziel) oder als Zwischenziele in einen Tag
+  async function applyImport(data, mode, day) {
+    const p = planState();
+    if (mode === 'zwischen' && p.vorschlag) {
+      const d = p.vorschlag.tage[day];
+      const pts = data.points.length ? data.points : data.tracks.flatMap(t => [{ name: t.name || 'Punkt', coords: t.coords[t.coords.length - 1] }]);
+      pts.forEach(o => planApplyOrt({ day, what: 'stop', art: 'ort' }, o));
+      return showToast(`${pts.length} Zwischenziele in Tag ${day + 1} übernommen.`);
+    }
+    if (p.vorschlag && !confirm('Den bisherigen Plan durch den Import ersetzen?')) return;
+    let v;
+    if (data.tracks.length) {
+      const first = data.tracks[0].coords[0];
+      v = { titel: 'Importierte Route', zusammenfassung: `${data.tracks.length} ${data.tracks.length === 1 ? 'Spur' : 'Spuren'} importiert.`, start: { name: await reverseName(first), coords: first }, tage: [] };
+      const clean = n => String(n || '').replace(/^(Start|Tag \d+)\s*:\s*/i, '').trim();
+      const startPt = data.points.find(o => distM(o.coords, first) < 300);
+      if (startPt) v.start.name = clean(startPt.name) || v.start.name;
+      for (const t of data.tracks) {
+        const beg = t.coords[0], end = t.coords[t.coords.length - 1];
+        const route = thin(t.coords, 400);
+        // Punkte der Datei entlang dieser Spur werden ihre Zwischenziele, ein Punkt am Ende benennt das Tagesziel
+        const near = data.points.filter(o => route.some(c => distM(c, o.coords) < 1500) && distM(o.coords, end) > 300 && distM(o.coords, beg) > 300)
+          .map(o => ({ ...o, name: clean(o.name) || o.name }));
+        const endPt = data.points.find(o => distM(o.coords, end) < 300);
+        v.tage.push({ id: uid(), titel: clean(t.name) || `Tag ${v.tage.length + 1}`, ziel: { name: (endPt && clean(endPt.name)) || await reverseName(end), coords: end },
+          zwischen: near.map(o => ({ id: uid(), art: 'ort', ...o })), kiKm: trackKm(t.coords), fahrzeit: '', highlights: [], aktivitaeten: [], uebernachtung: '', notiz: '',
+          route, routeKm: trackKm(t.coords), routeMin: null, importiert: true });
+      }
+    } else {
+      const [s0, ...rest] = data.points;
+      v = { titel: 'Importierte Route', zusammenfassung: `${data.points.length} Orte importiert; jeder Ort nach dem Start ist ein Tagesziel.`, start: s0,
+        tage: rest.map(o => ({ id: uid(), titel: o.name, ziel: o, zwischen: [], kiKm: 0, fahrzeit: '', highlights: [], aktivitaeten: [], uebernachtung: '', notiz: '' })) };
+    }
+    p.vorschlag = v; p.stand = new Date().toISOString();
+    planUi.tab = 'plan'; planUi.open = 0;
+    markChanged(); renderPlanner(); drawPlanMap(true);
+    // importierte Spuren behalten ihre Linie; nur reine Punkte werden geroutet
+    if (!data.tracks.length) planRouteAll();
+    showToast(`Import: ${v.tage.length} ${v.tage.length === 1 ? 'Tag' : 'Tage'}.`);
+  }
+  async function planImport() {
+    const p = planState();
+    const mode = ($('plan-imp-mode') || {}).value || 'neu';
+    const day = +(($('plan-imp-day') || {}).value || 0);
+    const link = (($('plan-imp-link') || {}).value || '').trim();
+    const file = ($('plan-imp-file') || {}).files && $('plan-imp-file').files[0];
+    if (!link && !file) return showToast('Bitte einen Google-Maps-Link einfügen oder eine GPX/KML-Datei wählen.');
+    planUi.importing = true; renderPlanner();
+    try {
+      const data = file ? parseGeoFile(await file.text(), file.name) : await parseGmUrl(link);
+      await applyImport(data, p.vorschlag ? mode : 'neu', day);
+    } catch (e) { showToast('Import fehlgeschlagen: ' + e.message); }
+    finally { planUi.importing = false; renderPlanner(); }
   }
 
   function planGpx() {
@@ -2228,6 +2545,51 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
     if (!w.von) return '';
     const d = new Date(w.von + 'T12:00:00'); d.setDate(d.getDate() + i);
     return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+  }
+  // Karte «Import und Export»: Google Maps (Link), GPX, KML
+  function planIoHtml(v) {
+    const small = 'px-2 py-1 rounded-full text-[11px] font-semibold';
+    const gm = v ? gmTripUrls() : [];
+    const exp = v ? `
+        <div class="text-[11px] font-semibold" style="color:var(--text-muted);">Export</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${gm.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" class="${small}" style="background:var(--pill-res-bg);">🗺️ Google Maps${gm.length > 1 ? ` ${k + 1}/${gm.length}` : ' (ganze Reise)'}</a>`).join('')}
+          <button type="button" onclick="AdminApp.planGpx()" class="${small}" style="background:var(--pill-res-bg);">⇩ GPX</button>
+          <button type="button" onclick="AdminApp.planKml()" class="${small}" style="background:var(--pill-res-bg);">⇩ KML</button>
+          <button type="button" onclick="AdminApp.planCopyLinks()" class="${small}" style="background:var(--pill-res-bg);">⧉ Links kopieren</button>
+        </div>
+        <p class="text-[10px] leading-snug" style="color:var(--text-muted);">Google Maps nimmt höchstens 10 Punkte pro Link; jeder Tag hat zusätzlich einen eigenen Link mit seinen Zwischenzielen. GPX für Navi, Calimoto, Kurviger, Komoot; KML für Google My Maps und Google Earth.</p>` : '';
+    return `
+      <details class="rounded-xl" style="background:var(--surface-elevated); border:1px solid var(--hairline);" ${planUi.ioOpen ? 'open' : ''} ontoggle="AdminApp.planUiKeep('ioOpen', this.open)">
+        <summary class="p-2.5 text-[12px] font-semibold cursor-pointer">⇅ Import und Export (Google Maps, GPX, KML)</summary>
+        <div class="px-3 pb-3 space-y-2 text-[12px]">
+          ${exp}
+          <div class="text-[11px] font-semibold pt-1" style="color:var(--text-muted);">Import</div>
+          <input id="plan-imp-link" placeholder="Google-Maps-Routenlink (https://www.google.com/maps/dir/…)" class="admin-input" style="padding:5px 9px;" />
+          <div class="flex items-center gap-2"><span class="text-[11px]" style="color:var(--text-muted);">oder Datei</span><input id="plan-imp-file" type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml" class="text-[11px] min-w-0 flex-1" /></div>
+          ${v ? `<div class="flex gap-1.5">
+            <select id="plan-imp-mode" class="admin-input" style="padding:4px 8px;"><option value="neu">als neuen Plan</option><option value="zwischen">als Zwischenziele in</option></select>
+            <select id="plan-imp-day" class="admin-input" style="padding:4px 8px;">${v.tage.map((d, i) => `<option value="${i}" ${planUi.open === i ? 'selected' : ''}>Tag ${i + 1}</option>`).join('')}</select>
+          </div>` : ''}
+          <button type="button" onclick="AdminApp.planImport()" class="admin-btn" ${planUi.importing ? 'disabled' : ''}>${planUi.importing ? '⏳ Importiert …' : '⇧ Importieren'}</button>
+          <p class="text-[10px] leading-snug" style="color:var(--text-muted);">Google Maps: Route planen, «Teilen» und den Link einfügen. Kurzlinks (maps.app.goo.gl) zuerst im Browser öffnen und die lange Adresse kopieren. Aus einem Link wird jeder Ort nach dem Start ein Tagesziel; aus GPX/KML wird jede Spur ein Tag, mit ihrer Linienführung.</p>
+        </div>
+      </details>`;
+  }
+  // Karte «Auf der Karte»: Hinweise, POI-Suche im Ausschnitt, Sehenswürdigkeiten einblenden
+  function planMapToolsHtml() {
+    const small = 'px-2 py-1 rounded-full text-[11px] font-semibold';
+    return `
+      <div class="p-2.5 rounded-xl space-y-2 text-[12px]" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+        <div class="text-[12px] font-semibold">✋ Auf der Karte bearbeiten</div>
+        <p class="text-[11px] leading-snug" style="color:var(--text-muted);">Start, Tagesziele und Zwischenziele ziehen. Auf die Route tippen setzt einen Wegpunkt ◦, mit dem sich die Strecke verschieben lässt. Tippen daneben öffnet ein Menü: Zwischenziel, neues Tagesziel oder Tagesziel ersetzen. Graue Linien sind Varianten: antippen zum Wählen.</p>
+        <div class="flex gap-1"><input id="plan-poi-q" placeholder="POI im Kartenausschnitt suchen (z. B. Museum, Crêperie)" class="admin-input flex-1" style="padding:5px 9px;" onkeydown="if(event.key==='Enter')AdminApp.planPoiSearch()" />
+          <button type="button" onclick="AdminApp.planPoiSearch()" class="${small}" style="background:var(--pill-res-bg);">🔎</button>
+          ${planUi.pois.length ? `<button type="button" onclick="AdminApp.planPoiClear()" class="${small}" style="background:var(--pill-res-bg);" title="Treffer ausblenden">✕</button>` : ''}</div>
+        ${planUi.pois.length ? `<div class="space-y-0.5 max-h-40 overflow-y-auto">${planUi.pois.map((p, k) => `<button type="button" onclick="AdminApp.planPoiOpen(${k})" class="w-full text-left flex gap-1.5 py-0.5"><span>📌</span><span class="flex-1 min-w-0 truncate">${esc(p.name)}</span><span class="text-[10px] shrink-0" style="color:var(--text-muted);">${esc(p.typ)}</span></button>`).join('')}</div>` : ''}
+        <label class="flex items-center gap-2 text-[12px]"><input type="checkbox" ${planUi.sights ? 'checked' : ''} onchange="AdminApp.planSights(this.checked)" /> ⭐ Sehenswürdigkeiten einblenden</label>
+        <div id="plan-sight-info" class="text-[10px]" style="color:var(--text-muted);">${planUi.sights ? (planUi.sightList.length ? `${planUi.sightList.length} Sehenswürdigkeiten im Ausschnitt (© OpenStreetMap-Mitwirkende).` : 'Lädt …') : 'Museen, Burgen, Aussichtspunkte, Wasserfälle u. a. aus OpenStreetMap, im aktuellen Kartenausschnitt.'}</div>
+      </div>`;
   }
   function planerHtml() {
     const p = planState(), w = p.wunsch, v = p.vorschlag;
@@ -2269,7 +2631,7 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
           </div>
         </div>`;
     } else if (!v) {
-      body = `<p class="text-xs" style="color:var(--text-muted);">Noch kein Vorschlag. Unter «1 · Wunsch» die Reise beschreiben und «✨ Vorschlag erstellen».</p>`;
+      body = `<div class="space-y-3"><p class="text-xs" style="color:var(--text-muted);">Noch kein Vorschlag. Unter «1 · Wunsch» die Reise beschreiben und «✨ Vorschlag erstellen», oder eine Route aus Google Maps, GPX oder KML importieren.</p>${planIoHtml(null)}</div>`;
     } else {
       const totKm = v.tage.reduce((a, d) => a + (d.routeKm ?? d.kiKm ?? 0), 0);
       const totMin = v.tage.reduce((a, d) => a + (d.routeMin || 0), 0);
@@ -2283,9 +2645,10 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" onclick="AdminApp.planRouteAll()" class="${small}" style="background:var(--pill-res-bg);" ${planUi.routing ? 'disabled' : ''}>🛣️ Routen neu berechnen</button>
-            <button type="button" onclick="AdminApp.planGpx()" class="${small}" style="background:var(--pill-res-bg);">⇩ GPX</button>
             <button type="button" onclick="AdminApp.planFit()" class="${small}" style="background:var(--pill-res-bg);">🗺️ Ganze Reise</button>
           </div>
+          ${planMapToolsHtml()}
+          ${planIoHtml(v)}
           <div class="p-2.5 rounded-xl text-[12px] flex items-center justify-between gap-2" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
             <span class="min-w-0 truncate">🏁 <b>${esc(v.start ? v.start.name : 'Start fehlt')}</b></span>
             <span class="flex gap-1 shrink-0"><input id="plan-q-start-0" placeholder="Ort" class="admin-input" style="width:110px; padding:4px 8px;" /><button type="button" onclick="AdminApp.planSearch(0,'start')" class="${small}" style="background:var(--pill-res-bg);">🔎</button><button type="button" onclick="AdminApp.planPick(0,'start')" class="${small}" style="background:var(--pill-res-bg);">📍</button></span>
@@ -2308,7 +2671,7 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
                 <div class="text-[11px] font-semibold" style="color:var(--text-muted);">Zwischenziele</div>
                 ${(d.zwischen || []).map((z, j) => `
                   <div class="flex items-center gap-1.5">
-                    <span class="w-5 text-center">${PLAN_STOP[z.art] || '•'}</span><span class="flex-1 min-w-0 truncate">${esc(z.name)}</span>
+                    <span class="w-5 text-center">${PLAN_STOP_ALL[z.art] || '•'}</span><span class="flex-1 min-w-0 truncate" ${z.art === 'via' ? 'style="color:var(--text-muted);"' : ''}>${esc(z.name)}</span>
                     <button type="button" onclick="AdminApp.planStopMove(${i}, ${j}, -1)" class="${small}" style="background:var(--pill-res-bg);" ${j ? '' : 'disabled'} aria-label="nach oben">↑</button>
                     <button type="button" onclick="AdminApp.planStopMove(${i}, ${j}, 1)" class="${small}" style="background:var(--pill-res-bg);" ${j < d.zwischen.length - 1 ? '' : 'disabled'} aria-label="nach unten">↓</button>
                     <button type="button" onclick="AdminApp.planStopDel(${i}, ${j})" class="${small} text-[#ff453a]" style="background:var(--pill-res-bg);" aria-label="entfernen">✕</button>
@@ -2323,6 +2686,9 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
                 ${d.aktivitaeten.length ? `<p class="text-[11px]" style="color:var(--text-muted);">🎯 ${esc(d.aktivitaeten.join(' · '))}</p>` : ''}
                 ${d.uebernachtung ? `<p class="text-[11px]" style="color:var(--text-muted);">🛏️ ${esc(d.uebernachtung)}</p>` : ''}
                 <textarea rows="2" onchange="AdminApp.planDaySet(${i}, 'notiz', this.value)" class="admin-input" placeholder="Notiz">${esc(d.notiz)}</textarea>
+                ${d.alts && d.alts.length > 1 ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-semibold" style="color:var(--text-muted);">Verbindung</span>${d.alts.map((a, k) => `<button type="button" onclick="AdminApp.planAlt(${i}, ${k})" class="${small} ${(d.altIdx || 0) === k ? 'bg-[#0A84FF] text-white' : ''}" style="${(d.altIdx || 0) === k ? '' : 'background:var(--pill-res-bg);'}">${k ? 'Variante ' + k : 'Schnellste'} · ${a.km} km · ${fmtMin(a.min)}</button>`).join('')}</div>` : ''}
+                ${d.importiert ? `<p class="text-[10px]" style="color:#FF9F0A;">Linienführung aus dem Import. Ziehen oder «🛣️ Routen neu berechnen» ersetzt sie durch eine berechnete Route.</p>` : ''}
+                ${gmDayUrl(i) ? `<a href="${esc(gmDayUrl(i))}" target="_blank" rel="noopener noreferrer" class="inline-block ${small}" style="background:var(--pill-res-bg);">🗺️ Tag ${i + 1} in Google Maps</a>` : ''}
                 <p class="text-[10px]" style="color:var(--text-muted);">KI-Schätzung: ${d.kiKm} km${d.fahrzeit ? ' · ' + esc(d.fahrzeit) : ''}${d.routeKm != null ? ` · Route: ${km}` : ''}</p>
                 <div class="flex flex-wrap gap-1.5 pt-1">
                   <button type="button" onclick="AdminApp.planDayAdd(${i})" class="${small}" style="background:var(--pill-res-bg);">+ Tag danach</button>
@@ -2355,7 +2721,8 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
   }
   const planApi = {
     openPlanner, planAi, planGpx,
-    planRouteAll() { planRouteAll(); },
+    // Knopf «Routen neu berechnen»: alle Tage, auch importierte Spuren
+    planRouteAll() { const v = planState().vorschlag; if (v) planRouteAll(v.tage.map((_, i) => i)); },
     planTab(t) { planUi.tab = t; renderPlanner(); },
     planUiSet(k, v) { planUi[k] = v; renderPlanner(); },
     planSet(key, val) {
@@ -2386,7 +2753,18 @@ Koordinaten in Dezimalgrad (WGS84), so genau wie möglich auf den Ort oder die A
       const n = v.tage.length, cur = planUi.open == null ? (dir > 0 ? -1 : n) : planUi.open;
       planFocus((cur + dir + n) % n);
     },
-    planSearch, planPick,
+    planSearch, planPick, planKml, planImport, planMapClick, planPtAdd, planAlt, planPoiSearch,
+    planUiKeep(k, v) { planUi[k] = v; },
+    planPoiClear() { planUi.pois = []; renderPlanner(); drawPoiLayer(); },
+    planPoiOpen(k) { const p = planUi.pois[k]; if (!p) return; MapEngine.fitPts([p.coords], 14); planMenu({ name: p.name, coords: p.coords, typ: p.typ, art: p.art }); },
+    planSights(on) { planUi.sights = on; if (!on) planUi.sightList = []; renderPlanner(); drawPoiLayer(); if (on) loadSights(); },
+    async planCopyLinks() {
+      const v = planState().vorschlag;
+      if (!v) return;
+      const lines = [v.titel, '', 'Ganze Reise:', ...gmTripUrls(), '', ...v.tage.map((d, i) => `Tag ${i + 1}: ${d.titel}\n${gmDayUrl(i)}`)];
+      try { await navigator.clipboard.writeText(lines.join('\n')); showToast('Google-Maps-Links kopiert.'); }
+      catch (e) { showToast('Kopieren nicht möglich: ' + e.message); }
+    },
     planDaySet(i, k, val) { const d = planState().vorschlag.tage[i]; d[k] = val; markChanged(); },
     planStopMove(i, j, dir) {
       const z = planState().vorschlag.tage[i].zwischen, k = j + dir;
