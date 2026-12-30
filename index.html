@@ -1476,6 +1476,42 @@
       return items;
     }
 
+    /* Angepasste Routenführung (data/route.json, öffentlich; bearbeiten im Admin unter «✏️ Route»).
+       Pro Etappe: { pts, runs, km, ripioKm, ripioPct, stand }; ersetzt die Linie aus trip.js, km und Ripio-Anteil.
+       Gesamt-km der folgenden Etappen verschieben sich um die Differenz. */
+    let ROUTE_EDITS = {};
+    const ROUTE_ORIG = {}, STAGE_ORIG = {};
+    function snapRouteOrig() {
+      STAGES.forEach(s => { if (!STAGE_ORIG[s.id]) STAGE_ORIG[s.id] = { km: s.km, ripioKm: s.ripioKm, ripioPct: s.ripioPct, totalKm: s.totalKm }; });
+      Object.keys(ROUTE_GEOMETRY).forEach(k => { if (!(k in ROUTE_ORIG)) ROUTE_ORIG[k] = ROUTE_GEOMETRY[k]; });
+    }
+    function applyRouteEdits() {
+      snapRouteOrig();
+      let delta = 0;
+      STAGES.forEach(s => {
+        const o = STAGE_ORIG[s.id], e = ROUTE_EDITS[s.id];
+        if (e && Array.isArray(e.runs) && e.runs.length) {
+          ROUTE_GEOMETRY[s.id] = e.runs;
+          if (typeof e.km === 'number') { delta += e.km - (o.km || 0); s.km = e.km; }
+          if (typeof e.ripioKm === 'number') s.ripioKm = e.ripioKm;
+          if (typeof e.ripioPct === 'number') s.ripioPct = e.ripioPct;
+        } else {
+          if (s.id in ROUTE_ORIG) ROUTE_GEOMETRY[s.id] = ROUTE_ORIG[s.id]; else delete ROUTE_GEOMETRY[s.id];
+          Object.assign(s, { km: o.km, ripioKm: o.ripioKm, ripioPct: o.ripioPct });
+        }
+        if (typeof o.totalKm === 'number') s.totalKm = o.totalKm + delta;
+      });
+      if (typeof MapEngine !== 'undefined' && MapEngine.redrawRoute) MapEngine.redrawRoute();
+    }
+    async function loadRouteEdits() {
+      snapRouteOrig();
+      try {
+        const r = await fetch('data/route.json', { cache: 'no-cache' });
+        if (r.ok) { const j = await r.json(); if (j && typeof j === 'object') ROUTE_EDITS = j; }
+      } catch (e) {}
+      if (Object.keys(ROUTE_EDITS).length) applyRouteEdits();
+    }
+
     function buildRouteGeoJSON() {
       const features = [];
       const KIND = { a: 'asphalt', r: 'ripio', f: 'ferry' };
@@ -1599,14 +1635,7 @@
           maxZoom: 19
         }).addTo(this.map);
 
-        const geo = buildRouteGeoJSON();
-        geo.features.forEach(f => {
-          const latlngs = f.geometry.coordinates.map(c => [c[1], c[0]]);
-          const k = f.properties.kind;
-          const color = k === 'ripio' ? '#FF9F0A' : (k === 'asphalt' ? '#0A84FF' : (k === 'ferry' ? '#64D2FF' : '#9a9aa6'));
-          const dashArray = (k === 'ferry' || k === 'flight') ? '6, 8' : null;
-          L.polyline(latlngs, { color, weight: k === 'flight' ? 2 : 3.6, opacity: k === 'flight' ? 0.45 : 0.94, dashArray }).addTo(this.map);
-        });
+        this.redrawRoute();
         this.mountAllMarkers();
         this.drawAnreise();
       },
@@ -1798,14 +1827,14 @@
               { color: f.properties.alt ? '#8e8e93' : f.properties.c, weight: f.properties.hl ? 6 : 4, opacity: f.properties.alt ? 0.7 : 0.95, dashArray: f.properties.routed || f.properties.alt ? null : '6, 6' });
             pl.on('click', ev => {
               L.DomEvent.stop(ev);
-              if (!this.picking && window.AdminApp.planMapClick) AdminApp.planMapClick([Math.round(ev.latlng.lng * 1e5) / 1e5, Math.round(ev.latlng.lat * 1e5) / 1e5], f.properties);
+              if (!this.picking) this.planClick([Math.round(ev.latlng.lng * 1e5) / 1e5, Math.round(ev.latlng.lat * 1e5) / 1e5], f.properties);
             });
             return pl;
           }));
         }
         this.mountLayer('plan', this.planItems);
         this.bindPlanEvents();
-        this.setPlanVisible(appState.activeFilter === 'plan');
+        this.setPlanVisible(['plan', 'route'].includes(appState.activeFilter));
       },
       setPlanVisible(v) {
         if (!this.map) return;
@@ -1813,11 +1842,34 @@
         else if (this.planLL) { if (v) this.planLL.addTo(this.map); else this.map.removeLayer(this.planLL); }
       },
       // Klicks und Kartenbewegung im Filter «Planung» an den Planer melden (einmal pro Karte)
+      // Etappenlinie neu zeichnen (nach angepasster Routenführung)
+      redrawRoute() {
+        if (!this.map) return;
+        if (this.mode === 'maplibre') {
+          const src = this.map.getSource && this.map.getSource('patagonia-route');
+          if (src) src.setData(buildRouteGeoJSON());
+        } else if (this.mode === 'leaflet') {
+          if (this.routeLL) this.map.removeLayer(this.routeLL);
+          this.routeLL = L.layerGroup(buildRouteGeoJSON().features.map(f => {
+            const k = f.properties.kind;
+            const color = k === 'ripio' ? '#FF9F0A' : (k === 'asphalt' ? '#0A84FF' : (k === 'ferry' ? '#64D2FF' : '#9a9aa6'));
+            const dashArray = (k === 'ferry' || k === 'flight') ? '6, 8' : null;
+            return L.polyline(f.geometry.coordinates.map(c => [c[1], c[0]]), { color, weight: k === 'flight' ? 2 : 3.6, opacity: k === 'flight' ? 0.45 : 0.94, dashArray });
+          })).addTo(this.map);
+          if (this.planLL) this.planLL.eachLayer(l => l.bringToFront && l.bringToFront());
+        }
+      },
+      // Klick auf die Bearbeitungsebene: an den Planer oder an den Routen-Editor
+      planClick(c, hit) {
+        const f = appState.activeFilter;
+        if (f === 'plan' && window.AdminApp.planMapClick) AdminApp.planMapClick(c, hit);
+        else if (f === 'route' && window.AdminApp.routeMapClick) AdminApp.routeMapClick(c, hit);
+      },
       bindPlanEvents() {
         if (!this.map || this.map.__planBound) return;
         this.map.__planBound = true;
         this.map.on('click', e => {
-          if (this.picking || appState.activeFilter !== 'plan' || !window.AdminApp.planMapClick) return;
+          if (this.picking || !['plan', 'route'].includes(appState.activeFilter)) return;
           const ll = e.lngLat || e.latlng;
           let hit = null;
           if (this.mode === 'maplibre' && e.point) {
@@ -1827,7 +1879,7 @@
             const main = fs.find(f => !f.properties.alt);
             hit = fs.length ? (main || fs[0]).properties : null;
           }
-          AdminApp.planMapClick([Math.round(ll.lng * 1e5) / 1e5, Math.round(ll.lat * 1e5) / 1e5], hit);
+          this.planClick([Math.round(ll.lng * 1e5) / 1e5, Math.round(ll.lat * 1e5) / 1e5], hit);
         });
         this.map.on('moveend', () => { if (appState.activeFilter === 'plan' && this.onPlanMove) this.onPlanMove(); });
       },
@@ -2149,6 +2201,7 @@
           let show = false;
           if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs' && m.layer !== 'plan' && m.layer !== 'poi';
           else if (filterKey === 'plan') show = m.layer === 'plan' || m.layer === 'poi';
+          else if (filterKey === 'route') show = m.layer === 'plan';
           else if (filterKey === 'hotels') show = m.layer === 'hotels';
           else if (filterKey === 'anreise') show = m.layer === 'anreise';
           else if (filterKey === 'costs') show = m.layer === 'costs';
@@ -2159,7 +2212,7 @@
           else if (filterKey === 'photos') show = m.layer === 'photos';
           m.filterShow = show;
         });
-        this.setPlanVisible(filterKey === 'plan');
+        this.setPlanVisible(filterKey === 'plan' || filterKey === 'route');
         this.recluster();
       },
 
@@ -2376,7 +2429,9 @@
       // Reiseplanung mit KI: nur im Admin (öffentlich «(0)» und damit ausgeblendet)
       { key: 'plan',    get label() { return IS_ADMIN ? '🧭 Planung' : 'Planung (0)'; } },
       // Zugriffsstatistik (GoatCounter): nur im Admin
-      { key: 'stats',   get label() { return IS_ADMIN ? '📈 Zugriffe' : 'Zugriffe (0)'; } }
+      { key: 'stats',   get label() { return IS_ADMIN ? '📈 Zugriffe' : 'Zugriffe (0)'; } },
+      // Routenführung der Etappen anpassen: nur im Admin
+      { key: 'route',   get label() { return IS_ADMIN ? '✏️ Route' : 'Route (0)'; } }
     ];
 
     function renderFilterBars() {
@@ -2404,6 +2459,7 @@
       if (key === 'hotels') openHotels();
       if (key === 'plan' && window.AdminApp.openPlanner) AdminApp.openPlanner();
       if (key === 'stats' && window.AdminApp.openStats) AdminApp.openStats();
+      if (key === 'route' && window.AdminApp.openRouteEditor) AdminApp.openRouteEditor();
       if (key !== 'all') { const fl = FILTERS.find(f => f.key === key); track('filter/' + key, 'Filter ' + (fl ? fl.label.replace(/\s*\(\d+\)$/, '') : key)); }
       if (key === 'anreise') { openAnreise(); const pts = ANREISE.flatMap(anreisePts); if (pts.length) setTimeout(() => MapEngine.fitPts(pts, 7), 80); }
       if (key === 'photos') showToast('Fotos an ihrem Aufnahmeort — Gruppen antippen zum Hineinzoomen');
@@ -2545,6 +2601,7 @@
       else if (drawerCtx.type === 'border') openBorder((drawerCtx.index + dir + BORDERS.length) % BORDERS.length);
       else if (drawerCtx.type === 'plan' && window.AdminApp.planStep) AdminApp.planStep(dir);
       else if (drawerCtx.type === 'stats' && window.AdminApp.statsStep) AdminApp.statsStep(dir);
+      else if (drawerCtx.type === 'route' && window.AdminApp.routeStep) AdminApp.routeStep(dir);
     }
 
     function berryHtml(n) {
@@ -3978,7 +4035,7 @@
     }
     function trackDrawer(kicker) {
       const c = drawerCtx || {};
-      if (!c.type || ['plan', 'stats'].includes(c.type)) return;
+      if (!c.type || ['plan', 'stats', 'route'].includes(c.type)) return;
       let key = c.id != null ? c.id : c.index;
       if (c.type === 'stage' && STAGES[c.index]) key = STAGES[c.index].id;
       else if (c.id == null && typeof c.index === 'number') key = c.index + 1;
@@ -4910,14 +4967,15 @@
       loadHotels();
       loadAnreise();
       loadStatistik();
+      loadRouteEdits();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=14';
+        s.src = 'admin/admin.js?v=15';
         document.body.appendChild(s);
       }
     };
     // Platzhalter, bis admin/admin.js geladen ist (im freien Zugang nie)
-    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {}, editAnreise() {}, openPlanner() {}, openStats() {} };
+    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {}, editAnreise() {}, openPlanner() {}, openStats() {}, openRouteEditor() {} };
   </script>
 </body>
 </html>

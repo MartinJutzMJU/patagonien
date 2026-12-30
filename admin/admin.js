@@ -2953,8 +2953,284 @@ ${(d.zwischen || []).filter(z => z.art !== 'via').map(z => pm(z, z.name, `Zwisch
     }
   };
 
+  /* ---------------- Routenführung der Etappen anpassen (data/route.json, öffentlich) ----------------
+     Eine Etappe besteht aus Stützpunkten (Start, Wegpunkte, Ziel) und den Teilstrecken dazwischen.
+     Tippen auf die Linie teilt eine Teilstrecke ohne Neuberechnung (neuer Wegpunkt); Tippen daneben führt die Route über
+     diesen Punkt; Ziehen eines Wegpunkts berechnet nur die zwei angrenzenden Teilstrecken neu (OSRM). Der Belag (Asphalt,
+     Ripio, Fähre) wird von der bisherigen Linie übernommen, wo die neue weniger als 150 m davon entfernt liegt. */
+  const ROUTE_PROF = { car: '🏍️ Motorrad / Auto', bike: '🚲 Velo', foot: '🥾 Zu Fuss' };
+  const ROUTE_KIND = { a: 'Asphalt', r: 'Ripio', f: 'Fähre' };
+  const ROUTE_RED = '#FF2D55';
+  let rUi = { idx: null, pts: [], legs: [], hist: [], dirty: false, busy: false, prof: 'car', neu: 'a' };
+  const r4 = c => [Math.round(c[0] * 1e4) / 1e4, Math.round(c[1] * 1e4) / 1e4];
+  function simplifyLine(cs, tol = 0.00012) {
+    if (cs.length < 3) return cs.slice();
+    const keep = new Uint8Array(cs.length); keep[0] = keep[cs.length - 1] = 1;
+    const st = [[0, cs.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop(), [x1, y1] = cs[a], [x2, y2] = cs[b], dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy;
+      let md = 0, mi = -1;
+      for (let i = a + 1; i < b; i++) {
+        const [x, y] = cs[i];
+        const t = L2 ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / L2)) : 0;
+        const ex = x1 + t * dx - x, ey = y1 + t * dy - y, d = ex * ex + ey * ey;
+        if (d > md) { md = d; mi = i; }
+      }
+      if (mi >= 0 && md > tol * tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+    }
+    return cs.filter((_, i) => keep[i]);
+  }
+  const joinLegs = legs => legs.reduce((a, l, k) => a.concat(k ? l.slice(1) : l), []);
+  const lineKm = cs => cs.slice(1).reduce((a, c, k) => a + distM(cs[k], c), 0) / 1000;
+  function routeStages() { return STAGES.map((s, i) => ({ s, i })).filter(({ s, i }) => i > 0 && (ROUTE_GEOMETRY[s.id] || s.km > 0)); }
+  function routeLoad(i) {
+    const s = STAGES[i], runs = ROUTE_GEOMETRY[s.id];
+    rUi.idx = i; rUi.hist = []; rUi.dirty = false;
+    if (runs && runs.length) {
+      const line = joinLegs(runs.map(r => r[1]));
+      const e = ROUTE_EDITS[s.id];
+      const pts = e && Array.isArray(e.pts) && e.pts.length >= 2 ? e.pts : [line[0], line[line.length - 1]];
+      // Linie an den Stützpunkten in Teilstrecken teilen
+      const cut = [0];
+      pts.slice(1, -1).forEach(p => {
+        let best = cut[cut.length - 1], bd = Infinity;
+        for (let k = cut[cut.length - 1]; k < line.length; k++) { const d = distM(line[k], p); if (d < bd) { bd = d; best = k; } }
+        cut.push(Math.max(best, cut[cut.length - 1]));
+      });
+      cut.push(line.length - 1);
+      rUi.pts = pts.map(r4);
+      rUi.legs = cut.slice(1).map((c, k) => line.slice(cut[k], c + 1));
+      rUi.legs.forEach((l, k) => { if (l.length < 2) rUi.legs[k] = [rUi.pts[k], rUi.pts[k + 1]]; });
+    } else {
+      // Etappe ohne Linie: vom vorherigen Etappenort zum Etappenort
+      const a = STAGES[i - 1].coords, b = s.coords;
+      rUi.pts = [r4(a), r4(b)]; rUi.legs = [[r4(a), r4(b)]];
+      routeLeg(0).then(() => { rUi.dirty = true; routeDraw(); renderRoute(); });
+    }
+    routeDraw(true); renderRoute();
+  }
+  async function osrm(a, b) {
+    const url = `https://routing.openstreetmap.de/routed-${rUi.prof}/route/v1/driving/${a.join(',')};${b.join(',')}?overview=full&geometries=geojson`;
+    const j = await (await fetch(url)).json();
+    if (j.code !== 'Ok' || !j.routes || !j.routes[0]) throw new Error(j.message || j.code || 'keine Route');
+    const cs = simplifyLine(j.routes[0].geometry.coordinates).map(r4);
+    cs[0] = a; cs[cs.length - 1] = b;   // Teilstrecken schliessen genau an den Stützpunkten an
+    return cs;
+  }
+  async function routeLeg(k) {
+    try { rUi.legs[k] = await osrm(rUi.pts[k], rUi.pts[k + 1]); }
+    catch (e) { rUi.legs[k] = [rUi.pts[k], rUi.pts[k + 1]]; showToast('Keine Route gefunden, Teilstrecke als Gerade: ' + e.message); }
+  }
+  function routeSnap() { rUi.hist.push(JSON.stringify({ pts: rUi.pts, legs: rUi.legs })); if (rUi.hist.length > 30) rUi.hist.shift(); }
+  async function routeRecalc(ks) {
+    rUi.busy = true; renderRoute();
+    for (const k of ks) if (k >= 0 && k < rUi.legs.length) await routeLeg(k);
+    rUi.busy = false; rUi.dirty = true; routeDraw(); renderRoute();
+  }
+  function routeDraw(fit) {
+    if (rUi.idx == null) return;
+    const s = STAGES[rUi.idx], feats = [];
+    const orig = ROUTE_ORIG[s.id];
+    if (orig) feats.push({ type: 'Feature', properties: { alt: true, c: '#8e8e93' }, geometry: { type: 'LineString', coordinates: joinLegs(orig.map(r => r[1])) } });
+    rUi.legs.forEach((l, k) => feats.push({ type: 'Feature', properties: { c: ROUTE_RED, routed: l.length > 2, hl: true, day: k, leg: k }, geometry: { type: 'LineString', coordinates: l } }));
+    const n = rUi.pts.length;
+    const items = rUi.pts.map((p, k) => k === 0 || k === n - 1
+      ? { id: 'rp-' + k, coords: p, icon: k ? 'B' : 'A', cls: 'pin-plan', bg: ROUTE_RED, badge: k ? 'Ziel' : 'Start', title: k ? s.title : (STAGES[rUi.idx - 1] || {}).title || 'Start', sub: s.label, onclick: () => {} }
+      : { id: 'rp-' + k, coords: p, icon: '◦', cls: 'pin-plan-via', badge: `Wegpunkt ${k}`, title: 'Ziehen verschiebt die Strecke', sub: 'Antippen zum Entfernen', onclick: () => routePtMenu(k),
+          draggable: true, ondragend: c => routeMove(k, r4(c)) });
+    MapEngine.drawPlan({ type: 'FeatureCollection', features: feats }, items);
+    if (fit) { const all = joinLegs(rUi.legs); if (all.length) MapEngine.fitPts(all, 12); }
+  }
+  // Klick auf die Karte im Filter «Route»
+  function routeMapClick(c, hit) {
+    if (rUi.idx == null) return showToast('Zuerst eine Etappe wählen.');
+    if (rUi.busy) return;
+    c = r4(c);
+    if (hit && !hit.alt && hit.leg != null) {
+      // auf der Linie: Teilstrecke an der nächsten Stelle teilen, ohne neu zu rechnen
+      const k = +hit.leg, l = rUi.legs[k];
+      let bi = 1, bd = Infinity;
+      for (let j = 1; j < l.length - 1; j++) { const d = distM(l[j], c); if (d < bd) { bd = d; bi = j; } }
+      if (l.length < 3) { routeSnap(); rUi.pts.splice(k + 1, 0, c); rUi.legs.splice(k, 1, [l[0], c], [c, l[1]]); }
+      else { routeSnap(); const p = l[bi]; rUi.pts.splice(k + 1, 0, p); rUi.legs.splice(k, 1, l.slice(0, bi + 1), l.slice(bi)); }
+      rUi.dirty = true; routeDraw(); renderRoute();
+      return showToast('Wegpunkt gesetzt. Ziehen, um die Strecke zu verlegen.');
+    }
+    // daneben: Route über diesen Punkt führen (Teilstrecke mit dem kleinsten Abstand)
+    let bk = 0, bd = Infinity;
+    rUi.legs.forEach((l, k) => l.forEach(p => { const d = distM(p, c); if (d < bd) { bd = d; bk = k; } }));
+    routeSnap();
+    rUi.pts.splice(bk + 1, 0, c);
+    rUi.legs.splice(bk, 1, [rUi.pts[bk], c], [c, rUi.pts[bk + 2]]);
+    routeRecalc([bk, bk + 1]);
+  }
+  function routeMove(k, c) { routeSnap(); rUi.pts[k] = c; routeRecalc([k - 1, k]); }
+  function routePtDel(k) {
+    MapEngine.closePopup();
+    if (k <= 0 || k >= rUi.pts.length - 1) return;
+    routeSnap();
+    rUi.pts.splice(k, 1);
+    rUi.legs.splice(k - 1, 2, [rUi.pts[k - 1], rUi.pts[k]]);
+    routeRecalc([k - 1]);
+  }
+  function routePtMenu(k) {
+    MapEngine.popup(rUi.pts[k], `<div style="font-size:12px;"><div style="font-weight:700;">Wegpunkt ${k}</div>
+      <button type="button" onclick="AdminApp.routePtDel(${k})" style="display:block; width:100%; text-align:left; padding:6px 10px; margin-top:6px; border-radius:9px; font-weight:600; color:#ff453a; background:var(--pill-res-bg, #2c2c2e);">✕ Entfernen (Strecke neu berechnen)</button></div>`);
+  }
+  // Belag der neuen Linie: von der bisherigen Linie übernehmen, sonst die gewählte Vorgabe
+  // Abstand in Metern von Punkt c zur Strecke a–b (lokal eben gerechnet)
+  function segDistM(c, a, b) {
+    const kx = 111320 * Math.cos(c[1] * Math.PI / 180), ky = 110540;
+    const ax = (a[0] - c[0]) * kx, ay = (a[1] - c[1]) * ky, bx = (b[0] - c[0]) * kx, by = (b[1] - c[1]) * ky;
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+    const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+    return Math.hypot(ax + t * dx, ay + t * dy);
+  }
+  function routeRuns(id) {
+    // Bezugsstrecken mit Belag: aktuelle Linie, dann die ursprüngliche
+    const ref = [];
+    [ROUTE_GEOMETRY[id], ROUTE_ORIG[id]].forEach(runs => (runs || []).forEach(([k, cs]) => {
+      for (let j = 1; j < cs.length; j++) {
+        const a = cs[j - 1], b = cs[j];
+        ref.push({ a, b, k, w: Math.min(a[0], b[0]) - 0.002, e: Math.max(a[0], b[0]) + 0.002, s: Math.min(a[1], b[1]) - 0.002, n: Math.max(a[1], b[1]) + 0.002 });
+      }
+    }));
+    const line = joinLegs(rUi.legs);
+    const kinds = line.map(c => {
+      let bk = rUi.neu, bd = 150;
+      for (const r of ref) {
+        if (c[0] < r.w || c[0] > r.e || c[1] < r.s || c[1] > r.n) continue;
+        const d = segDistM(c, r.a, r.b);
+        if (d < bd) { bd = d; bk = r.k; }
+      }
+      return bk;
+    });
+    // das Stück von Punkt j-1 nach j bekommt den Belag von Punkt j; Abschnitte teilen sich den Wechselpunkt wie in trip.js
+    const runs = [];
+    line.forEach((c, j) => {
+      const last = runs[runs.length - 1];
+      if (!last) runs.push([kinds[j], [c]]);
+      else if (last[0] === kinds[j]) last[1].push(c);
+      else runs.push([kinds[j], [last[1][last[1].length - 1], c]]);
+    });
+    return runs.filter(r => r[1].length > 1);
+  }
+  // km und Ripio: Angabe aus trip.js plus die Differenz zwischen neuer und ursprünglicher Linie
+  // (die gespeicherte Linie ist vereinfacht und misst etwas weniger als die angegebenen km)
+  function routeStats(runs, id) {
+    const len = rs => rs.reduce((a, r) => a + lineKm(r[1]), 0), rip = rs => len(rs.filter(r => r[0] === 'r'));
+    const o = STAGE_ORIG[id] || {}, orig = ROUTE_ORIG[id];
+    let km = len(runs), ripKm = rip(runs);
+    if (orig && typeof o.km === 'number') km = o.km + km - len(orig);
+    if (orig && typeof o.ripioKm === 'number') ripKm = o.ripioKm + ripKm - rip(orig);
+    km = Math.max(0, Math.round(km)); ripKm = Math.max(0, Math.min(km, Math.round(ripKm)));
+    return { km, ripioKm: ripKm, ripioPct: km ? Math.round(ripKm / km * 100) : 0 };
+  }
+  async function routeSave() {
+    const s = STAGES[rUi.idx];
+    if (!s || rUi.busy) return;
+    const runs = routeRuns(s.id), st = routeStats(runs, s.id);
+    const entry = { pts: rUi.pts, runs, ...st, stand: new Date().toISOString().slice(0, 10) };
+    rUi.busy = true; renderRoute();
+    try {
+      ROUTE_EDITS = await commitJsonFile('data/route.json', {}, cur => ({ ...(cur && typeof cur === 'object' ? cur : {}), [s.id]: entry }),
+        `Route ${s.label}: Linienführung angepasst (${st.km} km, ${st.ripioPct} % Ripio)`);
+      applyRouteEdits();
+      rUi.dirty = false; rUi.hist = [];
+      showToast(`Gespeichert: ${s.label} ${st.km} km. Öffentlich nach dem nächsten Veröffentlichen (etwa 1 Minute).`);
+    } catch (e) { showToast('Speichern fehlgeschlagen: ' + e.message); }
+    finally { rUi.busy = false; routeLoad(rUi.idx); }
+  }
+  async function routeReset() {
+    const s = STAGES[rUi.idx];
+    if (!s || !ROUTE_EDITS[s.id] || !confirm(`Für ${s.label} wieder die ursprüngliche Linie aus trip.js verwenden?`)) return;
+    rUi.busy = true; renderRoute();
+    try {
+      ROUTE_EDITS = await commitJsonFile('data/route.json', {}, cur => { const n = { ...(cur || {}) }; delete n[s.id]; return n; }, `Route ${s.label}: ursprüngliche Linie wiederhergestellt`);
+      applyRouteEdits();
+      showToast(`${s.label}: ursprüngliche Linie wiederhergestellt.`);
+    } catch (e) { showToast('Zurücksetzen fehlgeschlagen: ' + e.message); }
+    finally { rUi.busy = false; routeLoad(rUi.idx); }
+  }
+  function routeHtml() {
+    const small = 'px-2.5 py-1 rounded-full text-[11px] font-semibold';
+    const pill = (on, label, click) => `<button type="button" onclick="${click}" class="${small} ${on ? 'bg-[#0A84FF] text-white' : ''}" style="${on ? '' : 'background:var(--pill-res-bg);'}">${label}</button>`;
+    const list = routeStages();
+    const s = rUi.idx != null ? STAGES[rUi.idx] : null;
+    let cur = '';
+    if (s) {
+      const runs = routeRuns(s.id), st = routeStats(runs, s.id), o = STAGE_ORIG[s.id] || s, e = ROUTE_EDITS[s.id];
+      const vias = rUi.pts.slice(1, -1);
+      cur = `
+        <div class="p-3 rounded-xl space-y-2 text-[12px]" style="background:var(--surface-elevated); border:1px solid ${rUi.dirty ? '#FF9F0A' : 'var(--hairline)'};">
+          <div class="flex items-baseline justify-between gap-2"><span class="font-semibold">${esc(s.label)} · ${esc(s.title)}</span>${e ? '<span class="text-[10px] px-2 py-0.5 rounded-full" style="background:var(--pill-res-bg);">angepasst</span>' : ''}</div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div><div class="text-lg font-semibold tabular-nums">${st.km}</div><div class="text-[10px]" style="color:var(--text-muted);">km neu</div></div>
+            <div><div class="text-lg font-semibold tabular-nums" style="color:var(--text-muted);">${o.km ?? '–'}</div><div class="text-[10px]" style="color:var(--text-muted);">km ursprünglich</div></div>
+            <div><div class="text-lg font-semibold tabular-nums">${st.ripioPct} %</div><div class="text-[10px]" style="color:var(--text-muted);">Ripio (${st.ripioKm} km)</div></div>
+          </div>
+          ${rUi.busy ? '<p class="text-[11px] text-[#FF9F0A]">Berechnet …</p>' : rUi.dirty ? '<p class="text-[11px] text-[#FF9F0A]">Nicht gespeichert.</p>' : ''}
+          <div class="text-[11px] font-semibold" style="color:var(--text-muted);">Wegpunkte</div>
+          ${vias.length ? vias.map((p, j) => `<div class="flex items-center gap-2"><span class="w-5 text-center">◦</span><span class="flex-1 tabular-nums text-[11px]" style="color:var(--text-muted);">${j + 1}: ${p[1].toFixed(4)}, ${p[0].toFixed(4)}</span><button type="button" onclick="AdminApp.routePtDel(${j + 1})" class="${small} text-[#ff453a]" style="background:var(--pill-res-bg);" aria-label="Wegpunkt entfernen" ${rUi.busy ? 'disabled' : ''}>✕</button></div>`).join('') : '<p class="text-[11px]" style="color:var(--text-muted);">keine. Auf die rote Linie tippen setzt einen.</p>'}
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" onclick="AdminApp.routeSave()" class="admin-btn" ${rUi.busy || !rUi.dirty ? 'disabled' : ''}>Speichern und veröffentlichen</button>
+            <button type="button" onclick="AdminApp.routeUndo()" class="${small}" style="background:var(--pill-res-bg);" ${rUi.hist.length && !rUi.busy ? '' : 'disabled'}>↶ Rückgängig</button>
+            <button type="button" onclick="AdminApp.routeDiscard()" class="${small}" style="background:var(--pill-res-bg);" ${rUi.dirty && !rUi.busy ? '' : 'disabled'}>Verwerfen</button>
+            ${e ? `<button type="button" onclick="AdminApp.routeReset()" class="${small} text-[#ff453a]" style="background:var(--pill-res-bg);" ${rUi.busy ? 'disabled' : ''}>Ursprüngliche Linie</button>` : ''}
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div><span class="text-[11px]" style="color:var(--text-muted);">Berechnen für</span><div class="flex flex-wrap gap-1.5 mt-1">${Object.entries(ROUTE_PROF).map(([k, l]) => pill(rUi.prof === k, l, `AdminApp.routeSet('prof','${k}')`)).join('')}</div></div>
+          <div><span class="text-[11px]" style="color:var(--text-muted);">Belag neuer Abschnitte</span><div class="flex flex-wrap gap-1.5 mt-1">${['a', 'r'].map(k => pill(rUi.neu === k, ROUTE_KIND[k], `AdminApp.routeSet('neu','${k}')`)).join('')}</div></div>
+        </div>`;
+    }
+    return `<div class="p-5 space-y-3">
+      <div><h2 class="text-xl sm:text-2xl font-semibold tracking-tight">✏️ Routenführung</h2>
+        <p class="text-xs mt-1" style="color:var(--text-muted);">Die veröffentlichte Linie einer Etappe anpassen. Auf die rote Linie tippen setzt einen Wegpunkt; ihn ziehen verlegt die Strecke. Tippen neben die Linie führt die Route über diesen Punkt. Grau: die ursprüngliche Linie.</p></div>
+      <select onchange="AdminApp.routePick(+this.value)" class="admin-input">
+        <option value="-1" ${s ? '' : 'selected'}>Etappe wählen …</option>
+        ${list.map(({ s: x, i }) => `<option value="${i}" ${rUi.idx === i ? 'selected' : ''}>${esc(x.label)} · ${esc(x.title)} · ${x.km} km${ROUTE_EDITS[x.id] ? ' · angepasst' : ''}${ROUTE_GEOMETRY[x.id] ? '' : ' · ohne Linie'}</option>`).join('')}
+      </select>
+      ${cur}
+      <p class="text-[10px] leading-snug" style="color:var(--text-muted);">Routen: OSRM auf OpenStreetMap-Daten (© OpenStreetMap-Mitwirkende, ODbL). Der Belag wird von der bisherigen Linie übernommen, wo die neue höchstens 150 m daneben liegt; sonst gilt die Vorgabe oben. Gespeichert wird in data/route.json; km, Ripio-Anteil und Gesamt-km der folgenden Etappen passen sich an.</p>
+    </div>`;
+  }
+  function routePos() { return rUi.idx != null ? STAGES[rUi.idx].label : 'Etappe wählen'; }
+  function renderRoute() {
+    if (drawerCtx.type !== 'route' || !document.getElementById('photo-drawer').classList.contains('open')) return;
+    const sc = document.getElementById('drawer-scroll'), top = sc.scrollTop;
+    sc.innerHTML = routeHtml();
+    sc.scrollTop = top;
+    const pos = document.getElementById('drawer-step-pos');
+    if (pos) pos.textContent = routePos();
+  }
+  function openRouteEditor() {
+    if (!requireSession()) return;
+    if (appState.activeFilter !== 'route') { appState.activeFilter = 'route'; renderFilterBars(); MapEngine.applyFilter('route'); }
+    openDrawer('Route', routeHtml(), routePos());
+    drawerCtx = { type: 'route', id: null };
+    if (rUi.idx != null) routeDraw(true); else MapEngine.drawPlan({ type: 'FeatureCollection', features: [] }, []);
+  }
+  const routeApi = {
+    openRouteEditor, routeMapClick, routePtDel, routeSave, routeReset,
+    routePick(i) {
+      if (rUi.dirty && !confirm('Die Änderungen an dieser Etappe sind nicht gespeichert. Verwerfen?')) return renderRoute();
+      if (i < 0) { rUi.idx = null; MapEngine.drawPlan({ type: 'FeatureCollection', features: [] }, []); return renderRoute(); }
+      routeLoad(i);
+    },
+    routeStep(dir) {
+      const list = routeStages().map(x => x.i);
+      if (!list.length) return;
+      const n = list.length, k = list.indexOf(rUi.idx);
+      routeApi.routePick(list[k < 0 ? (dir > 0 ? 0 : n - 1) : (k + dir + n) % n]);
+    },
+    routeUndo() { const h = rUi.hist.pop(); if (!h) return; Object.assign(rUi, JSON.parse(h)); rUi.dirty = true; routeDraw(); renderRoute(); },
+    routeDiscard() { if (rUi.idx != null) routeLoad(rUi.idx); },
+    routeSet(k, v) { rUi[k] = v; renderRoute(); }
+  };
+
   window.AdminApp = {
-    ...planApi, ...statsApi,
+    ...planApi, ...statsApi, ...routeApi,
     openCosts, closeCosts, saveCosts, exportCsv, publishPhotos, openSettings, changePassword, replaceToken, logout,
     requestDelete, submitDelete, withdrawDelete, rejectDelete, approveDelete, openDeleteRequests,
     editLokal, findLokal, saveLokal, deleteLokal,
