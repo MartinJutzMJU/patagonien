@@ -2784,8 +2784,177 @@ ${(d.zwischen || []).filter(z => z.art !== 'via').map(z => pm(z, z.name, `Zwisch
     }
   };
 
+  /* ---------------- Zugriffe (GoatCounter) ----------------
+     Der Code der GoatCounter-Seite steht öffentlich in data/statistik.json (die Seite braucht ihn zum Zählen),
+     der API-Schlüssel (nur «Read statistics») verschlüsselt im Admin-Bündel. Abfragen gehen direkt vom Browser an GoatCounter. */
+  const STATS_TAGE = [7, 30, 90, 365];
+  const STATS_BLUE = '#0A84FF';
+  let statsUi = { tage: 30, data: null, busy: false, err: '', setup: false };
+  const SIZE_DE = { phone: 'Handy', largephone: 'Grosses Handy', tablet: 'Tablet', desktop: 'Computer', desktophd: 'Computer (gross)', unknown: 'Unbekannt' };
+  const regionName = (() => { try { const dn = new Intl.DisplayNames(['de-CH'], { type: 'region' }); return id => { try { return dn.of(id); } catch (e) { return id; } }; } catch (e) { return id => id; } })();
+  const hourIso = t => { const d = new Date(t); d.setUTCMinutes(0, 0, 0); return d.toISOString().replace('.000Z', 'Z'); };
+  async function gcGet(path, params) {
+    const u = new URL(`https://${statsCode()}.goatcounter.com/api/v0/${path}`);
+    Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
+    const r = await fetch(u, { headers: { Authorization: 'Bearer ' + session.bundle.goatcounterToken, 'Content-Type': 'application/json' } });
+    if (r.status === 401) throw new Error('GoatCounter nimmt den API-Schlüssel nicht an (401). Unter «Einstellungen» einen neuen eintragen.');
+    if (r.status === 403) throw new Error('Dem API-Schlüssel fehlt die Berechtigung «Read statistics» (403).');
+    if (r.status === 429) throw new Error('Zu viele Abfragen; in einer Minute nochmals versuchen.');
+    if (!r.ok) throw new Error(`GoatCounter antwortet mit Status ${r.status}.`);
+    return r.json();
+  }
+  async function loadStats() {
+    if (!statsCode() || !session.bundle.goatcounterToken || statsUi.busy) return;
+    statsUi.busy = true; statsUi.err = ''; renderStats();
+    const q = { start: hourIso(Date.now() - statsUi.tage * 864e5), end: hourIso(Date.now() + 3600e3) };
+    try {
+      // nacheinander, damit die Abfragegrenze von GoatCounter nicht greift
+      const total = await gcGet('stats/total', q);
+      const hits = await gcGet('stats/hits', { ...q, limit: 100 });
+      const pages = {};
+      for (const p of ['toprefs', 'locations', 'sizes', 'browsers', 'systems']) pages[p] = (await gcGet('stats/' + p, { ...q, limit: 8 })).stats || [];
+      statsUi.data = { total, hits: hits.hits || [], pages, stand: new Date(), tage: statsUi.tage };
+    } catch (e) {
+      statsUi.err = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? `GoatCounter nicht erreichbar. Stimmt der Code «${statsCode()}»?` : e.message;
+    } finally { statsUi.busy = false; renderStats(); }
+  }
+  function statsBars(rows, max) {
+    // waagrechte Balken: Name, Wert, Balkenlänge relativ zum grössten Wert
+    return rows.map(r => `
+      <div class="py-1">
+        <div class="flex justify-between gap-2 text-[12px]"><span class="min-w-0 truncate">${esc(r.name)}</span><span class="tabular-nums shrink-0" style="color:var(--text-muted);">${r.count.toLocaleString('de-CH')}</span></div>
+        <div class="h-1.5 mt-1 rounded-full" style="background:var(--pill-res-bg);"><div class="h-1.5 rounded-full" style="width:${max ? Math.max(2, Math.round(r.count / max * 100)) : 0}%; background:${STATS_BLUE};"></div></div>
+      </div>`).join('');
+  }
+  function statsCard(title, inner, note = '') {
+    return `<div class="p-3 rounded-xl" style="background:var(--surface-elevated); border:1px solid var(--hairline);"><div class="text-[12px] font-semibold mb-1">${title}</div>${inner}${note ? `<p class="text-[10px] mt-1.5" style="color:var(--text-muted);">${note}</p>` : ''}</div>`;
+  }
+  function statsColumns(points, label, fmt) {
+    // senkrechte Säulen (eine Reihe, eine Farbe); Antippen oder Zeigen nennt den Wert
+    const max = Math.max(1, ...points.map(p => p.v));
+    const cap = `${label}-cap`;
+    return `
+      <div id="${cap}" class="text-[11px] h-4" style="color:var(--text-muted);">Säule antippen für den Wert · höchster Wert ${max.toLocaleString('de-CH')}</div>
+      <div class="flex items-end h-28 mt-1" style="gap:2px; border-bottom:1px solid var(--hairline);" role="img" aria-label="${esc(label)}">
+        ${points.map(p => `<div class="flex-1 h-full flex items-end cursor-pointer" onmouseenter="AdminApp.statsCap('${cap}', this.dataset.t)" onclick="AdminApp.statsCap('${cap}', this.dataset.t)" data-t="${esc(fmt(p))}">
+          <div class="w-full" style="height:${p.v ? Math.max(3, p.v / max * 100) : 0}%; background:${STATS_BLUE}; border-radius:4px 4px 0 0;"></div></div>`).join('')}
+      </div>`;
+  }
+  function statsHtml() {
+    const code = statsCode(), tok = session.bundle.goatcounterToken;
+    const small = 'px-2.5 py-1 rounded-full text-[11px] font-semibold';
+    const pill = (on, label, click) => `<button type="button" onclick="${click}" class="${small} ${on ? 'bg-[#0A84FF] text-white' : ''}" style="${on ? '' : 'background:var(--pill-res-bg);'}">${label}</button>`;
+    const head = `<div><h2 class="text-xl sm:text-2xl font-semibold tracking-tight">📈 Zugriffe</h2>
+      <p class="text-xs mt-1" style="color:var(--text-muted);">Wer schaut die Reise an, was und wann. Gezählt mit GoatCounter: ohne Cookies, ohne gespeicherte IP-Adressen, keine einzelnen Personen erkennbar.</p></div>`;
+    const setupOpen = statsUi.setup || !code || !tok;
+    const setup = `
+      <div class="p-3 rounded-xl space-y-2 text-[12px]" style="background:var(--surface-elevated); border:1px solid var(--hairline);">
+        <div class="font-semibold">${code && tok ? 'Einstellungen' : 'Einrichten (einmalig, etwa 3 Minuten)'}</div>
+        <ol class="list-decimal pl-4 space-y-1.5 text-[11px] leading-snug" style="color:var(--text-muted);">
+          <li>Auf <a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener noreferrer" class="text-[#0A84FF]">goatcounter.com/signup</a> ein Gratiskonto anlegen (für private, nicht kommerzielle Seiten kostenlos). Als <b>Code</b> einen kurzen Namen wählen, z. B. <i>${esc((REPO.repo || 'reise') + '-' + (REPO.owner || '').toLowerCase().slice(0, 6))}</i>; die Statistik liegt dann unter <i>code</i>.goatcounter.com.</li>
+          <li>Den Code hier eintragen. Er wird in <code>data/statistik.json</code> veröffentlicht, denn die Seite braucht ihn zum Zählen.
+            <div class="flex gap-2 mt-1"><input id="stats-code" value="${esc(code)}" placeholder="code" autocomplete="off" class="admin-input" style="padding:5px 9px;" /><button type="button" onclick="AdminApp.statsSetCode(document.getElementById('stats-code').value)" class="admin-btn">Speichern</button></div></li>
+          <li>In GoatCounter unter <i>Settings → API</i> einen API-Schlüssel mit der Berechtigung <b>Read statistics</b> erstellen und hier einfügen. Er wird verschlüsselt im Admin-Bündel gespeichert und nur von diesem Browser an GoatCounter geschickt.
+            <div class="flex gap-2 mt-1"><input id="stats-token" type="password" placeholder="${tok ? 'hinterlegt · neuen einfügen' : 'API-Schlüssel'}" autocomplete="off" class="admin-input" style="padding:5px 9px;" /><button type="button" onclick="AdminApp.statsSetToken(document.getElementById('stats-token').value)" class="admin-btn">Speichern</button></div></li>
+        </ol>
+        <p class="text-[10px] leading-snug" style="color:var(--text-muted);">Nicht gezählt werden: der Admin-Bereich, jeder Browser, in dem der Admin-Bereich einmal geöffnet wurde (auch eigene Handys: einmal mit <code>?admin</code> öffnen), und lokale Tests. Auf der Karte steht unten ein Hinweis auf die Zugriffsstatistik.</p>
+        ${code || tok ? `<div class="flex flex-wrap gap-2">${tok ? `<button type="button" onclick="AdminApp.statsSetToken('')" class="text-[11px] text-[#ff453a]">API-Schlüssel entfernen</button>` : ''}${code ? `<button type="button" onclick="AdminApp.statsSetCode('')" class="text-[11px] text-[#ff453a]">Zählen ausschalten</button>` : ''}</div>` : ''}
+      </div>`;
+    if (!code || !tok) return `<div class="p-5 space-y-4">${head}${setup}</div>`;
+    const d = statsUi.data;
+    const bar = `
+      <div class="flex flex-wrap items-center gap-1.5">
+        ${STATS_TAGE.map(t => pill(statsUi.tage === t, t === 365 ? '1 Jahr' : t + ' Tage', `AdminApp.statsPeriod(${t})`)).join('')}
+        <button type="button" onclick="AdminApp.statsReload()" class="${small}" style="background:var(--pill-res-bg);" ${statsUi.busy ? 'disabled' : ''}>${statsUi.busy ? '⏳' : '↻'}</button>
+        <button type="button" onclick="AdminApp.statsUiSet('setup', ${!statsUi.setup})" class="${small}" style="background:var(--pill-res-bg);">⚙︎</button>
+        <a href="https://${esc(code)}.goatcounter.com" target="_blank" rel="noopener noreferrer" class="${small}" style="background:var(--pill-res-bg);">GoatCounter ↗</a>
+      </div>`;
+    let body = '';
+    if (statsUi.err) body = `<p class="text-[12px] text-[#ff453a]">${esc(statsUi.err)}</p>`;
+    else if (!d) body = `<p class="text-[12px]" style="color:var(--text-muted);">${statsUi.busy ? 'Lädt …' : 'Noch nicht geladen.'}</p>`;
+    else {
+      const days = (d.total.stats || []).slice().sort((a, b) => a.day.localeCompare(b.day));
+      const today = new Date().toISOString().slice(0, 10);
+      const tDay = days.find(x => x.day === today);
+      const hours = Array.from({ length: 24 }, (_, h) => ({ h, v: days.reduce((a, x) => a + ((x.hourly || [])[h] || 0), 0) }));
+      const views = d.hits.filter(h => !h.event), events = d.hits.filter(h => h.event);
+      const evRows = events.map(h => ({ name: h.title && h.title !== h.path ? h.title : h.path, count: h.count })).slice(0, 12);
+      const total = d.total.total || 0, totalEv = d.total.total_events || 0;
+      const tile = (v, l) => `<div class="p-3 rounded-xl" style="background:var(--surface-elevated); border:1px solid var(--hairline);"><div class="text-2xl font-semibold tabular-nums">${v.toLocaleString('de-CH')}</div><div class="text-[11px]" style="color:var(--text-muted);">${l}</div></div>`;
+      const pg = d.pages;
+      const listOf = (rows, map) => { const r = rows.map(map); return r.length ? statsBars(r, Math.max(...r.map(x => x.count))) : '<p class="text-[11px]" style="color:var(--text-muted);">keine Daten</p>'; };
+      const fmtDay = iso => new Date(iso + 'T12:00:00').toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' });
+      body = total === 0 && !d.hits.length ? `<p class="text-[12px]" style="color:var(--text-muted);">Noch keine Zugriffe in diesem Zeitraum. GoatCounter zählt ab der Einrichtung; eigene Besuche zählen nicht.</p>` : `
+        <div class="grid grid-cols-3 gap-2">${tile(Math.max(0, total - totalEv), 'Besuche')}${tile(totalEv, 'angesehene Inhalte')}${tile(tDay ? tDay.daily : 0, 'heute')}</div>
+        ${statsCard('Besucher pro Tag', statsColumns(days.map(x => ({ v: x.daily || 0, day: x.day })), 'stats-tage', p => `${fmtDay(p.day)}: ${p.v.toLocaleString('de-CH')} Besucher`) +
+          `<div class="flex justify-between text-[10px] mt-1" style="color:var(--text-muted);"><span>${days[0] ? fmtDay(days[0].day) : ''}</span><span>${days.length ? fmtDay(days[days.length - 1].day) : ''}</span></div>
+           <details class="mt-2"><summary class="text-[11px] cursor-pointer" style="color:var(--text-muted);">Als Tabelle</summary>
+           <table class="w-full text-[11px] mt-1 tabular-nums">${days.slice().reverse().map(x => `<tr><td class="py-0.5">${fmtDay(x.day)}</td><td class="text-right">${(x.daily || 0).toLocaleString('de-CH')}</td></tr>`).join('')}</table></details>`)}
+        ${statsCard('Tageszeit (Summe des Zeitraums, Zeitzone laut GoatCounter-Einstellungen)', statsColumns(hours, 'stats-stunden', p => `${String(p.h).padStart(2, '0')}–${String(p.h + 1).padStart(2, '0')} Uhr: ${p.v.toLocaleString('de-CH')}`) +
+          `<div class="flex justify-between text-[10px] mt-1" style="color:var(--text-muted);"><span>0 Uhr</span><span>12 Uhr</span><span>24 Uhr</span></div>`)}
+        ${statsCard('Meistgesehen', listOf(evRows, x => x), 'Etappen, Storys, Hotels, Kulinarik, Filter: jedes Öffnen eines Inhalts zählt einmal pro Besucher.')}
+        ${views.length > 1 ? statsCard('Seiten', listOf(views.slice(0, 6), h => ({ name: h.path, count: h.count }))) : ''}
+        ${statsCard('Woher', listOf(pg.toprefs, x => ({ name: x.name || 'Direkt (Link, App, Lesezeichen)', count: x.count })))}
+        ${statsCard('Länder', listOf(pg.locations, x => ({ name: x.id && x.id.length === 2 ? regionName(x.id) : (x.name || 'Unbekannt'), count: x.count })))}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${statsCard('Geräte', listOf(pg.sizes, x => ({ name: SIZE_DE[x.id] || x.name || 'Unbekannt', count: x.count })))}
+          ${statsCard('Systeme', listOf(pg.systems, x => ({ name: x.name || 'Unbekannt', count: x.count })))}
+        </div>
+        ${statsCard('Browser', listOf(pg.browsers, x => ({ name: x.name || 'Unbekannt', count: x.count })))}
+        <p class="text-[10px]" style="color:var(--text-muted);">Stand ${d.stand.toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' })} · Daten: GoatCounter (${esc(code)}.goatcounter.com). Besucher sind eindeutige Besuche pro Tag und Inhalt, keine Personen.</p>`;
+    }
+    return `<div class="p-5 space-y-3">${head}${bar}${statsUi.setup ? setup : ''}${body}</div>`;
+  }
+  function statsPos() { return `${statsUi.tage === 365 ? '1 Jahr' : statsUi.tage + ' Tage'}`; }
+  function openStats() {
+    if (!requireSession()) return;
+    if (appState.activeFilter !== 'stats') { appState.activeFilter = 'stats'; renderFilterBars(); MapEngine.applyFilter('stats'); }
+    openDrawer('Zugriffe', statsHtml(), statsPos());
+    drawerCtx = { type: 'stats', id: null };
+    if (!statsUi.data || statsUi.data.tage !== statsUi.tage) loadStats();
+  }
+  function renderStats() {
+    if (drawerCtx.type !== 'stats' || !document.getElementById('photo-drawer').classList.contains('open')) return;
+    const sc = document.getElementById('drawer-scroll'), top = sc.scrollTop;
+    sc.innerHTML = statsHtml();
+    sc.scrollTop = top;
+    const pos = document.getElementById('drawer-step-pos');
+    if (pos) pos.textContent = statsPos();
+  }
+  const statsApi = {
+    openStats,
+    statsPeriod(t) { statsUi.tage = t; loadStats(); renderStats(); },
+    statsStep(dir) { const k = STATS_TAGE.indexOf(statsUi.tage); statsApi.statsPeriod(STATS_TAGE[(k + dir + STATS_TAGE.length) % STATS_TAGE.length]); },
+    statsReload() { loadStats(); },
+    statsUiSet(k, v) { statsUi[k] = v; renderStats(); },
+    statsCap(id, t) { const el = document.getElementById(id); if (el) el.textContent = t; },
+    async statsSetCode(v) {
+      const code = String(v || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '');
+      if (code && !/^[a-z0-9][a-z0-9-]{1,49}$/.test(code)) return showToast('Der Code besteht aus Kleinbuchstaben, Ziffern und Bindestrichen, z. B. «patagonien-mj».');
+      if (!code && !confirm('Zählen ausschalten? Die Seite meldet dann keine Zugriffe mehr; die bisherigen Zahlen bleiben bei GoatCounter.')) return;
+      try {
+        STATISTIK = await commitJsonFile('data/statistik.json', {}, cur => ({ ...(cur && typeof cur === 'object' ? cur : {}), goatcounter: code }),
+          code ? `Statistik: GoatCounter «${code}» eingeschaltet` : 'Statistik: GoatCounter ausgeschaltet');
+        statsUi.data = null; statsUi.err = '';
+        if (code) statsNote(); else document.querySelectorAll('.stats-note').forEach(e => e.remove());
+        showToast(code ? 'Gespeichert. Die Seite zählt nach dem nächsten Veröffentlichen (etwa 1 Minute).' : 'Zählen ausgeschaltet.');
+        renderStats();
+        if (code) loadStats();
+      } catch (e) { showToast('Speichern fehlgeschlagen: ' + e.message); }
+    },
+    statsSetToken(v) {
+      v = String(v || '').trim();
+      if (v && (v.length < 20 || /\s/.test(v))) return showToast('Das sieht nicht nach einem GoatCounter-API-Schlüssel aus.');
+      if (v) session.bundle.goatcounterToken = v; else delete session.bundle.goatcounterToken;
+      statsUi.data = null; statsUi.err = ''; statsUi.setup = false;
+      markChanged(); renderStats();
+      showToast(v ? 'API-Schlüssel verschlüsselt gespeichert.' : 'API-Schlüssel entfernt.');
+      if (v) loadStats();
+    }
+  };
+
   window.AdminApp = {
-    ...planApi,
+    ...planApi, ...statsApi,
     openCosts, closeCosts, saveCosts, exportCsv, publishPhotos, openSettings, changePassword, replaceToken, logout,
     requestDelete, submitDelete, withdrawDelete, rejectDelete, approveDelete, openDeleteRequests,
     editLokal, findLokal, saveLokal, deleteLokal,

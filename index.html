@@ -2144,6 +2144,7 @@
 
       applyFilter(filterKey) {
         appState.activeFilter = filterKey;
+        if (filterKey === 'stats') filterKey = 'all';   // Zugriffe: Karte wie «Alle»
         this.markers.forEach(m => {
           let show = false;
           if (filterKey === 'all') show = m.layer !== 'photos' && m.layer !== 'hotels' && m.layer !== 'costs' && m.layer !== 'plan' && m.layer !== 'poi';
@@ -2373,7 +2374,9 @@
       { key: 'hotels',  get label() { return TRIP.features.hotels ? `Hotels (${visibleStays().length})` : 'Hotels (0)'; } },
       { key: 'costs',   get label() { return `Kosten (${COST_PINS.length})`; } },
       // Reiseplanung mit KI: nur im Admin (öffentlich «(0)» und damit ausgeblendet)
-      { key: 'plan',    get label() { return IS_ADMIN ? '🧭 Planung' : 'Planung (0)'; } }
+      { key: 'plan',    get label() { return IS_ADMIN ? '🧭 Planung' : 'Planung (0)'; } },
+      // Zugriffsstatistik (GoatCounter): nur im Admin
+      { key: 'stats',   get label() { return IS_ADMIN ? '📈 Zugriffe' : 'Zugriffe (0)'; } }
     ];
 
     function renderFilterBars() {
@@ -2400,6 +2403,8 @@
       MapEngine.applyFilter(key);
       if (key === 'hotels') openHotels();
       if (key === 'plan' && window.AdminApp.openPlanner) AdminApp.openPlanner();
+      if (key === 'stats' && window.AdminApp.openStats) AdminApp.openStats();
+      if (key !== 'all') { const fl = FILTERS.find(f => f.key === key); track('filter/' + key, 'Filter ' + (fl ? fl.label.replace(/\s*\(\d+\)$/, '') : key)); }
       if (key === 'anreise') { openAnreise(); const pts = ANREISE.flatMap(anreisePts); if (pts.length) setTimeout(() => MapEngine.fitPts(pts, 7), 80); }
       if (key === 'photos') showToast('Fotos an ihrem Aufnahmeort — Gruppen antippen zum Hineinzoomen');
     }
@@ -2487,6 +2492,7 @@
       dr.classList.add('open');
       document.body.classList.add('drawer-open');
       renderTimelinePills();
+      setTimeout(() => trackDrawer(kicker), 0);   // drawerCtx wird nach openDrawer gesetzt
     }
 
     /* Mobil: Detailansicht per Griff vergrössern, nach unten wischen schliesst. */
@@ -2538,6 +2544,7 @@
       else if (drawerCtx.type === 'food') openRestaurant((drawerCtx.index + dir + RESTAURANTS.length) % RESTAURANTS.length);
       else if (drawerCtx.type === 'border') openBorder((drawerCtx.index + dir + BORDERS.length) % BORDERS.length);
       else if (drawerCtx.type === 'plan' && window.AdminApp.planStep) AdminApp.planStep(dir);
+      else if (drawerCtx.type === 'stats' && window.AdminApp.statsStep) AdminApp.statsStep(dir);
     }
 
     function berryHtml(n) {
@@ -3926,6 +3933,59 @@
       } catch (e) {}
       afterAnreiseChange(false);
     }
+    /* Zugriffsstatistik mit GoatCounter (ohne Cookies, keine IP-Adressen gespeichert).
+       Eingeschaltet über data/statistik.json {"goatcounter": "<code>"}; das richtet der Admin im Reiter «Zugriffe» ein.
+       Nicht gezählt: der Admin-Bereich (und danach dieser Browser), lokale Tests, Browser mit localStorage skipgc = t. */
+    let STATISTIK = {};
+    function statsCode() { const c = String(STATISTIK.goatcounter || '').trim().toLowerCase(); return /^[a-z0-9][a-z0-9-]{1,49}$/.test(c) ? c : ''; }
+    function statsSkipReason() {
+      if (IS_ADMIN) { try { localStorage.setItem('skipgc', 't'); } catch (e) {} return 'admin'; }
+      if (location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname)) return 'lokal';
+      try { if (localStorage.getItem('skipgc') === 't') return 'ausgeschlossen'; } catch (e) {}
+      return '';
+    }
+    async function loadStatistik() {
+      try {
+        const r = await fetch('data/statistik.json', { cache: 'no-cache' });
+        if (r.ok) STATISTIK = (await r.json()) || {};
+      } catch (e) {}
+      const code = statsCode();
+      if (!code) return;
+      statsNote();
+      if (statsSkipReason()) return;
+      const sc = document.createElement('script');
+      sc.async = true;
+      sc.src = 'https://gc.zgo.at/count.js';
+      sc.dataset.goatcounter = `https://${code}.goatcounter.com/count`;
+      document.head.appendChild(sc);
+    }
+    // Hinweis in der Kartenzuschreibung, sobald die Statistik eingeschaltet ist
+    function statsNote(tries = 0) {
+      const el = document.querySelector('.maplibregl-ctrl-attrib-inner, .leaflet-control-attribution');
+      if (!el) { if (tries < 20) setTimeout(() => statsNote(tries + 1), 500); return; }
+      if (el.querySelector('.stats-note')) return;
+      const sp = document.createElement('span');
+      sp.className = 'stats-note';
+      sp.innerHTML = ' · Zugriffsstatistik ohne Cookies: <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer">GoatCounter</a>';
+      el.appendChild(sp);
+    }
+    // Ansicht melden (Etappe, Story, Filter …) als Ereignis; doppelte direkt hintereinander nicht
+    let lastTrack = '';
+    function track(path, title) {
+      if (!path || path === lastTrack) return;
+      lastTrack = path;
+      try { if (window.goatcounter && typeof goatcounter.count === 'function') goatcounter.count({ path, title: title || path, event: true }); } catch (e) {}
+    }
+    function trackDrawer(kicker) {
+      const c = drawerCtx || {};
+      if (!c.type || ['plan', 'stats'].includes(c.type)) return;
+      let key = c.id != null ? c.id : c.index;
+      if (c.type === 'stage' && STAGES[c.index]) key = STAGES[c.index].id;
+      else if (c.id == null && typeof c.index === 'number') key = c.index + 1;
+      const h = document.querySelector('#drawer-scroll h1, #drawer-scroll h2');
+      track(`${c.type}/${key ?? ''}`.replace(/\/$/, ''), [kicker, h && h.textContent.trim()].filter(Boolean).join(' · ').slice(0, 120));
+    }
+
     function anreiseSort(a, b) {
       const o = { hin: 0, zwischen: 1, rueck: 2 };
       return String(a.datum || '').localeCompare(String(b.datum || '')) || String(a.zeit || '').localeCompare(String(b.zeit || '')) || (o[a.richtung] ?? 1) - (o[b.richtung] ?? 1);
@@ -4849,14 +4909,15 @@
       loadLokale();
       loadHotels();
       loadAnreise();
+      loadStatistik();
       if (IS_ADMIN) {
         const s = document.createElement('script');
-        s.src = 'admin/admin.js?v=13';
+        s.src = 'admin/admin.js?v=14';
         document.body.appendChild(s);
       }
     };
     // Platzhalter, bis admin/admin.js geladen ist (im freien Zugang nie)
-    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {}, editAnreise() {}, openPlanner() {} };
+    window.AdminApp = window.AdminApp || { openCosts() {}, openSettings() {}, publishPhotos() {}, requestDelete() {}, openDeleteRequests() {}, editLokal() {}, deleteLokal() {}, newCost() {}, editHotel() {}, saveHotelCriteria() {}, editAnreise() {}, openPlanner() {}, openStats() {} };
   </script>
 </body>
 </html>
